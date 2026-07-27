@@ -78,6 +78,23 @@ body { -webkit-font-smoothing: antialiased; }
 .km-no-scrollbar::-webkit-scrollbar { display: none; }
 .km-no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 
+/* FIX 2026-07-27: la classe Tailwind .whitespace-nowrap non è presente nel
+   bundle CSS compilato (public/build/assets/app-*.css non è più allineato ai
+   componenti Blade, es. nav-link.blade.php). La reintegriamo qui per evitare
+   che le voci del menu principale vadano a capo su schermi stretti. */
+.whitespace-nowrap { white-space: nowrap; }
+
+/* Menu principale (desktop): le voci non devono mai andare a capo.
+   Se lo spazio non basta, scorre in orizzontale invece di impilarsi. */
+nav .space-x-8 {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+nav .space-x-8::-webkit-scrollbar { display: none; }
+nav .space-x-8 > a { flex-shrink: 0; }
+
 /* ─── 3. LAYOUT PRIMITIVE ───────────────────────────────────────────────── */
 
 /* Container responsive standard */

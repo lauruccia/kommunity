@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-07-27 — Fix menu principale: le voci andavano a capo (K-Members, One-to-one)
+
+- File modificati: `public/css/kommunity.css`
+- Cosa è cambiato: aggiunta una nuova regola nella sezione "2. Reset / utilities": `.whitespace-nowrap { white-space: nowrap; }` (ricrea l'utility Tailwind mancante) + `nav .space-x-8 { flex-wrap: nowrap; overflow-x: auto; ... }` con `flex-shrink: 0` sui link, così il menu desktop non impila mai le voci e al limite scorre in orizzontale su schermi molto stretti.
+- Motivazione: su `kommunity.it/directory` (e presumibilmente su tutte le pagine con la nav standard) le voci del menu andavano a capo dentro il singolo link (es. "K-" / "Members" su due righe). Verificato via browser (computed style live su kommunity.it): la classe `whitespace-nowrap` è presente nel markup di `components/nav-link.blade.php` ma **assente** dal bundle CSS compilato servito in produzione (`/build/assets/app-Do-KdZgF.css`) — build Vite non più allineata ai componenti Blade più recenti. Poiché il design system usa apposta `kommunity.css` per evitare dipendenze da npm/Vite in produzione (niente terminale su hosting condiviso), la correzione è stata fatta lì invece di forzare un rebuild Vite.
+- SQL eseguito: NO.
+- Note: backup `kommunity.css.bak.20260727`. Nessuna modifica ai file Blade. Il problema di fondo (bundle Vite disallineato) potrebbe riguardare anche altre classi Tailwind non usate qui — se in futuro altre utility sembrano "non funzionare" nonostante la classe sia nel markup, sospettare lo stesso disallineamento e verificare se conviene rieseguire `npm run build` in locale e ridistribuire, oppure aggiungere l'override qui.
+
 ## 2026-07-20 — Card: nuovi testi sezione ammissione ("non ci si iscrive, ci si propone")
 
 - File modificati: `resources/views/card/show.blade.php`
