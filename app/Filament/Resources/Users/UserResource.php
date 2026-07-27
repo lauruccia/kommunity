@@ -20,12 +20,14 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Builder;
@@ -85,6 +87,9 @@ class UserResource extends Resource
                 ->columns(2)
                 ->bulkToggleable()
                 ->searchable(),
+            Toggle::make('card_label_flag')
+                ->label('Card (etichetta)')
+                ->helperText('Spuntala quando avviene un evento offline con questo utente (es. consegna della card fisica).'),
         ]);
     }
 
@@ -132,6 +137,12 @@ class UserResource extends Resource
                         'suspended' => 'danger',
                         default => 'gray',
                     }),
+                TextColumn::make('card_label_flag')
+                    ->label('Card (etichetta)')
+                    ->badge()
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Sì' : 'No')
+                    ->color(fn (bool $state): string => $state ? 'success' : 'gray')
+                    ->sortable(),
                 // ── Nascoste di default ───────────────────────────────────────────
                 TextColumn::make('memberProfile.company_name')
                     ->label('Azienda')
@@ -247,6 +258,11 @@ class UserResource extends Resource
                                 )
                         );
                     }),
+                TernaryFilter::make('card_label_flag')
+                    ->label('Card (etichetta)')
+                    ->placeholder('Tutti')
+                    ->trueLabel('Sì')
+                    ->falseLabel('No'),
             ])
             ->recordActions([
                 Action::make('activateUser')
@@ -286,6 +302,15 @@ class UserResource extends Resource
                         session()->put('impersonating_admin_id', $adminId);
                     })
                     ->successRedirectUrl(fn (): string => route('dashboard')),
+                Action::make('toggleCardLabel')
+                    ->label(fn (User $record): string => $record->card_label_flag ? 'Rimuovi flag Card' : 'Flag Card (etichetta)')
+                    ->icon(fn (User $record): Heroicon => $record->card_label_flag ? Heroicon::OutlinedXCircle : Heroicon::OutlinedCheckCircle)
+                    ->color(fn (User $record): string => $record->card_label_flag ? 'gray' : 'success')
+                    ->visible(fn (): bool => auth()->user()?->can('gestire-utenti') ?? false)
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (User $record): string => $record->card_label_flag ? 'Rimuovere il flag Card (etichetta)?' : 'Flaggare Card (etichetta)?')
+                    ->modalDescription('Usa questo flag per segnare che è avvenuto un evento offline (es. consegna della card fisica) con questo utente.')
+                    ->action(fn (User $record) => $record->update(['card_label_flag' => ! $record->card_label_flag])),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -337,7 +362,7 @@ class UserResource extends Resource
                             $filename = 'utenti_' . now()->format('Ymd_His') . '.csv';
                             return response()->streamDownload(function () use ($records): void {
                                 $handle = fopen('php://output', 'w');
-                                fputcsv($handle, ['ID', 'Nome', 'Email', 'Pianeta', 'Ruoli', 'Stato', 'Professione', 'Città', 'Registrato il']);
+                                fputcsv($handle, ['ID', 'Nome', 'Email', 'Pianeta', 'Ruoli', 'Stato', 'Professione', 'Città', 'Card (etichetta)', 'Registrato il']);
                                 foreach ($records as $user) {
                                     fputcsv($handle, [
                                         $user->id,
@@ -348,6 +373,7 @@ class UserResource extends Resource
                                         filled($user->email_verified_at) ? 'Attivo' : 'Da attivare',
                                         $user->memberProfile?->profession?->name ?? '',
                                         $user->memberProfile?->city?->name ?? '',
+                                        $user->card_label_flag ? 'Sì' : 'No',
                                         $user->created_at?->format('d/m/Y H:i') ?? '',
                                     ]);
                                 }

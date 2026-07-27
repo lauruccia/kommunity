@@ -11,6 +11,7 @@ use App\Filament\Resources\MemberProfiles\Pages\ViewMemberProfile;
 use App\Models\Chapter;
 use App\Models\MemberProfile;
 use BackedEnum;
+use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Illuminate\Support\Facades\DB;
 use Filament\Actions\DeleteBulkAction;
@@ -29,7 +30,9 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class MemberProfileResource extends Resource
 {
@@ -390,6 +393,7 @@ class MemberProfileResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query) => $query->with('user'))
             ->columns([
                 // ── Colonne sempre visibili (essenziali per identificare il membro) ──
                 TextColumn::make('user.name')
@@ -416,6 +420,12 @@ class MemberProfileResource extends Resource
                 IconColumn::make('is_active')
                     ->label('Attivo')
                     ->boolean(),
+                TextColumn::make('user.card_label_flag')
+                    ->label('Card (etichetta)')
+                    ->badge()
+                    ->formatStateUsing(fn (?bool $state): string => $state ? 'Sì' : 'No')
+                    ->color(fn (?bool $state): string => $state ? 'success' : 'gray')
+                    ->sortable(),
                 // ── Colonne nascoste di default (visibili via toggle colonne) ──────
                 TextColumn::make('region.name')
                     ->label('Regione')
@@ -514,10 +524,32 @@ class MemberProfileResource extends Resource
                     ->sortable()
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->filters([])
+            ->filters([
+                TernaryFilter::make('card_label_flag')
+                    ->label('Card (etichetta)')
+                    ->placeholder('Tutti')
+                    ->trueLabel('Sì')
+                    ->falseLabel('No')
+                    ->queries(
+                        true: fn (Builder $query) => $query->whereHas('user', fn (Builder $q) => $q->where('card_label_flag', true)),
+                        false: fn (Builder $query) => $query->whereHas('user', fn (Builder $q) => $q->where('card_label_flag', false)),
+                        blank: fn (Builder $query) => $query,
+                    ),
+            ])
             ->recordActions([
                 ViewAction::make(),
                 EditAction::make(),
+                Action::make('toggleCardLabel')
+                    ->label(fn (MemberProfile $record): string => $record->user?->card_label_flag ? 'Rimuovi flag Card' : 'Flag Card (etichetta)')
+                    ->icon(fn (MemberProfile $record): Heroicon => $record->user?->card_label_flag ? Heroicon::OutlinedXCircle : Heroicon::OutlinedCheckCircle)
+                    ->color(fn (MemberProfile $record): string => $record->user?->card_label_flag ? 'gray' : 'success')
+                    ->visible(fn (): bool => auth()->user()?->can('gestire-utenti') ?? false)
+                    ->requiresConfirmation()
+                    ->modalHeading(fn (MemberProfile $record): string => $record->user?->card_label_flag ? 'Rimuovere il flag Card (etichetta)?' : 'Flaggare Card (etichetta)?')
+                    ->modalDescription('Usa questo flag per segnare che è avvenuto un evento offline (es. consegna della card fisica) con questo utente.')
+                    ->action(function (MemberProfile $record): void {
+                        $record->user?->update(['card_label_flag' => ! $record->user->card_label_flag]);
+                    }),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([

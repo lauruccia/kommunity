@@ -15,6 +15,18 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-07-27 — Nuovo flag "Card (etichetta)" per utente + colonna/filtro in elenco Utenti e Profili utenti
+
+- File NUOVI: `database/migrations/2026_07_27_000001_add_card_label_flag_to_users_table.php`, `card_label_flag.sql` (root, per phpMyAdmin)
+- File modificati: `app/Models/User.php`, `app/Filament/Resources/Users/UserResource.php`, `app/Filament/Resources/MemberProfiles/MemberProfileResource.php`
+- Cosa è cambiato:
+  1. **Nuove colonne su `users`**: `card_label_flag` (boolean, default false) e `card_label_flagged_at` (timestamp nullable, sincronizzato automaticamente in `User::booted()` ogni volta che `card_label_flag` cambia — da form, azione elenco, bulk, tinker, ecc.).
+  2. **Filament → Utenti**: nuova colonna "Card (etichetta)" (badge Sì/No, sempre visibile, ordinabile), nuovo filtro `TernaryFilter` "Card (etichetta)" (Tutti/Sì/No), nuova azione riga "Flag Card (etichetta)" / "Rimuovi flag Card" (con conferma) per spuntare/togliere il flag direttamente dall'elenco, toggle nel form utente, colonna aggiunta anche all'export CSV.
+  3. **Filament → Profili utenti**: stessa colonna "Card (etichetta)" (badge Sì/No, letta da `user.card_label_flag`), stesso filtro ternario (via `whereHas('user', ...)`) e stessa azione riga per flaggare/rimuovere, aggiunto `modifyQueryUsing(...)->with('user')` per evitare N+1.
+- Motivazione: richiesta utente — poter spuntare per ogni utente un flag "Card (etichetta)" quando avviene un evento offline (es. consegna della card fisica), vederlo come Sì/No in entrambi gli elenchi admin (Utenti e Profili utenti) e poterlo filtrare.
+- SQL eseguito: NO in locale (eseguire `php artisan migrate` in locale). **In produzione eseguire `card_label_flag.sql` in phpMyAdmin** prima del deploy (aggiunge le colonne e registra la migrazione).
+- Note: backup `.bak.20260727` per `User.php`/`UserResource.php`/`MemberProfileResource.php`. Azione visibile solo a chi ha il permesso `gestire-utenti` (stesso permesso già usato per "Attiva utenti"). Nessuna stringa in `lang/`: il pannello Filament di questo progetto è interamente in italiano (nessun pattern bilingue esistente sulle altre risorse admin), quindi coerente non tradurlo.
+
 ## 2026-07-27 — Fix menu principale: le voci andavano a capo (K-Members, One-to-one)
 
 - File modificati: `public/css/kommunity.css`

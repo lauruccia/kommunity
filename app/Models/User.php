@@ -48,6 +48,9 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
         'concierge_assigned_to',
         'concierge_completed_at',
         'concierge_notes',
+        // ── Flag "Card (etichetta)" ──────────────────────────────────────────
+        'card_label_flag',
+        'card_label_flagged_at',
     ];
 
     /**
@@ -75,7 +78,24 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'last_seen_at'           => 'datetime',
             'show_online_status'     => 'boolean',
             'show_read_receipts'     => 'boolean',
+            'card_label_flag'        => 'boolean',
+            'card_label_flagged_at'  => 'datetime',
         ];
+    }
+
+    /**
+     * Flag "Card (etichetta)": tiene sincronizzato automaticamente
+     * `card_label_flagged_at` ogni volta che `card_label_flag` cambia,
+     * indipendentemente da dove viene modificato (form Filament,
+     * azione nell'elenco, bulk action, tinker, ecc.).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (User $user): void {
+            if ($user->isDirty('card_label_flag')) {
+                $user->card_label_flagged_at = $user->card_label_flag ? now() : null;
+            }
+        });
     }
 
     /**
