@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-11-30 — Incidente di sicurezza: spam SEO (slot/togel) in public_html
+
+- File modificati: `CHANGELOG_AI.md` (solo nota di registro, nessuna modifica al codice applicativo)
+- Cosa è successo: in `public_html` trovati file estranei (`login`, `forgot-password`, `member/`, `pagina/`, `robots.txt`/`sitemap.xml` alterati, due file `google*.html` di verifica Search Console). Possibile `.htaccess` rinominato in `.htaccess22` il 28/11. Il repo sul server risultava con modifiche non committate (Deploy HEAD bloccato).
+- Azioni: file spam rimossi a mano; da fare: cambio password cPanel/FTP/DB, verifica cron/FTP/hook git, confronto server vs repo, controllo Search Console.
+- SQL eseguito: no
+- Note: HEAD locale e server allineati a `cdaeef6`.
+
 ## 2026-07-27 — Nuovo flag "Card (etichetta)" per utente + colonna/filtro in elenco Utenti e Profili utenti
 
 - File NUOVI: `database/migrations/2026_07_27_000001_add_card_label_flag_to_users_table.php`, `card_label_flag.sql` (root, per phpMyAdmin)
