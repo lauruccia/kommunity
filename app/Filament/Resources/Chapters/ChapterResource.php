@@ -32,9 +32,17 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\ImageColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class ChapterResource extends Resource
 {
+    use RestrictedToAdmins;
+
+    protected static function adminPermission(): ?string
+    {
+        return 'gestire-capitoli';
+    }
+
     protected static ?string $model = Chapter::class;
     protected static ?string $navigationLabel = 'Pianeti';
     protected static ?string $modelLabel = 'Pianeta';

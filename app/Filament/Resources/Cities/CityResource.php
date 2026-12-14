@@ -21,9 +21,12 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class CityResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = City::class;
     protected static ?string $navigationLabel = 'Citta';
     protected static ?string $modelLabel = 'citta';

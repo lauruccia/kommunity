@@ -20,9 +20,12 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class ForumThreadResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = ForumThread::class;
     protected static ?string $navigationLabel = 'Discussioni forum';
     protected static ?string $modelLabel = 'discussione forum';

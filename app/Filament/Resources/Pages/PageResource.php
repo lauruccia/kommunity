@@ -27,9 +27,12 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class PageResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = Page::class;
 
     protected static ?string $navigationLabel = 'Pagine CMS';

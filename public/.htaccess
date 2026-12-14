@@ -55,6 +55,29 @@
     Deny from all
 </FilesMatch>
 
+# ── SICUREZZA: l'unico PHP eseguibile dal web e' index.php ───────────────────
+# Qualsiasi altro .php (es. una webshell caricata da un attaccante) riceve 403.
+# NB: public_html/.htaccess NON viene copiato dal deploy: questo blocco va
+# incollato a mano anche li' (vedi istruzioni del fix di sicurezza 12/2026).
+<FilesMatch "\.(php|php[0-9]|phtml|phar)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+<Files "index.php">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</Files>
+
 # ── Rewrite (front controller Laravel) ───────────────────────────────────────
 <IfModule mod_rewrite.c>
     RewriteEngine On

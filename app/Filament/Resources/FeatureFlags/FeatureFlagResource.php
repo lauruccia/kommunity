@@ -20,9 +20,12 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class FeatureFlagResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = FeatureFlag::class;
 
     protected static ?string $navigationLabel = 'Feature Flags';

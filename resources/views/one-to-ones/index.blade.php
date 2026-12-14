@@ -1163,13 +1163,16 @@
                 return `${date.getFullYear()}-${p(date.getMonth()+1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}`;
             };
 
+            // Escape HTML: i dati dei membri (nome, email, azienda, città, luogo) sono testo libero
+            const esc = (v) => String(v ?? '').replace(/[&<>"'`]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+
             const updateSubmitState = () => { submitButton.disabled = !recipientInput.value; };
 
             const renderSelectedMemberSummary = () => {
                 const m = selectedMember();
                 if (!m) { selectedMemberSummary.style.display='none'; selectedMemberSummary.innerHTML=''; return; }
                 selectedMemberSummary.style.display='block';
-                selectedMemberSummary.innerHTML=`<div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.18em;color:var(--km-text-muted);">Utente selezionato</div><div style="margin-top:.3rem;font-weight:700;color:var(--km-text);">${m.name}</div><div style="font-size:.78rem;color:var(--km-text-muted);">${m.email||''}</div><div style="font-size:.73rem;color:var(--km-text-muted);">${m.company||'Azienda non indicata'}${m.city?' · '+m.city:''}</div>`;
+                selectedMemberSummary.innerHTML=`<div style="font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.18em;color:var(--km-text-muted);">Utente selezionato</div><div style="margin-top:.3rem;font-weight:700;color:var(--km-text);">${esc(m.name)}</div><div style="font-size:.78rem;color:var(--km-text-muted);">${esc(m.email)}</div><div style="font-size:.73rem;color:var(--km-text-muted);">${m.company?esc(m.company):'Azienda non indicata'}${m.city?' · '+esc(m.city):''}</div>`;
             };
 
             const renderAvailability = () => {
@@ -1178,11 +1181,11 @@
                 if (m.availability_slots === undefined) { availabilityContainer.innerHTML='<div style="padding:.7rem 1rem;border-radius:1rem;border:1px dashed rgba(255,255,255,.15);font-size:.78rem;color:var(--km-text-muted);">Caricamento disponibilità…</div>'; return; }
                 if (!m.availability_slots.length) { availabilityContainer.innerHTML='<div style="padding:.7rem 1rem;border-radius:1rem;border:1px dashed rgba(255,255,255,.15);font-size:.78rem;color:var(--km-text-muted);">Nessuna disponibilita\' pubblicata. Proponi un altro orario.</div>'; return; }
                 availabilityContainer.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.5rem;">${m.availability_slots.map((slot) => `
-                    <button type="button" data-slot-id="${slot.id}" style="display:flex;flex-direction:column;gap:.5rem;align-items:flex-start;padding:.65rem .8rem;border-radius:1.1rem;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);cursor:pointer;text-align:left;transition:.2s;">
+                    <button type="button" data-slot-id="${esc(slot.id)}" style="display:flex;flex-direction:column;gap:.5rem;align-items:flex-start;padding:.65rem .8rem;border-radius:1.1rem;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);cursor:pointer;text-align:left;transition:.2s;">
                         <div>
                             <div style="font-weight:700;font-size:.8rem;color:var(--km-text);">${weekdayLabels[slot.weekday]||'Giorno'}</div>
-                            <div style="margin-top:.1rem;font-size:.78rem;color:var(--km-text);">${slot.starts_at} - ${slot.ends_at}</div>
-                            <div style="margin-top:.15rem;font-size:.72rem;color:var(--km-text-muted);">${slot.meeting_mode==='online'?'Online':'In presenza'}${slot.location?' · '+slot.location:''}</div>
+                            <div style="margin-top:.1rem;font-size:.78rem;color:var(--km-text);">${esc(slot.starts_at)} - ${esc(slot.ends_at)}</div>
+                            <div style="margin-top:.15rem;font-size:.72rem;color:var(--km-text-muted);">${slot.meeting_mode==='online'?'Online':'In presenza'}${slot.location?' · '+esc(slot.location):''}</div>
                         </div>
                         <span style="padding:.18rem .6rem;border-radius:999px;background:rgba(139,197,63,.15);color:var(--km-green-2);border:1px solid rgba(139,197,63,.3);font-size:.66rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;">Prenota</span>
                     </button>
@@ -1200,10 +1203,10 @@
             const renderMemberList = (results) => {
                 const cur = String(recipientInput.value);
                 resultsContainer.innerHTML = results.map((m) => `
-                    <button type="button" data-member-id="${m.id}" style="display:block;width:100%;padding:.6rem .875rem;border-radius:1.1rem;border:1px solid ${cur===String(m.id)?'rgba(139,197,63,.45)':'rgba(255,255,255,.12)'};background:${cur===String(m.id)?'rgba(139,197,63,.1)':'rgba(255,255,255,.04)'};cursor:pointer;text-align:left;transition:.15s;">
-                        <div style="font-weight:700;font-size:.83rem;color:var(--km-text);">${m.name}</div>
-                        <div style="font-size:.76rem;color:var(--km-text-muted);">${m.email||''}</div>
-                        <div style="font-size:.72rem;color:var(--km-text-muted);">${m.company||'Azienda non indicata'}${m.city?' · '+m.city:''}</div>
+                    <button type="button" data-member-id="${esc(m.id)}" style="display:block;width:100%;padding:.6rem .875rem;border-radius:1.1rem;border:1px solid ${cur===String(m.id)?'rgba(139,197,63,.45)':'rgba(255,255,255,.12)'};background:${cur===String(m.id)?'rgba(139,197,63,.1)':'rgba(255,255,255,.04)'};cursor:pointer;text-align:left;transition:.15s;">
+                        <div style="font-weight:700;font-size:.83rem;color:var(--km-text);">${esc(m.name)}</div>
+                        <div style="font-size:.76rem;color:var(--km-text-muted);">${esc(m.email)}</div>
+                        <div style="font-size:.72rem;color:var(--km-text-muted);">${m.company?esc(m.company):'Azienda non indicata'}${m.city?' · '+esc(m.city):''}</div>
                     </button>
                 `).join('');
                 idleState.style.display='none';

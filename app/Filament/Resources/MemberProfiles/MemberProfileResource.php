@@ -33,9 +33,17 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class MemberProfileResource extends Resource
 {
+    use RestrictedToAdmins;
+
+    protected static function adminPermission(): ?string
+    {
+        return 'gestire-utenti';
+    }
+
     protected static ?string $model = MemberProfile::class;
     protected static ?string $navigationLabel = 'Profili utenti';
     protected static ?string $modelLabel = 'profilo utente';

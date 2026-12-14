@@ -25,9 +25,12 @@ use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Illuminate\Support\Str;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class CategoryResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = Category::class;
     protected static ?string $navigationLabel = 'Categorie';
     protected static ?string $modelLabel = 'categoria';

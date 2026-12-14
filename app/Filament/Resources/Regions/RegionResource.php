@@ -16,9 +16,12 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use App\Filament\Concerns\RestrictedToAdmins;
 
 class RegionResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = Region::class;
     protected static ?string $navigationLabel = 'Regioni';
     protected static ?string $modelLabel = 'regione';

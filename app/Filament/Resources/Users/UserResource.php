@@ -56,6 +56,44 @@ class UserResource extends Resource
         || $user->can('gestire-utenti');
 }
 
+    /**
+     * Solo un super-admin puo' modificare o eliminare un altro super-admin.
+     */
+    public static function canEdit(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return static::canViewAny() && static::canManageTarget($record);
+    }
+
+    public static function canDelete(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        return static::canViewAny() && static::canManageTarget($record);
+    }
+
+    protected static function canManageTarget(\Illuminate\Database\Eloquent\Model $record): bool
+    {
+        if (static::currentIsSuperAdmin()) {
+            return true;
+        }
+
+        return ! ($record instanceof User && $record->hasRole('super-admin'));
+    }
+
+    protected static function currentIsSuperAdmin(): bool
+    {
+        return auth()->user()?->hasRole('super-admin') ?? false;
+    }
+
+    /**
+     * Ruoli assegnabili dall'utente corrente: il ruolo super-admin
+     * lo puo' dare solo un altro super-admin.
+     */
+    public static function assignableRolesQuery(Builder $query): Builder
+    {
+        return static::currentIsSuperAdmin()
+            ? $query
+            : $query->where('name', '!=', 'super-admin');
+    }
+
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
@@ -77,7 +115,7 @@ class UserResource extends Resource
                 ->required(fn (string $operation): bool => $operation === 'create'),
             Select::make('roles')
                 ->label('Ruoli')
-                ->relationship('roles', 'name')
+                ->relationship('roles', 'name', fn (Builder $query) => static::assignableRolesQuery($query))
                 ->multiple()
                 ->preload(),
             CheckboxList::make('permissions')
@@ -344,15 +382,22 @@ class UserResource extends Resource
                         ->form([
                             Select::make('role')
                                 ->label('Ruolo')
-                                ->options(fn () => Role::query()->orderBy('name')->pluck('name', 'name')->all())
+                                ->options(fn () => static::assignableRolesQuery(Role::query())->orderBy('name')->pluck('name', 'name')->all())
                                 ->required(),
                         ])
                         ->action(function (Collection $records, array $data): void {
+                            // Difesa lato server: le opzioni della select non bastano
+                            if ($data['role'] === 'super-admin' && ! static::currentIsSuperAdmin()) {
+                                abort(403);
+                            }
+
                             foreach ($records as $record) {
                                 $record->assignRole($data['role']);
                             }
                         }),
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        // I super-admin selezionati vengono saltati se chi elimina non e' super-admin
+                        ->authorizeIndividualRecords(fn (User $record): bool => static::canDelete($record)),
                     BulkAction::make('exportCsv')
                         ->label('Esporta CSV')
                         ->icon(Heroicon::OutlinedArrowDownTray)

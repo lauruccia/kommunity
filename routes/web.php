@@ -54,7 +54,9 @@ Route::get('/', function () {
 })->name('home');
 
 // ── Newsletter iscrizione ─────────────────────────────────────────────────────
-Route::post('/newsletter', [PageController::class, 'newsletter'])->name('newsletter.subscribe');
+Route::post('/newsletter', [PageController::class, 'newsletter'])
+    ->middleware('throttle:5,1')
+    ->name('newsletter.subscribe');
 
 // ── Candidatura di ammissione (pubblica: da card membro e da homepage) ────────
 Route::post('/candidatura', [MembershipApplicationController::class, 'store'])

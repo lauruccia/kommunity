@@ -42,6 +42,14 @@ deployment:
     # ── SICUREZZA: rimuovi script legacy da public_html se ancora presenti ──
     - /bin/rm -f $DEPLOYPATH/migrate-media.php $DEPLOYPATH/deploy_view.php $DEPLOYPATH/opcache-reset.php $DEPLOYPATH/deploy_content.txt 2>/dev/null || true
 
+    # ── SICUREZZA: niente esecuzione di script nelle cartelle di asset ─────
+    - /bin/cp deploy/htaccess-noexec $DEPLOYPATH/css/.htaccess 2>/dev/null || true
+    - /bin/cp deploy/htaccess-noexec $DEPLOYPATH/js/.htaccess 2>/dev/null || true
+    - /bin/cp deploy/htaccess-noexec $DEPLOYPATH/images/.htaccess 2>/dev/null || true
+    - /bin/cp deploy/htaccess-noexec $DEPLOYPATH/fonts/.htaccess 2>/dev/null || true
+    - /bin/cp deploy/htaccess-noexec $DEPLOYPATH/build/.htaccess 2>/dev/null || true
+    - /bin/cp deploy/htaccess-noexec $DEPLOYPATH/brand/.htaccess 2>/dev/null || true
+
     # ── Directory media upload: crea le sottocartelle se non esistono ──────
     # I file caricati dagli utenti vanno in public_html/media/{tipo}/ e sono
     # serviti direttamente da Apache come file statici (nessun passaggio PHP).
