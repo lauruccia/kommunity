@@ -45,6 +45,14 @@ return [
         'subject'     => env('VAPID_SUBJECT', 'mailto:info@kommunity.it'),
     ],
 
+    // ── Cloudflare Turnstile (anti-spam form pubblici) ─────────────────────
+    // Facoltativo: se le chiavi sono vuote il widget non compare e restano
+    // attivi honeypot, tempo minimo di compilazione e limite di invii.
+    'turnstile' => [
+        'site_key'   => env('TURNSTILE_SITE_KEY'),
+        'secret_key' => env('TURNSTILE_SECRET_KEY'),
+    ],
+
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
         'model' => env('OPENAI_PROFILE_MODEL', 'gemini-2.5-flash'),

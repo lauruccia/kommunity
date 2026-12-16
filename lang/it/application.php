@@ -56,6 +56,11 @@ return [
     'v_type_required'       => 'Indica se ti candidi come privato o come azienda.',
     'v_vat_required'        => 'La Partita IVA è obbligatoria per le aziende.',
     'v_profession_required' => 'Indica la tua professione o attività.',
+    'v_name_valid'          => 'Inserisci nome e cognome usando solo lettere.',
+    'v_vat_valid'           => 'Inserisci una Partita IVA valida.',
+    'v_no_links'            => 'Non inserire link o indirizzi web nei campi del modulo.',
+    'v_text_too_long'       => 'Il testo inserito è troppo lungo.',
+    'v_captcha_failed'      => 'Non siamo riusciti a verificare che tu non sia un robot. Riprova.',
 
     // ── Email: candidatura ricevuta ───────────────────────────────────────
     'mail_received_subject'  => 'La tua candidatura a Kommunity è in valutazione',

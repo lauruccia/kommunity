@@ -8,6 +8,7 @@ use App\Models\MemberOnepage;
 use App\Models\MembershipApplication;
 use App\Models\User;
 use App\Notifications\NewMembershipApplicationNotification;
+use App\Services\FormSpamGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -29,26 +30,50 @@ class MembershipApplicationController extends Controller
     /** Slug del Pianeta di default per le candidature dalla homepage. */
     private const DEFAULT_PLANET_SLUG = 'kosmos';
 
-    public function store(Request $request): RedirectResponse
+    /** Testo libero: niente link, HTML o BBCode (tipico dello spam). */
+    private const NO_LINKS_REGEX = '/(https?:|www\.|<[a-z\/!]|\[\/?url|\.(ru|xyz|top|click|shop|online|site|icu)\b)/i';
+
+    public function store(Request $request, FormSpamGuard $spamGuard): RedirectResponse
     {
-        // ── Honeypot anti-bot: campo invisibile che gli umani non compilano ──
-        if (filled($request->input('company_website'))) {
-            return back();
+        // ── Anti-spam: honeypot, tempo minimo di compilazione, Turnstile ─────
+        $spam = $spamGuard->check($request, 'candidatura');
+
+        if ($spam === 'bot') {
+            // Al bot rispondiamo "ok" come se fosse andata a buon fine:
+            // così non capisce di essere stato bloccato e non riprova.
+            return back()->with('membership_applied', true);
+        }
+
+        if ($spam === 'turnstile') {
+            return back()
+                ->withInput()
+                ->withErrors(['captcha' => __('application.v_captcha_failed')]);
         }
 
         $validated = $request->validate([
-            'name'           => ['required', 'string', 'max:255', 'regex:/^\S+\s+\S+.*$/'],
-            'email'          => ['required', 'string', 'lowercase', 'email', 'max:255'],
-            'phone'          => ['required', 'string', 'max:30', 'regex:/^[0-9+().\s-]{6,30}$/'],
+            // Nome e cognome: solo lettere (anche accentate), spazi, apostrofi, punti e trattini
+            'name'           => ['required', 'string', 'max:100', 'regex:/^[\pL\pM\'’.-]+(\s+[\pL\pM\'’.-]+)+$/u', 'not_regex:' . self::NO_LINKS_REGEX],
+            'email'          => ['required', 'string', 'lowercase', 'email:rfc', 'max:255'],
+            'phone'          => ['required', 'string', 'max:30', 'regex:/^[0-9+().\s-]{6,30}$/', 'regex:/(\d.*){6,}/'],
             'applicant_type' => ['required', 'in:privato,azienda'],
-            'vat_number'     => ['nullable', 'string', 'max:20', 'required_if:applicant_type,azienda'],
-            'profession'     => ['required', 'string', 'max:255'],
-            'referrer_name'  => ['nullable', 'string', 'max:255'],
+            'vat_number'     => ['nullable', 'string', 'max:20', 'required_if:applicant_type,azienda', 'regex:/^[A-Za-z0-9\s.-]{5,20}$/'],
+            'profession'     => ['required', 'string', 'min:2', 'max:150', 'not_regex:' . self::NO_LINKS_REGEX],
+            'referrer_name'  => ['nullable', 'string', 'max:100', 'not_regex:' . self::NO_LINKS_REGEX],
             'card_slug'      => ['nullable', 'string', 'max:255'],
             'locale'         => ['nullable', 'string', 'max:5'],
         ], [
+            'name.max'                => __('application.v_name_full'),
+            'name.not_regex'          => __('application.v_no_links'),
+            'phone.max'               => __('application.v_phone_valid'),
+            'vat_number.regex'        => __('application.v_vat_valid'),
+            'vat_number.max'          => __('application.v_vat_valid'),
+            'profession.min'          => __('application.v_profession_required'),
+            'profession.max'          => __('application.v_text_too_long'),
+            'profession.not_regex'    => __('application.v_no_links'),
+            'referrer_name.max'       => __('application.v_text_too_long'),
+            'referrer_name.not_regex' => __('application.v_no_links'),
             'name.required'           => __('application.v_name_required'),
-            'name.regex'              => __('application.v_name_full'),
+            'name.regex'              => __('application.v_name_valid'),
             'email.required'          => __('application.v_email_required'),
             'email.email'             => __('application.v_email_valid'),
             'phone.required'          => __('application.v_phone_required'),

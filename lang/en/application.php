@@ -56,6 +56,11 @@ return [
     'v_type_required'       => 'Please tell us whether you are applying as an individual or a company.',
     'v_vat_required'        => 'The VAT number is required for companies.',
     'v_profession_required' => 'Please tell us your profession or business.',
+    'v_name_valid'          => 'Please enter your first and last name using letters only.',
+    'v_vat_valid'           => 'Please enter a valid VAT number.',
+    'v_no_links'            => 'Please do not include links or web addresses in the form.',
+    'v_text_too_long'       => 'The text you entered is too long.',
+    'v_captcha_failed'      => 'We could not verify that you are not a robot. Please try again.',
 
     // ── Email: application received ───────────────────────────────────────
     'mail_received_subject'  => 'Your Kommunity application is under review',

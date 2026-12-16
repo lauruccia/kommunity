@@ -10,7 +10,10 @@ use App\Notifications\Channels\WebPushChannel;
 use App\Observers\UserObserver;
 use App\Policies\ConversationPolicy;
 use App\Policies\OneToOnePolicy;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,6 +40,15 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Conversation::class, ConversationPolicy::class);
         Gate::policy(OneToOneRequest::class, OneToOnePolicy::class);
         Gate::policy(AvailabilitySlot::class, OneToOnePolicy::class);
+
+        // ── Limite invii candidature (rotta pubblica /candidatura) ───────────
+        // Per IP: max 3 invii ogni 10 minuti e 10 al giorno.
+        RateLimiter::for('membership-apply', function (Request $request) {
+            return [
+                Limit::perMinutes(10, 3)->by('apply-10m|' . $request->ip()),
+                Limit::perDay(10)->by('apply-day|' . $request->ip()),
+            ];
+        });
 
         // ── Channel custom Web Push ──────────────────────────────────────────
         // Le Notification possono usare 'web_push' nell'array via().

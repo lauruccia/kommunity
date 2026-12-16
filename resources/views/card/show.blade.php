@@ -857,8 +857,6 @@
                     @csrf
                     <input type="hidden" name="card_slug" value="{{ $onepage->slug }}">
                     <input type="hidden" name="locale" value="{{ $locale }}">
-                    {{-- Honeypot anti-bot: invisibile agli umani --}}
-                    <input type="text" name="company_website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 
                     @if($errors->any())
                         <div class="kc-join-errors" role="alert">
@@ -889,6 +887,9 @@
 
                     <label for="kj-profession">{{ $t['f_profession'] }}</label>
                     <input type="text" id="kj-profession" name="profession" value="{{ old('profession') }}" required>
+
+                    {{-- Anti-spam: honeypot, tempo minimo, Turnstile (se configurato) --}}
+                    <x-spam-guard :locale="$locale" />
 
                     <button class="kc-join-btn" type="submit">{{ $t['f_submit'] }}</button>
                     <p class="kc-join-privacy">{{ $t['f_privacy'] }}</p>

@@ -68,8 +68,6 @@
 
                 <form method="POST" action="{{ route('membership.apply') }}" id="apply-form">
                     @csrf
-                    {{-- Honeypot anti-bot: invisibile agli umani --}}
-                    <input type="text" name="company_website" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 
                     <div class="apply-field">
                         <label for="ap-name">{{ __('application.form_name') }}</label>
@@ -111,6 +109,9 @@
                         <input type="text" id="ap-referrer" name="referrer_name" value="{{ old('referrer_name') }}" placeholder="{{ __('application.form_referrer_ph') }}">
                         <p class="apply-hint">{{ __('application.form_referrer_hint') }}</p>
                     </div>
+
+                    {{-- Anti-spam: honeypot, tempo minimo, Turnstile (se configurato) --}}
+                    <x-spam-guard />
 
                     <button type="submit" class="btn btn-primary btn-lg apply-submit">
                         {{ __('application.form_submit') }}

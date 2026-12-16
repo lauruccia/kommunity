@@ -60,7 +60,7 @@ Route::post('/newsletter', [PageController::class, 'newsletter'])
 
 // ── Candidatura di ammissione (pubblica: da card membro e da homepage) ────────
 Route::post('/candidatura', [MembershipApplicationController::class, 'store'])
-    ->middleware('throttle:5,1')
+    ->middleware('throttle:membership-apply')
     ->name('membership.apply');
 
 // ── Pagine CMS pubbliche ──────────────────────────────────────────────────────
