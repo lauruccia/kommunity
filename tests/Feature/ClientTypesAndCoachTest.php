@@ -107,4 +107,43 @@ class ClientTypesAndCoachTest extends TestCase
                 ->assertSee(__('kmatch_discover.issue_subscription'));
         }
     }
+
+    public function test_apply_tips_preview_save_and_restore(): void
+    {
+        config(['services.openai.api_key' => 'test-key']);
+        $hotel = $this->clientType('Hotel');
+        $consulente = Profession::query()->create(['name' => 'Consulente marketing', 'slug' => 'consulente-marketing', 'is_active' => true]);
+
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $profile = $user->memberProfile()->first();
+        $profile->forceFill(['short_bio' => 'Vecchia bio', 'services' => 'Vecchi servizi', 'onboarding_completed' => true, 'is_active' => true, 'status' => 'active'])->save();
+
+        $coach = app(KMatchProfileCoach::class);
+        Http::fake(['generativelanguage.googleapis.com/*' => Http::sequence()
+            ->push(['candidates' => [['content' => ['parts' => [['text' => '{"tips":["Chiarisci il cliente ideale"],"intro":"Ciao"}']]]]]])
+            ->push(['candidates' => [['content' => ['parts' => [['text' => json_encode([
+                'short_bio' => 'Nuova bio chiara', 'bio' => '', 'services' => 'Vecchi servizi',
+                'seeking' => ['Consulente marketing', 'Inventata'], 'clients' => ['hotel'],
+            ])]]]]]])]);
+        $this->assertNotNull($coach->aiReview($profile->fresh()));
+
+        $this->actingAs($user)->post(route('kmatch.apply'))->assertRedirect(route('kmatch.apply.preview'));
+        $this->actingAs($user)->get(route('kmatch.apply.preview'))->assertOk()
+            ->assertSee('Nuova bio chiara')->assertSee('Vecchia bio')->assertSee('Consulente marketing')
+            ->assertDontSee('Inventata');
+
+        // solo la bio breve e il cliente tipo, non la professione
+        $this->actingAs($user)->post(route('kmatch.apply.save'), ['texts' => ['short_bio', 'services'], 'clients' => [$hotel->id]])
+            ->assertSessionHas('success');
+        $profile = $profile->fresh();
+        $this->assertSame('Nuova bio chiara', $profile->short_bio);
+        $this->assertSame('Vecchi servizi', $profile->services);
+        $this->assertSame([$hotel->id], $profile->companyInterestTypes->pluck('id')->all());
+        $this->assertTrue($profile->professionsOfInterest->isEmpty());
+
+        $this->actingAs($user)->post(route('kmatch.apply.restore'))->assertSessionHas('success');
+        $profile = $profile->fresh();
+        $this->assertSame('Vecchia bio', $profile->short_bio);
+        $this->assertTrue($profile->companyInterestTypes->isEmpty());
+    }
 }

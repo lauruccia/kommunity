@@ -44,6 +44,14 @@
                             <p style="margin:1rem 0 .2rem;"><strong style="color:var(--km-text);">{{ __('kmatch_guide.ai_intro_label') }}</strong></p>
                             <p style="margin:0;font-style:italic;">“{{ $review['intro'] }}”</p>
                         @endif
+                        <form method="POST" action="{{ route('kmatch.apply') }}" style="margin-top:1rem;" x-data="{ busy: false }" @submit="busy = true">
+                            @csrf
+                            <button type="submit" class="km-cta-primary" :disabled="busy">
+                                <span x-show="!busy">✨ {{ __('kmatch_guide.apply_submit') }}</span>
+                                <span x-show="busy" x-cloak>{{ __('kmatch_guide.apply_working') }}</span>
+                            </button>
+                        </form>
+                        <p class="km-help" style="margin-top:.5rem;">{{ __('kmatch_guide.apply_help') }}</p>
                         <p class="km-help" style="margin-top:.8rem;">{{ __('kmatch_guide.ai_cached') }}</p>
                     @elseif ($aiAvailable && $profile)
                         <form method="POST" action="{{ route('kmatch.coach') }}">
@@ -53,6 +61,12 @@
                         <p class="km-help" style="margin-top:.5rem;">{{ __('kmatch_guide.ai_privacy') }}</p>
                     @else
                         <p class="km-help">{{ __('kmatch_guide.ai_unavailable') }}</p>
+                    @endif
+                    @if (! empty($canRestore))
+                        <form method="POST" action="{{ route('kmatch.apply.restore') }}" style="margin-top:1rem;">
+                            @csrf
+                            <button type="submit" class="km-cta-secondary">↩ {{ __('kmatch_guide.restore_submit') }}</button>
+                        </form>
                     @endif
                 </section>
                 <section class="km-dark-card km-box">

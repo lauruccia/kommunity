@@ -193,7 +193,7 @@ PROMPT;
      * Estrae il JSON dalla risposta Gemini: unisce tutte le parti di testo (salta i "pensieri"),
      * toglie eventuali ```json e prende il primo oggetto {...} se c'è testo intorno.
      */
-    private function parseAiJson(?array $json): ?array
+    public function parseAiJson(?array $json): ?array
     {
         $text = collect(Arr::get($json ?? [], 'candidates.0.content.parts', []))
             ->reject(fn ($part) => ! empty($part['thought']))

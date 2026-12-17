@@ -7,6 +7,7 @@ use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
 use App\Models\MemberMatchInterest;
 use App\Models\User;
+use App\Services\KMatch\KMatchProfileApplier;
 use App\Services\KMatch\KMatchProfileCoach;
 use App\Services\KMatch\KMatchReliability;
 use App\Services\KMatch\KMatchService;
@@ -252,6 +253,7 @@ class KMatchController extends Controller
             'review'      => $profile ? $coach->cachedReview($profile) : null,
             'aiAvailable' => $coach->aiConfigured(),
             'reliability' => $reliability->forUser($user->id),
+            'canRestore'  => (bool) app(KMatchProfileApplier::class)->backup($user->id),
         ]);
     }
 
@@ -271,6 +273,77 @@ class KMatchController extends Controller
 
         return redirect()->to(route('kmatch.guide') . '#ai')
             ->with($review ? 'success' : 'error', $message);
+    }
+
+    /** "Applica i consigli": l'AI prepara i nuovi testi, poi anteprima prima/dopo. */
+    public function applyPropose(Request $request, KMatchProfileCoach $coach, KMatchProfileApplier $applier): RedirectResponse
+    {
+        $profile = $request->user()->memberProfile;
+        abort_unless($profile && $coach->aiConfigured(), 422);
+
+        $review = $coach->cachedReview($profile);
+        if (! $review) {
+            return redirect()->to(route('kmatch.guide') . '#ai')->with('error', __('kmatch_guide.apply_no_tips'));
+        }
+
+        if (! $applier->propose($profile, $review, app()->getLocale())) {
+            $message = __('kmatch_guide.ai_failed');
+            if ($applier->lastError && $request->user()->hasAnyRole(['super-admin', 'admin-community'])) {
+                $message .= ' [' . __('kmatch_guide.ai_admin_detail') . ': ' . $applier->lastError . ']';
+            }
+
+            return redirect()->to(route('kmatch.guide') . '#ai')->with('error', $message);
+        }
+
+        return redirect()->route('kmatch.apply.preview');
+    }
+
+    public function applyPreview(Request $request, KMatchProfileApplier $applier): View|RedirectResponse
+    {
+        $profile = $request->user()->memberProfile;
+        $proposal = $profile ? $applier->proposal($request->user()->id) : null;
+        if (! $proposal) {
+            return redirect()->to(route('kmatch.guide') . '#ai')->with('error', __('kmatch_guide.apply_expired'));
+        }
+
+        return view('kmatch.apply', [
+            'profile'     => $profile,
+            'proposal'    => $proposal,
+            'professions' => \App\Models\Profession::query()->whereIn('id', $proposal['seeking'])->pluck('name', 'id'),
+            'clientTypes' => \App\Models\CompanyInterestType::query()->whereIn('id', $proposal['clients'])->pluck('name', 'id'),
+        ]);
+    }
+
+    public function applySave(Request $request, KMatchProfileApplier $applier): RedirectResponse
+    {
+        $data = $request->validate([
+            'texts'     => ['nullable', 'array'],
+            'texts.*'   => ['string', 'in:' . implode(',', array_keys(KMatchProfileApplier::FIELDS))],
+            'seeking'   => ['nullable', 'array'],
+            'seeking.*' => ['integer'],
+            'clients'   => ['nullable', 'array'],
+            'clients.*' => ['integer'],
+        ]);
+
+        $profile = $request->user()->memberProfile;
+        abort_unless($profile, 404);
+
+        if (! $applier->apply($profile, $data['texts'] ?? [], $data['seeking'] ?? [], $data['clients'] ?? [])) {
+            return redirect()->route('kmatch.apply.preview')->with('error', __('kmatch_guide.apply_nothing'));
+        }
+
+        return redirect()->to(route('kmatch.guide') . '#ai')->with('success', __('kmatch_guide.apply_done'));
+    }
+
+    public function applyRestore(Request $request, KMatchProfileApplier $applier): RedirectResponse
+    {
+        $profile = $request->user()->memberProfile;
+        abort_unless($profile, 404);
+
+        $ok = $applier->restore($profile);
+
+        return redirect()->to(route('kmatch.guide') . '#ai')
+            ->with($ok ? 'success' : 'error', __($ok ? 'kmatch_guide.restore_done' : 'kmatch_guide.restore_none'));
     }
 
     public function show(Request $request, MemberMatch $memberMatch): View
