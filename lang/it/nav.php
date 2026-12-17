@@ -28,4 +28,6 @@ return [
     'change_planet' => 'Cambia Pianeta',
     'notifications' => 'Notifiche',
     'sidebar_toggle' => 'Riduci / espandi menu',
+    'account' => 'Il tuo account',
+    'delete_account_help' => "Cancella definitivamente il tuo profilo e i tuoi dati. L'operazione non si può annullare.",
 ];

@@ -23,7 +23,7 @@
 <nav x-data="{ open: false }" class="relative z-50 overflow-visible pt-5">
     <div class="km-shell overflow-visible">
         <div class="km-panel relative overflow-visible border-stone-300/80 bg-white/85 px-3 backdrop-blur sm:px-6">
-            <div class="flex min-h-16 items-center justify-between gap-3 overflow-visible py-2">
+            <div class="flex items-center justify-between gap-3 overflow-visible" style="min-height:3.4rem;padding-top:.35rem;padding-bottom:.35rem;">
                 <div class="min-w-0 flex flex-1 items-center gap-2">
                     @auth
                         {{-- Apre il menu laterale (tablet e telefono) --}}
@@ -217,65 +217,12 @@
                 @endguest
 
                 @auth
-                <div class="relative z-50 hidden sm:ms-6 sm:flex sm:items-center">
-                    <x-dropdown align="right" width="48">
-                        <x-slot name="trigger">
-                            <button class="inline-flex items-center gap-2 rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-600 transition hover:text-stone-900 focus:outline-none">
-                                <div>{{ Auth::user()->name }}</div>
-
-                                <div class="ms-1">
-                                    <svg class="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
-                                        <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                    </svg>
-                                </div>
-                            </button>
-                        </x-slot>
-
-                        <x-slot name="content">
-                            <x-dropdown-link :href="route('profile.edit')">
-                                {{ __('nav.profile') }}
-                            </x-dropdown-link>
-                            <x-dropdown-link :href="route('profile.notifications.edit')">
-                                {{ __('nav.notifications_prefs') }}
-                            </x-dropdown-link>
-
-                            <button @click="$dispatch('km:open-password-modal')"
-                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-stone-700 transition hover:bg-stone-100 focus:outline-none">
-                                {{ __('nav.change_password') }}
-                            </button>
-
-                            <button @click="$dispatch('km:open-delete-modal')"
-                                class="block w-full px-4 py-2 text-start text-sm leading-5 text-rose-600 transition hover:bg-rose-50 focus:outline-none">
-                                {{ __('nav.delete_account') }}
-                            </button>
-
-                            {{-- Switcher lingua --}}
-                            <div class="my-1 border-t border-stone-100"></div>
-                            <div class="px-4 py-2">
-                                <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-stone-400">{{ __('nav.language') }}</p>
-                                <div class="flex gap-2">
-                                    <a href="{{ route('locale.switch', 'it') }}"
-                                       class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition {{ app()->getLocale() === 'it' ? 'bg-[color:var(--km-accent)] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200' }}">
-                                        🇮🇹 IT
-                                    </a>
-                                    <a href="{{ route('locale.switch', 'en') }}"
-                                       class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition {{ app()->getLocale() === 'en' ? 'bg-[color:var(--km-accent)] text-white' : 'bg-stone-100 text-stone-600 hover:bg-stone-200' }}">
-                                        🇬🇧 EN
-                                    </a>
-                                </div>
-                            </div>
-
-                            <div class="my-1 border-t border-stone-100"></div>
-
-                            <form method="POST" action="{{ route('logout') }}">
-                                @csrf
-                                <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault(); this.closest('form').submit();">
-                                    {{ __('nav.logout') }}
-                                </x-dropdown-link>
-                            </form>
-                        </x-slot>
-                    </x-dropdown>
+                {{-- Lingua (il menu utente ora è in fondo al menu laterale) --}}
+                <div class="hidden sm:flex sm:items-center" style="gap:2px;padding:3px;border:1px solid #e7e5e4;border-radius:999px;background:#fff;margin-left:.25rem;">
+                    @foreach (['it' => 'IT', 'en' => 'EN'] as $kmLoc => $kmLocLabel)
+                        <a href="{{ route('locale.switch', $kmLoc) }}" title="{{ $kmLoc === 'it' ? 'Italiano' : 'English' }}"
+                           style="padding:.3rem .65rem;border-radius:999px;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-decoration:none;{{ app()->getLocale() === $kmLoc ? 'background:#8bc53f;color:#020b12;' : 'color:#78716c;' }}">{{ $kmLocLabel }}</a>
+                    @endforeach
                 </div>
                 @endauth
 

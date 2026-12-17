@@ -53,12 +53,19 @@
     .km-side-link.is-active { background: rgba(139,197,63,.15); color: #fff; font-weight: 600; }
     .km-side-link.is-active svg { color: #8bc53f; opacity: 1; }
     .km-side-link.is-active::before { content: ""; position: absolute; left: -.75rem; top: 9px; bottom: 9px; width: 3px; border-radius: 0 3px 3px 0; background: #8bc53f; }
-    .km-side-account { display: none; border-top: 1px solid rgba(255,255,255,.08); padding: .9rem .75rem 1.2rem; }
-    .km-side-account .km-side-user { padding: 0 .75rem .6rem; }
-    .km-side-account .km-side-user strong { display: block; color: #f8fafc; font-size: .95rem; }
-    .km-side-account .km-side-user span { font-size: .8rem; color: rgba(203,213,225,.6); word-break: break-all; }
-    .km-side-account button.km-side-link { width: 100%; background: none; border: 0; cursor: pointer; font: inherit; text-align: left; }
-    .km-side-account .km-side-danger { color: #fda4af; }
+    .km-side-acc { border-top: 1px solid rgba(255,255,255,.08); padding: .6rem .75rem .9rem; }
+    .km-side-acc-links { padding-bottom: .4rem; }
+    .km-side-acc button.km-side-link { width: 100%; background: none; border: 0; cursor: pointer; font: inherit; text-align: left; }
+    .km-side-me { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .5rem .55rem; border: 0; border-radius: 12px; background: none; color: #e2e8f0; cursor: pointer; font: inherit; text-align: left; transition: background .22s; }
+    .km-side-me:hover { background: rgba(255,255,255,.06); }
+    .km-side-me-avatar { width: 34px; height: 34px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+        background: rgba(139,197,63,.18); color: #9ad84a; font-weight: 700; font-size: .8rem; border: 1px solid rgba(139,197,63,.35); }
+    .km-side-me-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .km-side-me-text { min-width: 0; flex: 1; line-height: 1.2; }
+    .km-side-me-text strong { display: block; font-size: .88rem; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .km-side-me-text small { font-size: .72rem; color: rgba(203,213,225,.55); }
+    .km-side-me-chev { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .6; transition: transform .22s; }
+    .km-side-mobile-only { display: none; }
     .km-side-lang { display: flex; gap: .5rem; padding: .4rem .75rem; }
     .km-side-lang a { flex: 1; text-align: center; padding: .45rem; border-radius: 10px; font-size: .82rem; background: rgba(255,255,255,.06); color: #cbd5e1; text-decoration: none; }
     .km-side-lang a.is-active { background: #8bc53f; color: #020b12; font-weight: 700; }
@@ -78,27 +85,28 @@
     @media (min-width: 1024px) {
         .km-rail .km-with-sidebar { padding-left: 76px; }
         .km-rail .km-side { width: 76px; overflow: hidden; }
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-brand { justify-content: center; padding: 1.2rem 0 1rem; }
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-brand-text,
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-link span,
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-group-title { display: none; }
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-scroll { padding: .4rem .6rem 1rem; }
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-group { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.07); }
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-link { justify-content: center; padding: .55rem 0; }
-        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-link.is-active::before { left: -.6rem; }
-        .km-rail .km-side:hover, .km-rail .km-side:focus-within { width: 248px; box-shadow: 12px 0 40px rgba(0,0,0,.45); transition-delay: .12s; }
+        .km-rail .km-side:not(:hover) .km-side-brand, .km-rail.km-side-nohover .km-side .km-side-brand { justify-content: center; padding: 1.2rem 0 1rem; }
+        .km-rail .km-side:not(:hover) .km-side-brand-text, .km-rail.km-side-nohover .km-side .km-side-brand-text,
+        .km-rail .km-side:not(:hover) .km-side-link span, .km-rail.km-side-nohover .km-side .km-side-link span,
+        .km-rail .km-side:not(:hover) .km-side-group-title, .km-rail.km-side-nohover .km-side .km-side-group-title,
+        .km-rail .km-side:not(:hover) .km-side-me-text, .km-rail.km-side-nohover .km-side .km-side-me-text,
+        .km-rail .km-side:not(:hover) .km-side-me-chev, .km-rail.km-side-nohover .km-side .km-side-me-chev,
+        .km-rail .km-side:not(:hover) .km-side-toggle, .km-rail.km-side-nohover .km-side .km-side-toggle { display: none; }
+        .km-rail .km-side:not(:hover) .km-side-acc, .km-rail.km-side-nohover .km-side .km-side-acc { padding: .6rem .6rem .9rem; }
+        .km-rail .km-side:not(:hover) .km-side-me, .km-rail.km-side-nohover .km-side .km-side-me { justify-content: center; padding: .5rem 0; }
+        .km-rail .km-side:not(:hover) .km-side-scroll, .km-rail.km-side-nohover .km-side .km-side-scroll { padding: .4rem .6rem 1rem; }
+        .km-rail .km-side:not(:hover) .km-side-group, .km-rail.km-side-nohover .km-side .km-side-group { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.07); }
+        .km-rail .km-side:not(:hover) .km-side-link, .km-rail.km-side-nohover .km-side .km-side-link { justify-content: center; padding: .55rem 0; }
+        .km-rail .km-side:not(:hover) .km-side-link.is-active::before, .km-rail.km-side-nohover .km-side .km-side-link.is-active::before { left: -.6rem; }
+        .km-rail:not(.km-side-nohover) .km-side:hover { width: 248px; box-shadow: 12px 0 40px rgba(0,0,0,.45); transition-delay: .12s; }
     }
-    .km-side-toggle { display: none; align-items: center; gap: .8rem; width: calc(100% - 1.5rem); margin: 0 .75rem 1rem; min-height: 40px; padding: .5rem .75rem;
-        border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.03); color: rgba(203,213,225,.75);
-        font: inherit; font-size: .82rem; cursor: pointer; white-space: nowrap; transition: background .22s, color .22s; }
-    .km-side-toggle:hover { background: rgba(255,255,255,.07); color: #fff; }
-    .km-side-toggle svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s; }
-    .km-side-toggle kbd { margin-left: auto; font: inherit; font-size: .7rem; padding: .05rem .4rem; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); color: rgba(203,213,225,.6); }
+    .km-side-me-row { display: flex; align-items: center; gap: .4rem; }
+    .km-side-toggle { display: none; align-items: center; justify-content: center; width: 34px; height: 34px; flex-shrink: 0;
+        border: 1px solid rgba(255,255,255,.1); border-radius: 10px; background: rgba(255,255,255,.03); color: rgba(203,213,225,.75); cursor: pointer; transition: background .22s, color .22s; }
+    .km-side-toggle:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .km-side-toggle svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s; }
     @media (min-width: 1280px) { .km-side-toggle { display: flex; } }
     .km-side-collapsed .km-side-toggle svg { transform: rotate(180deg); }
-    .km-side-collapsed .km-side:not(:hover):not(:focus-within) .km-side-toggle { width: auto; margin: 0 .6rem 1rem; justify-content: center; padding: .5rem 0; }
-    .km-side-collapsed .km-side:not(:hover):not(:focus-within) .km-side-toggle span,
-    .km-side-collapsed .km-side:not(:hover):not(:focus-within) .km-side-toggle kbd { display: none; }
 
     /* Tablet e telefono: cassetto */
     @media (max-width: 1023px) {
@@ -110,8 +118,10 @@
     @media (min-width: 1024px) {
         .km-side-burger, .km-side-backdrop { display: none !important; }
     }
+    @media (max-width: 1023px) {
+        .km-side-mobile-only { display: block; }
+    }
     @media (max-width: 639px) {
-        .km-side-account { display: block; }
         /* sul telefono scorre tutto il cassetto, menu e account insieme */
         .km-side { overflow-y: auto; }
         .km-side-scroll { flex: none; overflow: visible; }
@@ -134,6 +144,13 @@
             },
             toggle: function () {
                 try { localStorage.setItem('km-side', this.collapsed() ? 'open' : 'collapsed'); } catch (e) {}
+                // Appena ridotto si chiude subito: niente apertura al passaggio
+                // finché il mouse non esce dal menu e ci rientra.
+                var side = document.querySelector('.km-side');
+                if (this.collapsed() && side && side.matches(':hover')) {
+                    html.classList.add('km-side-nohover');
+                    side.addEventListener('mouseleave', function () { html.classList.remove('km-side-nohover'); }, { once: true });
+                }
                 this.apply();
             }
         };
@@ -178,64 +195,79 @@
         @endforeach
     </div>
 
-    <button type="button" class="km-side-toggle" onclick="kmSide.toggle(); this.blur();" title="{{ __('nav.sidebar_toggle') }} ( [ )">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
-        <span>{{ __('nav.sidebar_toggle') }}</span>
-        <kbd>[</kbd>
-    </button>
 
-    {{-- Telefono: account dentro il cassetto (in alto non c'è spazio per il menu utente) --}}
-    <div class="km-side-account">
-        <div class="km-side-user">
-            <strong>{{ Auth::user()->name }}</strong>
-            <span>{{ Auth::user()->email }}</span>
-        </div>
+    {{-- Account: in fondo al menu. Clic sul nome → si aprono le voci. --}}
+    @php
+        $kmUser = Auth::user();
+        $kmInitials = collect(preg_split('/\s+/', trim((string) $kmUser->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
+        $kmAvatar = $kmUser->memberProfile?->avatarUrl();
+        $kmAccActive = request()->routeIs('profile.*');
+    @endphp
+    <div class="km-side-acc" x-data="{ acc: {{ $kmAccActive ? 'true' : 'false' }} }">
+        <div x-show="acc" x-cloak x-transition.opacity class="km-side-acc-links">
+            {{-- Solo telefono/tablet: Pianeta, lingua e notifiche (sul computer sono nella barra in alto) --}}
+            <div class="km-side-mobile-only">
+                @if (isset($userPlanets) && $userPlanets->count() > 1)
+                    <div class="km-side-group-title" style="padding-top:.2rem;">{{ __('nav.change_planet') }}</div>
+                    @foreach ($userPlanets as $planet)
+                        <form method="POST" action="{{ route('planet.switch', $planet) }}">
+                            @csrf
+                            <button type="submit" class="km-side-link {{ $planet->id === $activePlanetId ? 'is-active' : '' }}">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>
+                                <span>{{ $planet->name }}</span>
+                            </button>
+                        </form>
+                    @endforeach
+                @endif
+                <a href="{{ route('notifications.index') }}" class="km-side-link">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+                    <span>{{ __('nav.notifications') }}@if ($navUnreadCount > 0) ({{ $navUnreadCount > 9 ? '9+' : $navUnreadCount }})@endif</span>
+                </a>
+                <div class="km-side-lang">
+                    <a href="{{ route('locale.switch', 'it') }}" class="{{ app()->getLocale() === 'it' ? 'is-active' : '' }}">🇮🇹 IT</a>
+                    <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'is-active' : '' }}">🇬🇧 EN</a>
+                </div>
+            </div>
 
-        @if (isset($userPlanets) && $userPlanets->count() > 1)
-            <div class="km-side-group-title" style="padding-top:.4rem;">{{ __('nav.change_planet') }}</div>
-            @foreach ($userPlanets as $planet)
-                <form method="POST" action="{{ route('planet.switch', $planet) }}">
-                    @csrf
-                    <button type="submit" class="km-side-link {{ $planet->id === $activePlanetId ? 'is-active' : '' }}">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/></svg>
-                        <span>{{ $planet->name }}</span>
-                    </button>
-                </form>
-            @endforeach
-        @endif
-
-        <a href="{{ route('notifications.index') }}" class="km-side-link">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
-            <span>{{ __('nav.notifications') }}@if ($navUnreadCount > 0) ({{ $navUnreadCount > 9 ? '9+' : $navUnreadCount }})@endif</span>
-        </a>
-        <a href="{{ route('profile.edit') }}" class="km-side-link">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span>{{ __('nav.profile') }}</span>
-        </a>
-        <a href="{{ route('profile.notifications.edit') }}" class="km-side-link">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
-            <span>{{ __('nav.notifications_prefs') }}</span>
-        </a>
-        <button type="button" class="km-side-link" @click="$dispatch('km:open-password-modal'); open = false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-            <span>{{ __('nav.change_password') }}</span>
-        </button>
-        <button type="button" class="km-side-link km-side-danger" @click="$dispatch('km:open-delete-modal'); open = false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
-            <span>{{ __('nav.delete_account') }}</span>
-        </button>
-
-        <div class="km-side-lang">
-            <a href="{{ route('locale.switch', 'it') }}" class="{{ app()->getLocale() === 'it' ? 'is-active' : '' }}">🇮🇹 IT</a>
-            <a href="{{ route('locale.switch', 'en') }}" class="{{ app()->getLocale() === 'en' ? 'is-active' : '' }}">🇬🇧 EN</a>
-        </div>
-
-        <form method="POST" action="{{ route('logout') }}">
-            @csrf
-            <button type="submit" class="km-side-link">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
-                <span>{{ __('nav.logout') }}</span>
+            <a href="{{ route('profile.edit') }}" class="km-side-link {{ request()->routeIs('profile.edit') ? 'is-active' : '' }}" title="{{ __('nav.profile') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>{{ __('nav.profile') }}</span>
+            </a>
+            <a href="{{ route('profile.notifications.edit') }}" class="km-side-link {{ request()->routeIs('profile.notifications.*') ? 'is-active' : '' }}" title="{{ __('nav.notifications_prefs') }}">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+                <span>{{ __('nav.notifications_prefs') }}</span>
+            </a>
+            <button type="button" class="km-side-link" title="{{ __('nav.change_password') }}" @click="$dispatch('km:open-password-modal'); open = false">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>{{ __('nav.change_password') }}</span>
             </button>
-        </form>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <button type="submit" class="km-side-link" title="{{ __('nav.logout') }}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+                    <span>{{ __('nav.logout') }}</span>
+                </button>
+            </form>
+        </div>
+
+        <div class="km-side-me-row">
+        <button type="button" class="km-side-me" @click="acc = ! acc" :aria-expanded="acc.toString()" title="{{ $kmUser->name }}">
+            <span class="km-side-me-avatar">
+                @if ($kmAvatar)
+                    <img src="{{ $kmAvatar }}" alt="">
+                @else
+                    {{ $kmInitials }}
+                @endif
+            </span>
+            <span class="km-side-me-text">
+                <strong>{{ $kmUser->name }}</strong>
+                <small>{{ __('nav.account') }}</small>
+            </span>
+            <svg class="km-side-me-chev" viewBox="0 0 24 24" aria-hidden="true" :style="acc ? 'transform:rotate(180deg)' : ''"><path d="M6 15l6-6 6 6"/></svg>
+        </button>
+        <button type="button" class="km-side-toggle" onclick="kmSide.toggle(); this.blur();" title="{{ __('nav.sidebar_toggle') }} ( [ )" aria-label="{{ __('nav.sidebar_toggle') }}">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
+        </button>
+        </div>
     </div>
 </aside>

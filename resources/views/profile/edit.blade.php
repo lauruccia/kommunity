@@ -211,6 +211,18 @@
             </div>
             @endif
 
+            {{-- Elimina account: spostato qui dal menu --}}
+            <section style="margin-top:2rem;padding:1.2rem 1.4rem;border:1px solid #fecdd3;border-radius:18px;background:#fff1f2;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;">
+                <div style="min-width:0;flex:1 1 280px;">
+                    <h2 style="margin:0;font-size:1rem;font-weight:700;color:#9f1239;">{{ __('nav.delete_account') }}</h2>
+                    <p style="margin:.3rem 0 0;font-size:.88rem;color:#be123c;">{{ __('nav.delete_account_help') }}</p>
+                </div>
+                <button type="button" @click="$dispatch('km:open-delete-modal')" x-data
+                        style="padding:.6rem 1.2rem;border-radius:999px;border:1px solid #fda4af;background:#fff;color:#be123c;font-weight:700;font-size:.88rem;cursor:pointer;">
+                    {{ __('nav.delete_account') }}
+                </button>
+            </section>
+
         </div>
     </div>
 </x-app-layout>

@@ -28,4 +28,6 @@ return [
     'change_planet' => 'Switch Planet',
     'notifications' => 'Notifications',
     'sidebar_toggle' => 'Collapse / expand menu',
+    'account' => 'Your account',
+    'delete_account_help' => "Permanently delete your profile and data. This cannot be undone.",
 ];
