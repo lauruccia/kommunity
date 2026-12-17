@@ -55,6 +55,9 @@
                             · <a href="{{ \App\Services\Calendar\IcsCalendar::outlookUrl($kmCal) }}" target="_blank" rel="noopener" class="font-medium text-emerald-300 underline underline-offset-4">{{ __('calendar.outlook') }}</a>
                             · <a href="{{ route('events.ics', $event) }}" class="font-medium text-emerald-300 underline underline-offset-4">.ics</a>
                         </p>
+                        @if ($event->starts_at->isPast())
+                            <div class="mt-3">@include('share._linkedin', ['shareType' => 'event', 'shareId' => $event->id])</div>
+                        @endif
                     </div>
                     <div class="km-portal-panel p-5">
                         <p class="text-xs uppercase tracking-[0.18em] text-white/60">Dove</p>

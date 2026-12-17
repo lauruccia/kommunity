@@ -95,6 +95,22 @@ Route::get('/member/{slug}/recensioni', [MemberOnepageController::class, 'review
 
 // ── Biglietto da visita digitale (pubblico, nessun layout app) ───────────────
 Route::get('/card/{slug}', [CardController::class, 'show'])->name('card.show');
+
+// Successi condivisi su LinkedIn (flag share_success): pagina pubblica con link firmato + immagine
+Route::get('/condividi/{type}/{id}/{user}/{sig}', [\App\Http\Controllers\ShareController::class, 'show'])
+    ->where(['type' => 'referral|star|event', 'id' => '[0-9]+', 'user' => '[0-9]+', 'sig' => '[a-f0-9]{20}'])
+    ->middleware('throttle:60,1')
+    ->name('share.show');
+Route::get('/condividi/{type}/{id}/{user}/{sig}/immagine.png', [\App\Http\Controllers\ShareController::class, 'image'])
+    ->where(['type' => 'referral|star|event', 'id' => '[0-9]+', 'user' => '[0-9]+', 'sig' => '[a-f0-9]{20}'])
+    ->middleware('throttle:60,1')
+    ->name('share.image');
+
+// Calendario personale sincronizzato (flag calendar_feed): link segreto letto da Google/Outlook/iPhone
+Route::get('/calendario/{token}.ics', [CalendarController::class, 'feed'])
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->middleware('throttle:60,1')
+    ->name('calendar.feed');
 Route::get('/card/{slug}/vcard', [CardController::class, 'vcard'])->name('card.vcard');
 Route::get('/card/{slug}/manifest.webmanifest', [CardController::class, 'manifest'])->name('card.manifest');
 
@@ -120,6 +136,7 @@ Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.
     // Preferenze email + K-Match
     Route::get('/profile/notifiche', [EmailPreferencesController::class, 'edit'])->name('profile.notifications.edit');
     Route::patch('/profile/notifiche', [EmailPreferencesController::class, 'update'])->name('profile.notifications.update');
+    Route::post('/profile/calendario/rigenera', [CalendarController::class, 'regenerate'])->middleware('throttle:5,1')->name('calendar.feed.regenerate');
 });
 
 // ── Disiscrizione email: link firmato, senza login ───────────────────────────
@@ -240,6 +257,13 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/events/{event}/check-in/qr', [EventCheckinController::class, 'qr'])->name('events.checkin.qr');
     Route::post('/events/{event}/check-in/{user}', [EventCheckinController::class, 'toggle'])->middleware('throttle:60,1')->name('events.checkin.toggle');
     Route::get('/events/{event}/presenza/{code}', [EventCheckinController::class, 'self'])->middleware('throttle:20,1')->name('events.checkin.self');
+
+    // ── I miei contatti: rubrica personale (flag my_contacts) ──
+    Route::get('/contatti', [\App\Http\Controllers\MyContactsController::class, 'index'])->name('contacts.index');
+    Route::post('/contatti', [\App\Http\Controllers\MyContactsController::class, 'store'])->middleware('throttle:30,1')->name('contacts.store');
+    Route::post('/contatti/membro/{user}', [\App\Http\Controllers\MyContactsController::class, 'saveMember'])->middleware('throttle:30,1')->name('contacts.member.save');
+    Route::patch('/contatti/{contact}', [\App\Http\Controllers\MyContactsController::class, 'update'])->middleware('throttle:30,1')->name('contacts.update');
+    Route::delete('/contatti/{contact}', [\App\Http\Controllers\MyContactsController::class, 'destroy'])->name('contacts.destroy');
 
     // ── Bacheca opportunità del Pianeta (flag opportunity_board) ──
     Route::get('/bacheca', [OpportunityBoardController::class, 'index'])->name('board.index');

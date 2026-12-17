@@ -60,6 +60,24 @@
     flex-direction:column!important;
 }
 
+/* Ricerca "Chi può aiutarmi?" */
+.kd-chips{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;}
+.kd-chip{display:inline-flex;align-items:center;gap:.3rem;border:1px solid #e7e5e4;background:#fff;color:#44403c;border-radius:9999px;padding:.4rem .85rem;font-size:.8rem;font-weight:500;text-decoration:none;transition:background .15s,border-color .15s;}
+.kd-chip:hover{background:#fafaf9;border-color:#d6d3d1;}
+.kd-chip.is-on{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;}
+.kd-sort{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-left:auto;font-size:.78rem;color:#78716c;}
+.kd-note{border-radius:1rem;background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:.6rem 1rem;font-size:.85rem;}
+.kd-board{border-radius:1.25rem;background:#fff;border:1px solid #e7e5e4;padding:.9rem 1.1rem;box-shadow:0 8px 24px rgba(66,87,103,.06);}
+.kd-board-title{font-size:.8rem;font-weight:600;color:#57534e;margin:0 0 .4rem;}
+.kd-board ul{margin:0;padding:0;list-style:none;display:grid;gap:.35rem;}
+.kd-board a{color:#292524;font-size:.86rem;text-decoration:none;}
+.kd-board a:hover strong{text-decoration:underline;}
+.kd-board-type{display:inline-block;font-size:.68rem;font-weight:600;text-transform:uppercase;letter-spacing:.04em;border-radius:9999px;background:#f5f5f4;color:#57534e;padding:.1rem .5rem;margin-right:.35rem;}
+.kd-board-by{color:#a8a29e;font-size:.8rem;}
+.kd-affinity,.kd-avail{display:inline-block;margin-top:.35rem;border-radius:9999px;font-size:.68rem;font-weight:600;padding:.12rem .55rem;}
+.kd-affinity{background:#ecfdf5;color:#047857;}
+.kd-avail{background:#eff6ff;color:#1d4ed8;margin-left:.2rem;}
+
 /* MOBILE */
 @media(max-width:639px){
 
@@ -164,9 +182,11 @@
                             <input type="hidden" name="profession" value="{{ $filters['profession'] }}">
                         @endif
 
-                        @if($filters['search'] ?? null)
-                            <input type="hidden" name="search" value="{{ $filters['search'] }}">
-                        @endif
+                        @foreach(['search','available','new','sort'] as $_hk)
+                            @if($filters[$_hk] ?? null)
+                                <input type="hidden" name="{{ $_hk }}" value="{{ $filters[$_hk] }}">
+                            @endif
+                        @endforeach
 
                         <div>
                             <label class="mb-1 block text-xs font-medium text-stone-500">Regione</label>
@@ -231,7 +251,7 @@
                     <input type="text" name="search"
                            value="{{ $filters['search'] ?? '' }}"
                            class="km-input flex-1 bg-white shadow-sm"
-                           placeholder="Nome, professione, categoria…">
+                           placeholder="{{ __('directory.search_placeholder') }}" aria-label="{{ __('directory.search_label') }}">
 
                     <button type="submit" class="km-button-primary px-5 shrink-0">Cerca</button>
 
@@ -239,12 +259,50 @@
                         <a href="{{ route('directory.index') }}" class="km-button-secondary px-4 shrink-0">×</a>
                     @endif
 
-                    @foreach(['profession','region','province','city','chapter'] as $fk)
+                    @foreach(['profession','region','province','city','chapter','available','new','sort'] as $fk)
                         @if($filters[$fk] ?? null)
                             <input type="hidden" name="{{ $fk }}" value="{{ $filters[$fk] }}">
                         @endif
                     @endforeach
                 </form>
+
+                @php
+                    $toggleUrl = fn (string $key, $value) => route('directory.index', array_filter(array_merge($filters, [$key => ($filters[$key] ?? null) === $value ? null : $value])));
+                @endphp
+                <div class="kd-chips" role="group" aria-label="{{ __('directory.quick_filters') }}">
+                    <a href="{{ $toggleUrl('available', '1') }}" class="kd-chip {{ ($filters['available'] ?? null) ? 'is-on' : '' }}" title="{{ __('directory.chip_available_help') }}">
+                        🗓️ {{ __('directory.chip_available') }}
+                    </a>
+                    <a href="{{ $toggleUrl('new', '1') }}" class="kd-chip {{ ($filters['new'] ?? null) ? 'is-on' : '' }}" title="{{ __('directory.chip_new_help', ['days' => \App\Services\DirectorySearch::NEW_MEMBER_DAYS]) }}">
+                        ✨ {{ __('directory.chip_new') }}
+                    </a>
+                    <span class="kd-sort">
+                        <span>{{ __('directory.sort_label') }}</span>
+                        <a href="{{ route('directory.index', array_filter(array_merge($filters, ['sort' => null]))) }}" class="kd-chip {{ ($filters['sort'] ?? null) ? '' : 'is-on' }}">{{ __('directory.sort_random') }}</a>
+                        <a href="{{ route('directory.index', array_filter(array_merge($filters, ['sort' => 'affinity']))) }}" class="kd-chip {{ ($filters['sort'] ?? null) === 'affinity' ? 'is-on' : '' }}" title="{{ __('directory.sort_affinity_help') }}">💡 {{ __('directory.sort_affinity') }}</a>
+                    </span>
+                </div>
+
+                @if ($terms && $partial)
+                    <div class="kd-note">{{ __('directory.partial_results', ['words' => implode(', ', $terms)]) }}</div>
+                @endif
+
+                @if ($boardPosts->isNotEmpty())
+                    <div class="kd-board">
+                        <p class="kd-board-title">📌 {{ __('directory.board_matches') }}</p>
+                        <ul>
+                            @foreach ($boardPosts as $bp)
+                                <li>
+                                    <a href="{{ route('board.index') }}#annuncio-{{ $bp->id }}">
+                                        <span class="kd-board-type">{{ $bp->type === 'offer' ? __('directory.board_offer') : __('directory.board_seek') }}</span>
+                                        <strong>{{ $bp->title }}</strong>
+                                        <span class="kd-board-by">— {{ $bp->user?->name }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" style="column-gap:1rem; row-gap:4.5rem; margin-top:3.5rem;">
 
@@ -303,6 +361,13 @@
                                         <p class="mt-0.5 text-[0.74rem] leading-tight text-stone-400 truncate">
                                             {{ $profession }}
                                         </p>
+                                    @endif
+
+                                    @if (isset($affinity[$member->id]) && $affinity[$member->id] > 0)
+                                        <span class="kd-affinity" title="{{ __('directory.affinity_help') }}">{{ __('directory.affinity', ['n' => $affinity[$member->id]]) }}</span>
+                                    @endif
+                                    @if ($member->has_availability)
+                                        <span class="kd-avail" title="{{ __('directory.chip_available_help') }}">🗓️ {{ __('directory.badge_available') }}</span>
                                     @endif
 
 
@@ -406,9 +471,19 @@
                         </article>
                     @empty
                         <div class="km-panel p-8 col-span-full">
-                            <h2 class="text-xl font-semibold text-stone-950">Nessun profilo trovato</h2>
-                            <p class="mt-2 text-sm text-stone-500">Allarga i filtri o riparti dalla directory completa.</p>
-                            <a href="{{ route('directory.index') }}" class="km-button-secondary mt-4 inline-flex">Azzera filtri</a>
+                            <h2 class="text-xl font-semibold text-stone-950">{{ __('directory.empty_title') }}</h2>
+                            <p class="mt-2 text-sm text-stone-500">{{ __('directory.empty_text') }}</p>
+                            <div class="mt-4 flex flex-wrap gap-2">
+                                @if ($boardOn && ($filters['search'] ?? null))
+                                    <a href="{{ route('board.index', ['titolo' => __('directory.board_prefill', ['q' => \Illuminate\Support\Str::limit($filters['search'], 120, '')])]) }}#pubblica" class="km-button-primary inline-flex">
+                                        📌 {{ __('directory.empty_board_cta') }}
+                                    </a>
+                                @endif
+                                <a href="{{ route('directory.index') }}" class="km-button-secondary inline-flex">{{ __('directory.empty_reset') }}</a>
+                            </div>
+                            @if ($boardOn && ($filters['search'] ?? null))
+                                <p class="mt-3 text-xs text-stone-400">{{ __('directory.empty_board_help') }}</p>
+                            @endif
                         </div>
                     @endforelse
                 </div>
@@ -421,7 +496,7 @@
 
                     <form method="GET" class="flex items-center gap-2">
                         {{-- Preserva tutti i filtri attivi --}}
-                        @foreach(['search','profession','region','province','city','chapter'] as $_fk)
+                        @foreach(['search','profession','region','province','city','chapter','available','new','sort'] as $_fk)
                             @if($filters[$_fk] ?? null)
                                 <input type="hidden" name="{{ $_fk }}" value="{{ $filters[$_fk] }}">
                             @endif

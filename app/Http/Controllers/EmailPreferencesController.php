@@ -34,14 +34,21 @@ class EmailPreferencesController extends Controller
             'match_scope'     => ['nullable', Rule::in(['planet', 'region', 'italy'])],
             'match_per_week'  => ['nullable', 'integer', 'between:1,' . KMatchService::MAX_PER_WEEK],
             'match_paused_until' => ['nullable', 'date', 'after_or_equal:today'],
+            'messages_instant' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
 
-        // Checkbox non spuntata = non inviata → false.
+        // Ogni checkbox ha un campo nascosto "0": aggiorno solo le categorie mostrate nel form
+        // (quelle di funzioni spente non compaiono e restano come sono).
         $values = [];
         foreach (EmailPreferences::CATEGORIES as $category) {
-            $values[$category] = (bool) ($data['email'][$category] ?? false);
+            if (array_key_exists($category, $data['email'] ?? [])) {
+                $values[$category] = (bool) $data['email'][$category];
+            }
+        }
+        if ($request->has('messages_instant')) {
+            $values[EmailPreferences::MESSAGES_INSTANT] = $request->boolean('messages_instant');
         }
         EmailPreferences::update($user, $values);
 

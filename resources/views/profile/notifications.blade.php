@@ -16,6 +16,8 @@
             <section class="km-dark-card km-box">
                 <h2>{{ __('email_prefs.section_email') }}</h2>
                 @foreach ($categories as $category)
+                    @continue($category === 'digest' && ! \App\Services\Features::enabled('weekly_digest') && ! \App\Services\Features::enabled('member_reactivation'))
+                    @continue($category === 'contacts' && ! \App\Services\Features::enabled('my_contacts'))
                     <label class="km-toggle-row">
                         <input type="hidden" name="email[{{ $category }}]" value="0">
                         <input type="checkbox" name="email[{{ $category }}]" value="1" @checked(! array_key_exists($category, $prefs) || $prefs[$category])>
@@ -24,6 +26,16 @@
                             <span>{{ __('email_prefs.cat_' . $category . '_help') }}</span>
                         </div>
                     </label>
+                    @if ($category === 'messages' && \App\Services\Features::enabled('weekly_digest'))
+                        <label class="km-toggle-row" style="margin-left:1.6rem;">
+                            <input type="hidden" name="messages_instant" value="0">
+                            <input type="checkbox" name="messages_instant" value="1" @checked($prefs['messages_instant'] ?? false)>
+                            <div>
+                                <strong>{{ __('email_prefs.messages_instant') }}</strong>
+                                <span>{{ __('email_prefs.messages_instant_help') }}</span>
+                            </div>
+                        </label>
+                    @endif
                 @endforeach
             </section>
 
@@ -83,5 +95,38 @@
 
             <div><button type="submit" class="km-cta-primary">{{ __('email_prefs.save') }}</button></div>
         </form>
+        @if (\App\Services\Calendar\PersonalCalendarFeed::enabled())
+            @php
+                $feedUrl = \App\Services\Calendar\PersonalCalendarFeed::url($user);
+            @endphp
+            <section class="km-dark-card km-box" id="calendario" style="margin-top:1rem;" x-data="{ copied: false }">
+                <h2>📅 {{ __('calendar.feed_title') }}</h2>
+                <p>{{ __('calendar.feed_intro') }}</p>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin:.8rem 0;">
+                    <input type="text" readonly value="{{ $feedUrl }}" class="km-dark-input" style="flex:1 1 260px;font-size:.8rem;" onclick="this.select()" aria-label="{{ __('calendar.feed_title') }}">
+                    <button type="button" class="km-cta-primary" style="padding:.5rem 1rem;"
+                            @click="navigator.clipboard.writeText(@js($feedUrl)); copied = true; setTimeout(() => copied = false, 2500)">
+                        <span x-show="!copied">{{ __('calendar.feed_copy') }}</span>
+                        <span x-show="copied" x-cloak>✓ {{ __('calendar.feed_copied') }}</span>
+                    </button>
+                </div>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                    <a href="{{ \App\Services\Calendar\PersonalCalendarFeed::googleUrl($user) }}" target="_blank" rel="noopener" class="km-chip-link">{{ __('calendar.feed_google') }}</a>
+                    <a href="{{ \App\Services\Calendar\PersonalCalendarFeed::outlookUrl($user) }}" target="_blank" rel="noopener" class="km-chip-link">{{ __('calendar.feed_outlook') }}</a>
+                    <a href="{{ \App\Services\Calendar\PersonalCalendarFeed::webcalUrl($user) }}" class="km-chip-link">{{ __('calendar.feed_apple') }}</a>
+                </div>
+                <p class="km-help" style="margin-top:.8rem;">{{ __('calendar.feed_help') }}</p>
+                <p class="km-help">🔒 {{ __('calendar.feed_private') }}</p>
+                <form method="POST" action="{{ route('calendar.feed.regenerate') }}" onsubmit="return confirm(@js(__('calendar.feed_regenerate_confirm')));" style="margin-top:.6rem;">
+                    @csrf
+                    <button type="submit" class="km-chip-link" style="cursor:pointer;">↻ {{ __('calendar.feed_regenerate') }}</button>
+                </form>
+            </section>
+            <style>
+                .km-chip-link { display:inline-flex;align-items:center;border-radius:999px;padding:.45rem .9rem;font-size:.82rem;font-weight:600;
+                    border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#f8fafc;text-decoration:none; }
+                .km-chip-link:hover { background:rgba(255,255,255,.12); }
+            </style>
+        @endif
     </div>
 </x-app-layout>

@@ -21,7 +21,12 @@ class NewMessageNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database', 'web_push'];
+        // Con il riepilogo settimanale acceso, l'email arriva solo a chi la vuole per ogni messaggio.
+        $instant = $notifiable instanceof \App\Models\User
+            ? \App\Services\EmailPreferences::wantsInstantMessages($notifiable)
+            : true;
+
+        return $instant ? ['mail', 'database', 'web_push'] : ['database', 'web_push'];
     }
 
     public function toWebPush(object $notifiable): array

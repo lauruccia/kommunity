@@ -25,6 +25,8 @@ class EmailPreferences
         'events',
         'matches',
         'recap',
+        'digest',
+        'contacts',
     ];
 
     /** Notifica → categoria. Le classi non elencate sono email di servizio. */
@@ -49,7 +51,13 @@ class EmailPreferences
         Notifications\KMatchTableNotification::class             => 'matches',
         Notifications\PlanetStarNotification::class              => 'matches',
         Notifications\MonthlyRecapNotification::class            => 'recap',
+        Notifications\WeeklyDigestNotification::class            => 'digest',
+        Notifications\ReactivationNudgeNotification::class       => 'digest',
+        Notifications\ContactReminderNotification::class         => 'contacts',
     ];
+
+    /** Chiave in email_preferences: "voglio anche un'email per ogni messaggio". */
+    public const MESSAGES_INSTANT = 'messages_instant';
 
     public static function categoryFor(object $notification): ?string
     {
@@ -63,11 +71,25 @@ class EmailPreferences
         return ! array_key_exists($category, $prefs) || (bool) $prefs[$category];
     }
 
+    /**
+     * Email per ogni singolo messaggio privato?
+     * Con il riepilogo settimanale acceso i messaggi arrivano raggruppati lì,
+     * salvo che l'utente chieda anche l'email immediata.
+     */
+    public static function wantsInstantMessages(User $user): bool
+    {
+        if (! Features::enabled('weekly_digest')) {
+            return true;
+        }
+
+        return (bool) (($user->email_preferences ?? [])[self::MESSAGES_INSTANT] ?? false);
+    }
+
     /** @param array<string,bool> $values */
     public static function update(User $user, array $values): void
     {
         $prefs = $user->email_preferences ?? [];
-        foreach (self::CATEGORIES as $category) {
+        foreach ([...self::CATEGORIES, self::MESSAGES_INSTANT] as $category) {
             if (array_key_exists($category, $values)) {
                 $prefs[$category] = (bool) $values[$category];
             }

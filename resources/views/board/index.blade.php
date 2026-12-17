@@ -137,7 +137,7 @@
                             </div>
                             <div class="kx-field">
                                 <label class="kx-label" for="kb-title">{{ __('board.field_title') }}</label>
-                                <input id="kb-title" name="title" class="kx-input" value="{{ old('title') }}" required minlength="5" maxlength="140" placeholder="{{ __('board.field_title_ph') }}">
+                                <input id="kb-title" name="title" class="kx-input" value="{{ old('title', mb_substr((string) request('titolo'), 0, 140)) }}" @if(request('titolo')) autofocus @endif required minlength="5" maxlength="140" placeholder="{{ __('board.field_title_ph') }}">
                                 @error('title')<p class="kx-error">{{ $message }}</p>@enderror
                             </div>
                             <div class="kx-field">

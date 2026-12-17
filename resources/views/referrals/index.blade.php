@@ -491,6 +491,9 @@
                                     @if ($referral->outcome)
                                         <p class="mt-1 text-sm italic" style="color:var(--kr-soft);">Esito: {{ Str::limit($referral->outcome, 100) }}</p>
                                     @endif
+                                    @if (in_array($referral->status, [\App\Enums\ReferralStatus::Confirmed, \App\Enums\ReferralStatus::ClientConfirmed, \App\Enums\ReferralStatus::Won], true))
+                                        <div class="mt-2">@include('share._linkedin', ['shareType' => 'referral', 'shareId' => $referral->id])</div>
+                                    @endif
                                 </div>
                                 <div class="text-sm" style="color:var(--kr-muted);">{{ $referral->updated_at->format('d/m/Y') }}</div>
                                 <button type="button" class="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5 transition"

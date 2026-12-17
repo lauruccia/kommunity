@@ -67,6 +67,12 @@ class MemberNavigation
                 'active' => 'qrcard.*',
                 'requires_feature' => 'qr_business_card',
             ],
+            'contacts' => [
+                'label' => 'nav.contacts',
+                'route' => 'contacts.index',
+                'active' => 'contacts.*',
+                'requires_feature' => 'my_contacts',
+            ],
             'leader_stats' => [
                 'label' => 'nav.leader_stats',
                 'route' => 'leader-stats.index',
@@ -145,7 +151,7 @@ class MemberNavigation
 
         // Voci nuove legate a un feature flag (bacheca, QR, statistiche leader): compaiono
         // quando la funzione è accesa, anche se l'elenco salvato in Impostazioni sito è precedente.
-        foreach (['board', 'qr_card', 'leader_stats'] as $key) {
+        foreach (['board', 'qr_card', 'contacts', 'leader_stats'] as $key) {
             $item = self::items()[$key];
             if (! array_key_exists($key, $items) && \App\Services\Features::enabled($item['requires_feature'])) {
                 $items[$key] = $item;

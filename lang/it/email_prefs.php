@@ -53,4 +53,10 @@ return [
     'kmatch_paused_until'=> 'K-Match è in pausa fino al :date. Svuota il campo per riprendere subito.',
     'cat_recap'          => 'Il tuo mese',
     'cat_recap_help'     => 'Riepilogo mensile: One-to-One, referenze, match e affidabilità.',
+    'cat_digest'         => 'Riepilogo settimanale',
+    'cat_digest_help'    => 'Una volta a settimana: nuovi membri del Pianeta, annunci per te, prossimi eventi e messaggi non letti.',
+    'cat_contacts'       => 'Promemoria contatti',
+    'cat_contacts_help'  => 'Il giorno che hai scelto per ricontattare qualcuno della tua rubrica.',
+    'messages_instant'   => 'Un\'email per ogni nuovo messaggio',
+    'messages_instant_help' => 'Se è spento, i messaggi non letti arrivano raggruppati nel riepilogo settimanale (campanella e push restano immediati).',
 ];

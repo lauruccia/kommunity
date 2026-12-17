@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'subject'           => 'Ci sei mancato su Kommunity',
+    'intro'             => 'è da un po\' che non passi da Kommunity. Nel frattempo ti aspettano un paio di cose:',
+    'item_unread'       => '{1} 1 messaggio da leggere|[2,*] :n messaggi da leggere',
+    'item_matches'      => '{1} 1 persona che K-Match ti ha proposto di conoscere|[2,*] :n persone che K-Match ti ha proposto di conoscere',
+    'item_board'        => 'in bacheca c\'è un annuncio che potrebbe fare per te: “:title”',
+    'item_board_count'  => '{1} 1 annuncio aperto nella bacheca del tuo Pianeta|[2,*] :n annunci aperti nella bacheca del tuo Pianeta',
+    'item_event'        => 'il prossimo evento: “:title”, il :date',
+    'item_profile'      => 'un profilo aggiornato porta più contatti: bastano 5 minuti per rivederlo',
+    'cta'               => 'Torna su Kommunity',
+    'outro'             => 'Se hai bisogno di una mano, rispondi pure a questa email.',
+    'push_title'        => 'Ti aspettano su Kommunity',
+    'leader_subject'    => ':name non entra da un po\'',
+    'leader_line'       => ':name (Pianeta :planet) non entra su Kommunity da :days giorni.',
+    'leader_tip'        => 'Un messaggio personale del leader è spesso quello che fa tornare le persone. Bastano due righe.',
+    'leader_cta'        => 'Scrivi a :name',
+    'leader_push_title' => 'Un membro del Pianeta è fermo',
+    'leader_many'       => '{1} 1 membro del Pianeta :planet non entra su Kommunity da più di due mesi.|[2,*] :n membri del Pianeta :planet non entrano su Kommunity da più di due mesi.',
+    'leader_subject_many' => '{1} 1 membro del Pianeta è fermo|[2,*] :n membri del Pianeta sono fermi',
+    'leader_item'       => ':name, da :days giorni: [scrivigli](:url)',
+    'leader_more'       => '…e altri :n: li trovi nelle statistiche del Pianeta.',
+    'leader_cta_many'   => 'Apri le statistiche del Pianeta',
+];

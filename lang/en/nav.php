@@ -31,6 +31,7 @@ return [
     'account' => 'Your account',
     'delete_account_help' => "Permanently delete your profile and data. This cannot be undone.",
     'board' => 'Opportunity board',
+    'contacts' => 'My contacts',
     'qr_card' => 'My QR code',
     'leader_stats' => 'Planet stats',
     'group_leader' => 'Leader',

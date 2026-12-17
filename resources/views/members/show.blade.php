@@ -179,6 +179,12 @@
                         Messaggio diretto
                     </a>
 
+                    @if (\App\Services\Features::enabled('my_contacts'))
+                        <a href="{{ route('contacts.index', ['persona' => $user->id]) }}#u-{{ $user->id }}"
+                           class="km-button-secondary inline-flex w-full items-center justify-center">
+                            📇 {{ __('contacts.save_from_profile') }}
+                        </a>
+                    @endif
                     {{-- Apre il form one-to-one con il destinatario precompilato. NESSUN invio automatico. --}}
                     <a href="{{ route('one-to-ones.index', ['member' => $user->id, 'compose' => 1]) }}"
                        class="inline-flex w-full items-center justify-center rounded-full border border-transparent bg-[color:var(--km-accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(66,98,64,0.25)] transition hover:bg-[color:var(--km-accent-strong)]">
@@ -239,6 +245,9 @@
                                 @endif
                                 @if (\App\Services\PlanetStars::enabled() && ($kmStar = app(\App\Services\PlanetStars::class)->recentFor($user->id)))
                                     <div style="margin-top:.3rem;"><span style="display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .6rem;border-radius:999px;border:1px solid #eab308;color:#a16207;font-size:.75rem;font-weight:600;">⭐ {{ __('kmatch_extra.star_name') }} · {{ $kmStar->chapter?->name }} · {{ $kmStar->monthLabel() }}</span></div>
+                                    @if (auth()->id() === $user->id)
+                                        <div style="margin-top:.4rem;">@include('share._linkedin', ['shareType' => 'star', 'shareId' => $kmStar->id])</div>
+                                    @endif
                                 @endif
 
                                 @php $heroSub = $onepage->hero_subtitle ?: $profile->company_name; @endphp
@@ -287,6 +296,12 @@
                                             Messaggio diretto
                                         </a>
 
+                                        @if (\App\Services\Features::enabled('my_contacts'))
+                                            <a href="{{ route('contacts.index', ['persona' => $user->id]) }}#u-{{ $user->id }}"
+                                               class="km-button-secondary inline-flex items-center justify-center">
+                                                📇 {{ __('contacts.save_from_profile') }}
+                                            </a>
+                                        @endif
                                         {{-- Apre il form one-to-one con il destinatario precompilato. NESSUN invio automatico. --}}
                                         <a href="{{ route('one-to-ones.index', ['member' => $user->id, 'compose' => 1]) }}"
                                            class="inline-flex items-center justify-center rounded-full border border-transparent bg-[color:var(--km-accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_36px_rgba(66,98,64,0.28)] transition hover:bg-[color:var(--km-accent-strong)]">

@@ -50,4 +50,10 @@ return [
     'kmatch_paused_until'=> 'K-Match is paused until :date. Clear the field to resume right away.',
     'cat_recap'          => 'Your month',
     'cat_recap_help'     => 'Monthly summary: One-to-Ones, referrals, matches and reliability.',
+    'cat_digest'         => 'Weekly summary',
+    'cat_digest_help'    => 'Once a week: new Planet members, board posts for you, upcoming events and unread messages.',
+    'cat_contacts'       => 'Contact reminders',
+    'cat_contacts_help'  => 'On the day you chose to get back in touch with someone in your contacts.',
+    'messages_instant'   => 'An email for every new message',
+    'messages_instant_help' => 'When off, unread messages are grouped in the weekly summary (bell and push stay instant).',
 ];

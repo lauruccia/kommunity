@@ -4,7 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\OneToOneRequest;
+use App\Models\User;
 use App\Services\Calendar\IcsCalendar;
+use App\Services\Calendar\PersonalCalendarFeed;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -33,6 +36,30 @@ class CalendarController extends Controller
         ), 404);
 
         return $this->download(IcsCalendar::ics(IcsCalendar::forEvent($event)), 'evento-' . $event->id . '.ics');
+    }
+
+    /** Calendario personale sincronizzato: link segreto, senza login (lo leggono Google, Outlook, iPhone). */
+    public function feed(string $token): Response
+    {
+        abort_unless(PersonalCalendarFeed::enabled() && strlen($token) >= 32, 404);
+
+        $user = User::query()->where('calendar_token', $token)->first();
+        abort_if($user === null, 404);
+
+        return response(app(PersonalCalendarFeed::class)->build($user), 200, [
+            'Content-Type'  => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="kommunity.ics"',
+            'Cache-Control' => 'private, max-age=900',
+            'X-Robots-Tag'  => 'noindex',
+        ]);
+    }
+
+    public function regenerate(Request $request): RedirectResponse
+    {
+        abort_unless(PersonalCalendarFeed::enabled(), 404);
+        PersonalCalendarFeed::token($request->user(), true);
+
+        return redirect()->to(route('profile.notifications.edit') . '#calendario')->with('success', __('calendar.feed_regenerated'));
     }
 
     private function download(string $ics, string $filename): Response

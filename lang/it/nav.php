@@ -31,6 +31,7 @@ return [
     'account' => 'Il tuo account',
     'delete_account_help' => "Cancella definitivamente il tuo profilo e i tuoi dati. L'operazione non si può annullare.",
     'board' => 'Bacheca opportunità',
+    'contacts' => 'I miei contatti',
     'qr_card' => 'Il mio QR',
     'leader_stats' => 'Statistiche Pianeta',
     'group_leader' => 'Leader',

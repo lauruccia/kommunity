@@ -58,6 +58,24 @@ Schedule::command('kommunity:kmatch-tables')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Riepilogo settimanale del Pianeta: il venerdì alle 9:00 (flag weekly_digest) ──
+Schedule::command('kommunity:weekly-digest')
+    ->weeklyOn(5, '09:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// ── Riattivazione membri silenziosi: ogni giorno alle 10:00 (flag member_reactivation) ──
+Schedule::command('kommunity:member-reactivation')
+    ->dailyAt('10:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// ── Promemoria della rubrica "I miei contatti": ogni giorno alle 8:30 (flag my_contacts) ──
+Schedule::command('kommunity:contact-reminders')
+    ->dailyAt('08:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Chat Pianeta temporanea: ogni notte cancella i messaggi oltre 30 giorni ──
 Schedule::command('kommunity:planet-chat-prune --days=30')
     ->dailyAt('03:40')

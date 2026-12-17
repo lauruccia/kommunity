@@ -395,6 +395,9 @@
                     </div>
                     @if ($planet && \App\Services\PlanetStars::enabled() && ($kmStar = app(\App\Services\PlanetStars::class)->latestForChapter((int) $planet['id'])))
                         <p class="kd-note" style="margin:0 0 .8rem;">⭐ {{ __('kmatch_extra.star_dashboard', ['name' => __('kmatch_extra.star_name'), 'month' => $kmStar->monthLabel(), 'user' => $kmStar->user?->name]) }}</p>
+                        @if ((int) $kmStar->user_id === auth()->id())
+                            <div style="margin:-.4rem 0 .8rem;">@include('share._linkedin', ['shareType' => 'star', 'shareId' => $kmStar->id])</div>
+                        @endif
                     @endif
                     @if ($planet)
                         <div class="kd-chat">

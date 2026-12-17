@@ -1,0 +1,25 @@
+<?php
+
+return [
+    'subject'           => 'We missed you on Kommunity',
+    'intro'             => 'it has been a while since you visited Kommunity. In the meantime a few things are waiting for you:',
+    'item_unread'       => '{1} 1 unread message|[2,*] :n unread messages',
+    'item_matches'      => '{1} 1 person K-Match suggested you meet|[2,*] :n people K-Match suggested you meet',
+    'item_board'        => 'a board post that might be right for you: “:title”',
+    'item_board_count'  => '{1} 1 open post on your Planet board|[2,*] :n open posts on your Planet board',
+    'item_event'        => 'the next event: “:title”, on :date',
+    'item_profile'      => 'an up-to-date profile brings more contacts: 5 minutes are enough to review it',
+    'cta'               => 'Back to Kommunity',
+    'outro'             => 'If you need a hand, just reply to this email.',
+    'push_title'        => 'Things are waiting for you on Kommunity',
+    'leader_subject'    => ':name has not logged in for a while',
+    'leader_line'       => ':name (:planet Planet) has not logged in to Kommunity for :days days.',
+    'leader_tip'        => 'A personal message from the leader is often what brings people back. Two lines are enough.',
+    'leader_cta'        => 'Write to :name',
+    'leader_push_title' => 'A Planet member has gone quiet',
+    'leader_many'       => '{1} 1 member of the :planet Planet has not logged in to Kommunity for over two months.|[2,*] :n members of the :planet Planet have not logged in to Kommunity for over two months.',
+    'leader_subject_many' => '{1} 1 Planet member has gone quiet|[2,*] :n Planet members have gone quiet',
+    'leader_item'       => ':name, for :days days: [write to them](:url)',
+    'leader_more'       => '…and :n more: see the Planet statistics.',
+    'leader_cta_many'   => 'Open the Planet statistics',
+];

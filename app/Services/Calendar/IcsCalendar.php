@@ -54,29 +54,56 @@ class IcsCalendar
 
     public static function ics(array $item): string
     {
+        return self::calendar([$item]);
+    }
+
+    /**
+     * Calendario con più appuntamenti (feed personale sincronizzato).
+     * Un item può avere 'status' => 'TENTATIVE' | 'CANCELLED' (default CONFIRMED).
+     *
+     * @param  array<int,array>  $items
+     */
+    public static function calendar(array $items, ?string $name = null): string
+    {
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//Kommunity//IT',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
-            'BEGIN:VEVENT',
-            'UID:' . $item['uid'],
-            'DTSTAMP:' . self::utc(now()),
-            'DTSTART:' . self::utc($item['start']),
-            'DTEND:' . self::utc($item['end']),
-            'SUMMARY:' . self::escape($item['title']),
-            'DESCRIPTION:' . self::escape($item['description']),
-            'LOCATION:' . self::escape($item['location']),
-            'URL:' . $item['url'],
-            'BEGIN:VALARM',
-            'TRIGGER:-PT30M',
-            'ACTION:DISPLAY',
-            'DESCRIPTION:' . self::escape($item['title']),
-            'END:VALARM',
-            'END:VEVENT',
-            'END:VCALENDAR',
         ];
+        if ($name !== null) {
+            $lines[] = 'X-WR-CALNAME:' . self::escape($name);
+            $lines[] = 'REFRESH-INTERVAL;VALUE=DURATION:PT1H';
+            $lines[] = 'X-PUBLISHED-TTL:PT1H';
+        }
+
+        foreach ($items as $item) {
+            array_push($lines,
+                'BEGIN:VEVENT',
+                'UID:' . $item['uid'],
+                'DTSTAMP:' . self::utc(now()),
+                'DTSTART:' . self::utc($item['start']),
+                'DTEND:' . self::utc($item['end']),
+                'SUMMARY:' . self::escape($item['title']),
+                'DESCRIPTION:' . self::escape($item['description']),
+                'LOCATION:' . self::escape($item['location']),
+                'URL:' . $item['url'],
+                'STATUS:' . ($item['status'] ?? 'CONFIRMED'),
+            );
+            if (($item['status'] ?? 'CONFIRMED') !== 'CANCELLED') {
+                array_push($lines,
+                    'BEGIN:VALARM',
+                    'TRIGGER:-PT30M',
+                    'ACTION:DISPLAY',
+                    'DESCRIPTION:' . self::escape($item['title']),
+                    'END:VALARM',
+                );
+            }
+            $lines[] = 'END:VEVENT';
+        }
+
+        $lines[] = 'END:VCALENDAR';
 
         return implode("\r\n", array_map([self::class, 'fold'], $lines)) . "\r\n";
     }

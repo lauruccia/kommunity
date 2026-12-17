@@ -7,7 +7,7 @@
 @php
     $kmSideGroups = [
         null            => ['dashboard'],
-        'nav.group_network'       => ['directory', 'kmatch', 'one_to_one', 'qr_card'],
+        'nav.group_network'       => ['directory', 'kmatch', 'one_to_one', 'contacts', 'qr_card'],
         'nav.group_activity'      => ['events', 'board', 'referrals', 'forum'],
         'nav.group_communication' => ['messages', 'planet_chat'],
         'nav.group_leader'        => ['leader_stats'],
@@ -28,6 +28,7 @@
         'board'        => '<path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/>',
         'qr_card'      => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
         'leader_stats' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>',
+        'contacts'     => '<rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 18a5 5 0 0 1 10 0"/><path d="M2 7h2M2 12h2M2 17h2"/>',
     ];
     // Voci abilitate non previste nei gruppi: finiscono in Account
     $kmSideKnown = collect($kmSideGroups)->flatten()->all();
