@@ -6,6 +6,7 @@ use App\Enums\OneToOneStatus;
 use App\Models\AvailabilitySlot;
 use App\Models\MemberMatch;
 use App\Services\KMatch\KMatchService;
+use App\Services\OneToOne\OneToOneBooking;
 use App\Models\OneToOneFollowup;
 use App\Models\OneToOneNote;
 use App\Models\OneToOneReference;
@@ -25,7 +26,7 @@ class OneToOneController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         // Scadenza delle richieste senza risposta (anche senza cron)
         app(\App\Services\OneToOne\OneToOneExpiry::class)->run($request->user()->id);
@@ -41,6 +42,15 @@ class OneToOneController extends Controller
             'date_to'      => ['nullable', 'date'],
             'compose'      => ['nullable', 'boolean'],
         ]);
+
+        // Il dettaglio di un 1:1 ha ora una pagina sua
+        if (! empty($filters['request'])) {
+            return redirect()->route('one-to-ones.show', (int) $filters['request']);
+        }
+        // "Nuova richiesta" verso un membro → pannello unico "Prenota con …"
+        if (! empty($filters['compose']) && ! empty($filters['member']) && (int) $filters['member'] !== (int) $request->user()->id) {
+            return redirect()->route('one-to-ones.book', ['user' => (int) $filters['member'], 'da' => 'agenda']);
+        }
 
         $selectedMemberId = $filters['member'] ?? null;
 
@@ -153,16 +163,34 @@ class OneToOneController extends Controller
     {
         $data = $request->validate([
             'recipient_id'     => ['required', 'exists:users,id', 'different:'.$request->user()->id],
+            'slot_pick'        => ['nullable', 'string', 'max:40'],
             'requested_at'     => ['nullable', 'date'],
-            'meeting_mode'     => ['required', Rule::in(['online', 'in_person'])],
+            'meeting_mode'     => ['required_without:slot_pick', 'nullable', Rule::in(['online', 'in_person'])],
             'meeting_link'     => ['nullable', 'url', 'max:500'],
             'meeting_location' => ['nullable', 'string', 'max:255'],
             'goal'             => ['required', 'string', 'max:1000'],
             'pre_notes'        => ['nullable', 'string', 'max:2000'],
         ]);
 
+        $booking = app(OneToOneBooking::class);
+
+        // Data scelta dal calendario "Prenota con …": slot dell'ospite + data vera
+        $picked = null;
+        if (filled($data['slot_pick'] ?? null)) {
+            $picked = $booking->parsePick($data['slot_pick'], (int) $data['recipient_id']);
+            if (! $picked) {
+                return back()->withInput()->with('error', __('oto.error_slot_invalid'));
+            }
+            $data['meeting_mode'] = $picked['slot']->meeting_mode;
+            if ($data['meeting_mode'] === 'in_person' && blank($data['meeting_location'] ?? null)) {
+                $data['meeting_location'] = $picked['slot']->location;
+            }
+        }
+
         // FIX #3: data/ora facoltativa — null è valido, non sostituire con now()+2d
-        $requestedAt  = filled($data['requested_at'] ?? null) ? Carbon::parse($data['requested_at']) : null;
+        $requestedAt  = $picked
+            ? $picked['at']
+            : (filled($data['requested_at'] ?? null) ? Carbon::parse($data['requested_at']) : null);
 
         // Niente appuntamenti nel passato (con uno slot verrebbero "confermati" subito)
         if ($requestedAt && $requestedAt->isPast()) {
@@ -173,27 +201,16 @@ class OneToOneController extends Controller
         $isBookable   = false;
 
         if ($requestedAt) {
-            $matchingSlot = AvailabilitySlot::query()
-                ->where('user_id', $data['recipient_id'])
-                ->where('is_active', true)
-                ->where('meeting_mode', $data['meeting_mode'])
-                ->where('weekday', (int) $requestedAt->isoWeekday())
-                ->where('starts_at', '<=', $requestedAt->format('H:i:s'))
-                ->where('ends_at', '>', $requestedAt->format('H:i:s'))
-                ->orderBy('starts_at')
-                ->first();
+            $matchingSlot = $picked['slot'] ?? $booking->matchingSlot((int) $data['recipient_id'], $data['meeting_mode'], $requestedAt);
 
-            $hasConflict = OneToOneRequest::query()
-                ->where(fn ($q) => $q
-                    ->where('recipient_id', $data['recipient_id'])
-                    ->orWhere('requester_id', $data['recipient_id'])
-                    ->orWhere('recipient_id', $request->user()->id)
-                    ->orWhere('requester_id', $request->user()->id))
-                ->whereIn('status', [OneToOneStatus::Accepted->value, OneToOneStatus::Rescheduled->value])
-                // Gli slot durano un'ora: conflitto se gli incontri si sovrappongono
-                ->where('requested_at', '>', $requestedAt->copy()->subHour())
-                ->where('requested_at', '<', $requestedAt->copy()->addHour())
-                ->exists();
+            // Gli slot durano un'ora: conflitto se gli incontri si sovrappongono
+            $hasConflict = $booking->hasConflict((int) $data['recipient_id'], (int) $request->user()->id, $requestedAt);
+
+            // Un orario scelto dal calendario nel frattempo occupato: non lo trasformiamo
+            // in silenzio in una richiesta da confermare, lo diciamo.
+            if ($picked && $hasConflict) {
+                return back()->withInput()->with('error', __('oto.error_slot_taken'));
+            }
 
             $isBookable = $matchingSlot !== null && ! $hasConflict;
         }
@@ -239,6 +256,12 @@ class OneToOneController extends Controller
             }
         }
 
+        // Pannello "Prenota con …" → pagina del nuovo 1:1
+        if ($request->input('redirect_to') === 'show') {
+            return redirect()->route('one-to-ones.show', $oneToOneRequest)
+                ->with('success', $isBookable ? __('oto.booked_now') : __('oto.request_sent'));
+        }
+
         // Redirect directory
         if ($request->input('redirect_to') === 'directory') {
             return redirect()->route('directory.index')->with('success',
@@ -273,6 +296,8 @@ class OneToOneController extends Controller
             'meeting_link'         => ['nullable', 'url', 'max:500'],
             'meeting_location'     => ['nullable', 'string', 'max:255'],
             'propose_new_datetime' => ['nullable', 'date'],
+            'accept_at'            => ['nullable', 'string', 'max:40'],
+            'accept_at_custom'     => ['nullable', 'date'],
             // Referenza
             'ref_content'          => ['nullable', 'string', 'max:2000'],
             'ref_rating'           => ['nullable', 'integer', 'between:1,5'],
@@ -290,8 +315,8 @@ class OneToOneController extends Controller
         if ($request->boolean('confirm_completed')) {
             if (! $oneToOneRequest->canBeConfirmedBy($user->id)) {
                 $reason = $oneToOneRequest->completionConfirmedBy($user->id)
-                    ? 'Hai già confermato il completamento di questo incontro.'
-                    : 'Non puoi confermare: l\'incontro deve essere in stato Accettato.';
+                    ? __('oto.error_already_confirmed')
+                    : __('oto.error_confirm_not_accepted');
                 return back()->with('error', $reason);
             }
             if ($isRequester) { $oneToOneRequest->requester_completed_at = now(); }
@@ -322,7 +347,36 @@ class OneToOneController extends Controller
             OneToOneStatus::Declined->value,
         ], true)) {
             if (! $oneToOneRequest->canRespondTo($user->id)) {
-                return back()->with('error', 'Non puoi modificare lo stato di questo incontro.');
+                return back()->with('error', __('oto.error_cannot_respond'));
+            }
+            // Accettare una richiesta senza data vuol dire scegliere il giorno
+            if ($data['status'] === OneToOneStatus::Accepted->value && $oneToOneRequest->requested_at === null) {
+                $booking = app(OneToOneBooking::class);
+                $at = null;
+                if (blank($data['accept_at'] ?? null) && filled($data['accept_at_custom'] ?? null)) {
+                    $data['accept_at'] = $data['accept_at_custom'];
+                }
+                if (filled($data['accept_at'] ?? null)) {
+                    $picked = $booking->parsePick($data['accept_at'], (int) $user->id);
+                    $at = $picked['at'] ?? null;
+                    if (! $at) {
+                        try {
+                            $at = Carbon::parse($data['accept_at']);
+                        } catch (\Throwable) {
+                            $at = null;
+                        }
+                    }
+                }
+                if (! $at) {
+                    return redirect()->route('one-to-ones.show', $oneToOneRequest)->with('error', __('oto.error_choose_day'));
+                }
+                if ($at->isPast()) {
+                    return redirect()->route('one-to-ones.show', $oneToOneRequest)->with('error', __('one_to_one.error_past_date'));
+                }
+                if ($booking->hasConflict((int) $oneToOneRequest->requester_id, (int) $oneToOneRequest->recipient_id, $at, $oneToOneRequest->id)) {
+                    return redirect()->route('one-to-ones.show', $oneToOneRequest)->with('error', __('oto.error_slot_taken'));
+                }
+                $oneToOneRequest->requested_at = $at;
             }
             $oneToOneRequest->status = OneToOneStatus::from($data['status']);
             // Variazione orario chiusa: azzera il proponente.
@@ -451,11 +505,11 @@ class OneToOneController extends Controller
 
         return back()->with('status', $statusMsg)->with('success',
             match ($statusMsg) {
-                'one-to-one-completed'            => 'Incontro segnato come completato da entrambi.',
-                'one-to-one-completion-confirmed' => 'Completamento confermato. Attendi conferma dell\'altro partecipante.',
-                'one-to-one-rescheduled'          => 'Nuova proposta orario inviata. L\'altra parte riceverà una notifica.',
-                'one-to-one-reference-saved'      => 'Referenza salvata con successo.',
-                default => 'Aggiornamento salvato.',
+                'one-to-one-completed'            => __('oto.flash_completed'),
+                'one-to-one-completion-confirmed' => __('oto.flash_completion_confirmed'),
+                'one-to-one-rescheduled'          => __('oto.flash_rescheduled'),
+                'one-to-one-reference-saved'      => __('oto.feedback_saved'),
+                default => __('oto.flash_saved'),
             }
         );
     }
@@ -487,14 +541,14 @@ class OneToOneController extends Controller
             'is_active'    => true,
         ]);
 
-        return back()->with('status', 'availability-created')->with('success', 'Disponibilità aggiunta (slot di 1 ora).');
+        return back()->with('status', 'availability-created')->with('success', __('oto.flash_slot_added'));
     }
 
     public function destroyAvailability(Request $request, AvailabilitySlot $availabilitySlot): RedirectResponse
     {
         $this->authorize('deleteSlot', $availabilitySlot);
         $availabilitySlot->delete();
-        return back()->with('status', 'availability-deleted')->with('success', 'Slot rimosso.');
+        return back()->with('status', 'availability-deleted')->with('success', __('oto.flash_slot_removed'));
     }
 
     /**
@@ -519,7 +573,7 @@ class OneToOneController extends Controller
             ->when($q, fn ($mq) =>
                 $mq->where(fn ($n) => $n
                     ->where('name', 'like', '%'.$q.'%')
-                    ->orWhere('email', 'like', '%'.$q.'%')
+                    ->orWhereHas('memberProfile', fn ($p) => $p->where('company_name', 'like', '%'.$q.'%'))
                 )
             )
             ->orderBy('name')
@@ -528,7 +582,7 @@ class OneToOneController extends Controller
             ->map(fn ($user) => [
                 'id'      => $user->id,
                 'name'    => $user->name,
-                'email'   => $user->email,
+                'url'     => route('one-to-ones.book', ['user' => $user->id, 'da' => 'agenda']),
                 'company' => $user->memberProfile?->company_name,
                 'city'    => $user->memberProfile?->city?->name,
             ]);

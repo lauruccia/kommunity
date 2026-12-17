@@ -124,6 +124,9 @@
                             <div class="kx-actions" style="flex-shrink:0;">
                                 @if ($row->user_id)
                                     <a href="{{ route('conversations.index', ['to' => $row->user_id]) }}" class="kx-btn kx-btn-sm" title="{{ __('contacts.write') }}">💬</a>
+                                    @if ($row->user_id !== auth()->id())
+                                        <a href="{{ route('one-to-ones.book', ['user' => $row->user_id, 'da' => 'contacts']) }}" class="kx-btn kx-btn-sm" title="{{ __('oto.cta_book') }}" aria-label="{{ __('oto.cta_book') }}">📅</a>
+                                    @endif
                                 @endif
                             </div>
                         </div>

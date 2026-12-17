@@ -46,7 +46,7 @@ class OneToOneReminderNotification extends Notification implements ShouldQueue
                 'name' => $other?->name ?? '…',
                 'when' => $when ? __('push.one_to_one_reminder_at', ['time' => $when]) : '',
             ]),
-            'url'   => route('one-to-ones.index', ['request' => $this->request->id]),
+            'url'   => route('one-to-ones.show', $this->request->id),
             'tag'   => 'one-to-one-reminder-' . $this->request->id . '-' . $this->window,
             'requireInteraction' => $this->window === '1h',
         ];
@@ -55,7 +55,7 @@ class OneToOneReminderNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $request = $this->request;
-        $url     = route('one-to-ones.index', ['request' => $request->id]);
+        $url     = route('one-to-ones.show', $request->id);
         $when    = $request->requested_at?->locale('it')->isoFormat('dddd D MMMM, HH:mm') ?? '—';
 
         // L'altra parte (rispetto al destinatario corrente)
@@ -105,7 +105,7 @@ class OneToOneReminderNotification extends Notification implements ShouldQueue
             'body'   => $this->request->goal
                 ? \Illuminate\Support\Str::limit($this->request->goal, 80)
                 : 'Promemoria one-to-one',
-            'url'    => route('one-to-ones.index', ['request' => $this->request->id]),
+            'url'    => route('one-to-ones.show', $this->request->id),
             'icon'   => $this->window === '1h' ? '⏰' : '📅',
             'window' => $this->window,
         ];

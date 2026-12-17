@@ -22,6 +22,13 @@ Schedule::command('kommunity:send-one-to-one-reminders')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── One-to-One: promemoria dopo l'incontro (+2 ore e +3 giorni) → conferma e feedback ──
+// Gated dal feature flag one_to_one_followup.
+Schedule::command('kommunity:one-to-one-followup')
+    ->hourlyAt(20)
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── One-to-One: richieste senza risposta → "Scaduta" (data passata o 14 giorni) ──
 Schedule::command('kommunity:one-to-one-expire')
     ->hourly()

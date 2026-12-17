@@ -39,6 +39,7 @@ class OneToOneRequest extends Model
             'requester_completed_at' => 'datetime',
             'recipient_completed_at' => 'datetime',
             'completed_at' => 'datetime',
+            'followup_sent_at' => 'datetime',
             'status' => OneToOneStatus::class,
         ];
     }
@@ -54,6 +55,18 @@ class OneToOneRequest extends Model
         }
 
         return false;
+    }
+
+    /** L'altra persona dell'incontro, vista da $userId. */
+    public function counterpartFor(int $userId): ?User
+    {
+        return (int) $this->requester_id === $userId ? $this->recipient : $this->requester;
+    }
+
+    /** Incontro confermato il cui orario è passato (o senza data): si può dire "ci siamo visti". */
+    public function meetingTimeReached(): bool
+    {
+        return $this->requested_at === null || $this->requested_at->isPast();
     }
 
     public function canBeConfirmedBy(int $userId): bool

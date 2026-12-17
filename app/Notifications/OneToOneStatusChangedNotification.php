@@ -38,14 +38,14 @@ class OneToOneStatusChangedNotification extends Notification implements ShouldQu
         return [
             'title' => $icon . ' 1:1 ' . $this->newStatus->label(),
             'body'  => $this->actorName . ' — ' . mb_strimwidth($this->oneToOneRequest->goal, 0, 80, '…'),
-            'url'   => route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]),
+            'url'   => route('one-to-ones.show', $this->oneToOneRequest->id),
             'tag'   => 'one-to-one-status-' . $this->oneToOneRequest->id,
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $url   = route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]);
+        $url   = route('one-to-ones.show', $this->oneToOneRequest->id);
         $label = $this->newStatus->label();
 
         $lines = match ($this->newStatus) {
@@ -78,7 +78,7 @@ class OneToOneStatusChangedNotification extends Notification implements ShouldQu
             'type'  => 'one_to_one_status_changed',
             'title' => 'One-to-One ' . $label . ' da ' . $this->actorName,
             'body'  => mb_strimwidth($this->oneToOneRequest->goal, 0, 80, '…'),
-            'url'   => route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]),
+            'url'   => route('one-to-ones.show', $this->oneToOneRequest->id),
             'icon'  => match ($this->newStatus) {
                 OneToOneStatus::Accepted  => '✅',
                 OneToOneStatus::Declined  => '❌',

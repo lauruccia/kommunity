@@ -149,7 +149,10 @@ class BugFixesDicembreTest extends TestCase
             'goal' => 'Ciao', 'status' => OneToOneStatus::Accepted, 'requested_at' => now()->addDays(2),
         ]);
 
-        $html = $this->actingAs($b)->get(route('one-to-ones.index', ['request' => $oto->id]))
+        // Il dettaglio del 1:1 ora ha una pagina sua (/one-to-one/{id})
+        $this->actingAs($b)->get(route('one-to-ones.index', ['request' => $oto->id]))
+            ->assertRedirect(route('one-to-ones.show', $oto->id));
+        $html = $this->actingAs($b)->get(route('one-to-ones.show', $oto))
             ->assertOk()->getContent();
 
         $this->assertStringContainsString(__('one_to_one.cancel_title'), $html);

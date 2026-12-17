@@ -168,10 +168,16 @@ class KMatchTest extends TestCase
         $oto->forceFill(['requested_at' => now()->subHour()])->save();
         $this->assertTrue($match->fresh()->canGiveFeedback());
 
-        // 1:1 completato → la manutenzione chiede il feedback
+        // 1:1 completato → con i promemoria dopo il 1:1 attivi (default) niente doppione K-Match
         $oto->forceFill(['status' => OneToOneStatus::Completed])->save();
         app(KMatchService::class)->maintenance();
         $this->assertSame(MemberMatch::STATUS_COMPLETED, $match->fresh()->status);
+        Notification::assertNotSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'feedback');
+
+        // promemoria dopo il 1:1 spenti → la manutenzione K-Match chiede il feedback
+        $match->forceFill(['status' => MemberMatch::STATUS_BOOKED])->save();
+        $this->flag('one_to_one_followup', false);
+        app(KMatchService::class)->maintenance();
         Notification::assertSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'feedback');
 
         $this->actingAs($a)->post(route('kmatch.feedback', $match), [

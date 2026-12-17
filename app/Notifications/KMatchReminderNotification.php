@@ -43,6 +43,10 @@ class KMatchReminderNotification extends Notification implements ShouldQueue
 
     private function url(): string
     {
+        if ($this->kind === 'feedback' && $this->match->one_to_one_request_id) {
+            return route('one-to-ones.show', $this->match->one_to_one_request_id) . '#feedback';
+        }
+
         return $this->kind === 'value' ? route('referrals.index') : route('kmatch.show', $this->match);
     }
 

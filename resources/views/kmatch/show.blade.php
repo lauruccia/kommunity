@@ -122,49 +122,15 @@
                         @if (in_array($otoState, ['pending', 'rescheduled'], true))
                             <p class="km-help">{{ __('kmatch.oto_' . $otoState . '_help', ['name' => $firstName]) }}</p>
                         @endif
-                        <a href="{{ route('one-to-ones.index', ['request' => $match->one_to_one_request_id]) }}" class="km-cta-primary">One-to-One →</a>
+                        <a href="{{ route('one-to-ones.show', $match->one_to_one_request_id) }}" class="km-cta-primary">One-to-One →</a>
                     </section>
                 @endif
 
                 @if ($canAct)
                     <section class="km-dark-card km-box">
                         <h2>{{ __('kmatch.book_title') }}</h2>
-                        <p class="km-label" style="margin:0 0 .3rem;">{{ __('kmatch.slots_title') }}</p>
-                        @if ($slots->isEmpty())
-                            <p class="km-help">{{ __('kmatch.slots_none') }}</p>
-                        @else
-                            <div class="km-slot-list">
-                                @foreach ($slots as $slot)
-                                    <button type="button" class="km-badge km-slot-pick" data-weekday="{{ (int) $slot->weekday }}" data-time="{{ substr((string) $slot->starts_at, 0, 5) }}" data-mode="{{ $slot->meeting_mode }}" title="{{ __('kmatch.slot_pick') }}">
-                                        {{ ucfirst(\Illuminate\Support\Carbon::now()->startOfWeek()->addDays(((int) $slot->weekday) - 1)->translatedFormat('l')) }}
-                                        {{ substr((string) $slot->starts_at, 0, 5) }}–{{ substr((string) $slot->ends_at, 0, 5) }}
-                                        · {{ $slot->meeting_mode === 'online' ? 'online' : __('kmatch.mode_in_person') }}
-                                    </button>
-                                @endforeach
-                            </div>
-                        @endif
-                        <form method="POST" action="{{ route('one-to-ones.store') }}">
-                            @csrf
-                            <input type="hidden" name="recipient_id" value="{{ $other->id }}">
-                            <input type="hidden" name="redirect_to" value="kmatch">
-                            <div class="km-form-row">
-                                <label for="km-when">{{ __('kmatch.book_when') }}</label>
-                                <input id="km-when" type="datetime-local" name="requested_at" class="km-dark-input" min="{{ now()->format('Y-m-d\TH:i') }}">
-                                <span class="km-help">{{ __('kmatch.book_when_help', ['name' => $firstName]) }}</span>
-                            </div>
-                            <div class="km-form-row">
-                                <label for="km-mode">{{ __('kmatch.book_mode') }}</label>
-                                <select id="km-mode" name="meeting_mode" class="km-dark-input">
-                                    <option value="online">{{ __('kmatch.mode_online') }}</option>
-                                    <option value="in_person">{{ __('kmatch.mode_in_person') }}</option>
-                                </select>
-                            </div>
-                            <div class="km-form-row">
-                                <label for="km-goal">{{ __('kmatch.book_goal') }}</label>
-                                <textarea id="km-goal" name="goal" rows="3" maxlength="1000" class="km-dark-input" required>{{ __('kmatch.book_goal_default', ['score' => $match->score]) }}</textarea>
-                            </div>
-                            <button type="submit" class="km-cta-primary">{{ __('kmatch.book_submit') }}</button>
-                        </form>
+                        <p class="km-help">{{ __('oto.kmatch_book_text', ['name' => $firstName]) }}</p>
+                        <a href="{{ route('one-to-ones.book', ['user' => $other->id, 'da' => 'kmatch', 'ref' => $match->id]) }}" class="km-cta-primary">{{ __('oto.cta_book_name', ['name' => $firstName]) }} →</a>
                     </section>
 
                     <section class="km-dark-card km-box">
@@ -252,7 +218,13 @@
                     </section>
                 @endif
 
-                @if ($match->canGiveFeedback())
+                @if ($match->canGiveFeedback() && $match->one_to_one_request_id && ! $match->feedback_at)
+                    <section class="km-dark-card km-box" id="feedback">
+                        <h2>{{ __('kmatch.feedback_title') }}</h2>
+                        <p class="km-muted">{{ __('oto.kmatch_feedback_on_oto') }}</p>
+                        <a href="{{ route('one-to-ones.show', $match->one_to_one_request_id) }}#feedback" class="km-cta-primary">{{ __('oto.kmatch_feedback_cta') }} →</a>
+                    </section>
+                @elseif ($match->canGiveFeedback())
                     <section class="km-dark-card km-box" id="feedback">
                         <h2>{{ __('kmatch.feedback_title') }}</h2>
                         @if ($match->feedback_at)
@@ -311,23 +283,6 @@
             });
         })();
 
-        // Clic su una disponibilità → compila data (prossima occorrenza) e modalità
-        document.querySelectorAll('.km-slot-pick').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                var wd = parseInt(btn.dataset.weekday, 10), hm = btn.dataset.time.split(':');
-                var d = new Date(), today = d.getDay() === 0 ? 7 : d.getDay();
-                var add = (wd - today + 7) % 7;
-                d.setDate(d.getDate() + add);
-                d.setHours(parseInt(hm[0], 10), parseInt(hm[1], 10), 0, 0);
-                if (d <= new Date()) d.setDate(d.getDate() + 7);
-                var pad = function (n) { return String(n).padStart(2, '0'); };
-                var when = document.getElementById('km-when'), mode = document.getElementById('km-mode');
-                if (when) when.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
-                if (mode) mode.value = btn.dataset.mode;
-                document.querySelectorAll('.km-slot-pick').forEach(function (b) { b.classList.remove('is-active'); });
-                btn.classList.add('is-active');
-            });
-        });
     </script>
     @endpush
 </x-app-layout>

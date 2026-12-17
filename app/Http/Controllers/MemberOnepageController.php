@@ -26,7 +26,7 @@ class MemberOnepageController extends Controller
         $memberUserId = $onepage->user->id;
         $sort         = $request->get('sort', 'recenti');
 
-        $query = OneToOneReference::query()
+        $query = OneToOneReference::query()->published()
             ->with('author')
             ->where('recipient_id', $memberUserId)
             ->where(function ($q): void {
@@ -41,7 +41,7 @@ class MemberOnepageController extends Controller
         };
 
         $reviews    = $query->paginate(12)->withQueryString();
-        $totalCount = OneToOneReference::query()
+        $totalCount = OneToOneReference::query()->published()
             ->where('recipient_id', $memberUserId)
             ->where(function ($q): void {
                 $q->whereNotNull('content')->orWhereNotNull('rating');
@@ -49,7 +49,7 @@ class MemberOnepageController extends Controller
             ->count();
 
         $avgRating = (function () use ($memberUserId): ?float {
-            $ratings = OneToOneReference::query()
+            $ratings = OneToOneReference::query()->published()
                 ->where('recipient_id', $memberUserId)
                 ->whereNotNull('rating')
                 ->where('rating', '>', 0)
@@ -155,7 +155,7 @@ class MemberOnepageController extends Controller
 
         // Recensioni ricevute da questo membro (con testo o voto)
         $reviews = Schema::hasTable('one_to_one_references')
-            ? OneToOneReference::query()
+            ? OneToOneReference::query()->published()
                 ->with('author')
                 ->where('recipient_id', $memberUserId)
                 ->where(function ($q): void {

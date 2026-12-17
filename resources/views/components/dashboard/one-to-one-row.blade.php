@@ -75,7 +75,7 @@
                             Rifiuta
                         </button>
                     </form>
-                    <a href="{{ route('one-to-ones.index', ['request' => $request->id]) }}"
+                    <a href="{{ route('one-to-ones.show', $request->id) }}"
                        class="rounded-full border border-white/10 px-3 py-1 text-[11px] font-semibold text-white/70 transition hover:border-white/20 hover:text-white">
                         Dettagli
                     </a>

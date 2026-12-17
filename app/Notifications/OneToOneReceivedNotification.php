@@ -41,7 +41,7 @@ class OneToOneReceivedNotification extends Notification implements ShouldQueue
             return [
                 'title' => __('one_to_one.booked_title', ['name' => $requester->name ?? '—']),
                 'body'  => __('one_to_one.booked_body', ['when' => $this->when()]),
-                'url'   => route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]),
+                'url'   => route('one-to-ones.show', $this->oneToOneRequest->id),
                 'tag'   => 'one-to-one-' . $this->oneToOneRequest->id,
             ];
         }
@@ -52,7 +52,7 @@ class OneToOneReceivedNotification extends Notification implements ShouldQueue
                 'name' => $requester->name ?? '—',
                 'goal' => \Illuminate\Support\Str::limit($this->oneToOneRequest->goal, 80),
             ]),
-            'url'   => route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]),
+            'url'   => route('one-to-ones.show', $this->oneToOneRequest->id),
             'tag'   => 'one-to-one-' . $this->oneToOneRequest->id,
         ];
     }
@@ -60,7 +60,7 @@ class OneToOneReceivedNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $requester = $this->oneToOneRequest->requester;
-        $url       = route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]);
+        $url       = route('one-to-ones.show', $this->oneToOneRequest->id);
         $confirmed = $this->isConfirmed();
 
         $mail = (new MailMessage)
@@ -89,7 +89,7 @@ class OneToOneReceivedNotification extends Notification implements ShouldQueue
                 ? __('one_to_one.booked_title', ['name' => $name])
                 : __('one_to_one.received_title', ['name' => $name]),
             'body'  => mb_strimwidth($this->oneToOneRequest->goal, 0, 80, '…'),
-            'url'   => route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]),
+            'url'   => route('one-to-ones.show', $this->oneToOneRequest->id),
             'icon'  => '🤝',
             'actor' => $name,
         ];

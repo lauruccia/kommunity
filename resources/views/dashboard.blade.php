@@ -233,7 +233,7 @@
                                         <input type="hidden" name="status" value="accepted">
                                         <button type="submit" class="kd-btn kd-btn-primary kd-btn-sm">{{ __('dashboard.accept') }}</button>
                                     </form>
-                                    <a href="{{ route('one-to-ones.index', ['request' => $r->id]) }}" class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</a>
+                                    <a href="{{ route('one-to-ones.show', $r->id) }}" class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</a>
                                 </div>
                             </div>
                         @endforeach
@@ -303,7 +303,7 @@
                                         @if ($m->meeting_mode === 'online' && $m->meeting_link && $at->isToday())
                                             <a href="{{ $m->meeting_link }}" target="_blank" rel="noopener" class="kd-btn kd-btn-primary kd-btn-sm">{{ __('dashboard.agenda_join') }}</a>
                                         @endif
-                                        <a href="{{ route('one-to-ones.index', ['request' => $m->id]) }}" class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</a>
+                                        <a href="{{ route('one-to-ones.show', $m->id) }}" class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</a>
                                     </div>
                                 </div>
                             @else
@@ -334,7 +334,7 @@
                     <div class="kd-list">
                         @forelse ($receivedOneToOnes->take(4) as $r)
                             @php $ra = $r->requester?->memberProfile?->avatarUrl(); @endphp
-                            <a href="{{ route('one-to-ones.index', ['request' => $r->id]) }}" class="kd-item">
+                            <a href="{{ route('one-to-ones.show', $r->id) }}" class="kd-item">
                                 <span class="kd-avatar">@if ($ra)<img src="{{ $ra }}" alt="">@else{{ $initials($r->requester?->name) }}@endif</span>
                                 <div class="kd-item-body">
                                     <p class="kd-item-title">{{ $r->requester?->name ?? '—' }}</p>

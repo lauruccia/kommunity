@@ -1,0 +1,241 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\OneToOneStatus;
+use App\Models\MemberMatch;
+use App\Models\OneToOneNote;
+use App\Models\OneToOneReference;
+use App\Models\OneToOneRequest;
+use App\Models\User;
+use App\Notifications\OneToOneStatusChangedNotification;
+use App\Services\Calendar\IcsCalendar;
+use App\Services\KMatch\KMatchService;
+use App\Services\OneToOne\OneToOneBooking;
+use App\Services\OneToOne\OneToOneJourney;
+use Illuminate\Contracts\View\View;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Le tre pagine del percorso 1:1:
+ * - book():     "Prenota con …" (calendario unico, da ogni punto del sito)
+ * - show():     la pagina del singolo 1:1 con le 5 tappe e la prossima azione
+ * - feedback(): "Com'è andata?" — conferma l'incontro, recensione, opportunità,
+ *               e aggiorna anche il feedback K-Match se il 1:1 nasce da un match.
+ */
+class OneToOnePageController extends Controller
+{
+    use AuthorizesRequests;
+
+    public function __construct(
+        private readonly OneToOneBooking $booking,
+        private readonly OneToOneJourney $journey,
+    ) {}
+
+    public function book(Request $request, User $user): View|RedirectResponse
+    {
+        $me = $request->user();
+        abort_if((int) $user->id === (int) $me->id, 404);
+        $user->loadMissing(['memberProfile.city', 'memberProfile.profession', 'memberOnepage']);
+        abort_unless($user->memberProfile?->is_active, 404);
+
+        $ctx = $this->booking->context(
+            $request->query('da'),
+            ((int) $request->query('ref')) ?: null,
+            $me,
+            $user,
+        );
+
+        $occurrences = $this->booking->occurrences($user, $me);
+
+        $pending = OneToOneRequest::query()
+            ->where('requester_id', $me->id)
+            ->where('recipient_id', $user->id)
+            ->whereIn('status', [OneToOneStatus::Pending->value, OneToOneStatus::Rescheduled->value])
+            ->latest()
+            ->first();
+
+        $upcoming = OneToOneRequest::query()
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('requester_id', $me->id)->where('recipient_id', $user->id))
+                ->orWhere(fn ($q) => $q->where('requester_id', $user->id)->where('recipient_id', $me->id)))
+            ->where('status', OneToOneStatus::Accepted->value)
+            ->where('requested_at', '>', now())
+            ->orderBy('requested_at')
+            ->first();
+
+        $lastMet = OneToOneRequest::query()
+            ->where(fn ($q) => $q
+                ->where(fn ($q) => $q->where('requester_id', $me->id)->where('recipient_id', $user->id))
+                ->orWhere(fn ($q) => $q->where('requester_id', $user->id)->where('recipient_id', $me->id)))
+            ->where('status', OneToOneStatus::Completed->value)
+            ->latest('requested_at')
+            ->first();
+
+        return view('one-to-ones.book', [
+            'host'        => $user,
+            'ctx'         => $ctx,
+            'weeks'       => $occurrences->groupBy(fn ($o) => $o['at']->copy()->startOfWeek()->format('Y-m-d')),
+            'hasSlots'    => $occurrences->isNotEmpty(),
+            'freeCount'   => $occurrences->where('taken', false)->count(),
+            'pending'     => $pending,
+            'upcoming'    => $upcoming,
+            'lastMet'     => $lastMet,
+        ]);
+    }
+
+    public function show(Request $request, OneToOneRequest $oneToOneRequest): View
+    {
+        $this->authorize('view', $oneToOneRequest);
+
+        // Scadenza delle richieste senza risposta (anche senza cron)
+        app(\App\Services\OneToOne\OneToOneExpiry::class)->run($request->user()->id);
+        $oneToOneRequest->refresh();
+
+        $me = (int) $request->user()->id;
+        $oto = $oneToOneRequest->load([
+            'requester.memberProfile.city', 'requester.memberProfile.profession', 'requester.memberOnepage',
+            'recipient.memberProfile.city', 'recipient.memberProfile.profession', 'recipient.memberOnepage',
+            'notes'     => fn ($q) => $q->where('user_id', $me)->where('type', 'private'),
+            'followUps' => fn ($q) => $q->latest('id'),
+            'references',
+        ]);
+
+        $isRequester = (int) $oto->requester_id === $me;
+        $other = $isRequester ? $oto->recipient : $oto->requester;
+        $journey = $this->journey->for($oto, $me);
+
+        $match = MemberMatch::query()
+            ->where('user_id', $me)
+            ->where('one_to_one_request_id', $oto->id)
+            ->first();
+
+        $calendar = in_array($oto->status, [OneToOneStatus::Accepted, OneToOneStatus::Rescheduled], true)
+            ? IcsCalendar::forOneToOne($oto, $me)
+            : null;
+
+        // Chi accetta una richiesta senza data sceglie il giorno dai propri orari
+        $acceptSlots = ($journey['next'] === 'respond' && $oto->requested_at === null && $other)
+            ? $this->booking->occurrences($request->user(), $other)->where('taken', false)->take(12)->values()
+            : collect();
+
+        return view('one-to-ones.show', [
+            'oto'          => $oto,
+            'me'           => $me,
+            'isRequester'  => $isRequester,
+            'isRecipient'  => ! $isRequester,
+            'other'        => $other,
+            'otherFirst'   => $this->booking->firstName($other),
+            'journey'      => $journey,
+            'match'        => $match,
+            'calendar'     => $calendar,
+            'acceptSlots'  => $acceptSlots,
+            'privateNote'  => $oto->notes->first()?->note,
+            'sharedFollowUp' => $oto->followUps->first()?->content ?: $oto->follow_up_notes,
+            'canFeedback'  => $this->journey->canGiveFeedback($oto, $me),
+            'referenceTags'=> OneToOneReference::availableTags(),
+            'feedbackReason' => OneToOneNote::query()
+                ->where('one_to_one_request_id', $oto->id)->where('user_id', $me)->where('type', 'feedback_reason')
+                ->value('note'),
+        ]);
+    }
+
+    public function feedback(Request $request, OneToOneRequest $oneToOneRequest): RedirectResponse
+    {
+        $this->authorize('update', $oneToOneRequest);
+        $oto = $oneToOneRequest;
+        $user = $request->user();
+        $me = (int) $user->id;
+
+        if (! $this->journey->canGiveFeedback($oto, $me)) {
+            return back()->with('error', __('oto.feedback_not_yet'));
+        }
+
+        $low = (int) $request->input('rating') <= MemberMatch::REPLACEMENT_MAX_RATING;
+        $data = $request->validate([
+            'rating'      => ['required', 'integer', 'between:1,5'],
+            'tags'        => ['nullable', 'array'],
+            'tags.*'      => ['string', 'in:' . implode(',', OneToOneReference::availableTags())],
+            'content'     => ['nullable', 'string', 'max:1000'],
+            'opportunity' => ['required', 'boolean'],
+            'reason'      => $low
+                ? ['required', 'string', 'min:' . MemberMatch::REPLACEMENT_MIN_REASON, 'max:1000']
+                : ['nullable', 'string', 'max:1000'],
+            'another'     => ['nullable', 'boolean'],
+        ], [
+            'reason.required' => __('oto.reason_required', ['min' => MemberMatch::REPLACEMENT_MIN_REASON]),
+            'reason.min'      => __('oto.reason_required', ['min' => MemberMatch::REPLACEMENT_MIN_REASON]),
+            'opportunity.required' => __('oto.opportunity_required'),
+        ]);
+
+        $otherId = (int) $oto->requester_id === $me ? (int) $oto->recipient_id : (int) $oto->requester_id;
+        $closed = false;
+
+        DB::transaction(function () use ($oto, $me, $otherId, $data, &$closed): void {
+            // 1. "Ci siamo visti": il feedback vale anche come conferma dell'incontro
+            if ($oto->status === OneToOneStatus::Accepted && ! $oto->completionConfirmedBy($me)) {
+                if ((int) $oto->requester_id === $me) {
+                    $oto->requester_completed_at = now();
+                } else {
+                    $oto->recipient_completed_at = now();
+                }
+                if ($oto->isFullyConfirmed()) {
+                    $oto->status = OneToOneStatus::Completed;
+                    $oto->completed_at ??= now();
+                    $closed = true;
+                }
+                $oto->save();
+            }
+
+            // 2. Recensione (una per partecipante, modificabile)
+            OneToOneReference::query()->updateOrCreate(
+                ['one_to_one_request_id' => $oto->id, 'author_id' => $me],
+                [
+                    'recipient_id'   => $otherId,
+                    'content'        => trim((string) ($data['content'] ?? '')),
+                    'rating'         => (int) $data['rating'],
+                    'tags'           => $data['tags'] ?? [],
+                    'is_recommended' => (int) $data['rating'] >= 4,
+                    'opportunity'    => (bool) $data['opportunity'],
+                ]
+            );
+
+            // 3. Motivo privato del voto basso
+            $reason = trim((string) ($data['reason'] ?? ''));
+            $noteKey = ['one_to_one_request_id' => $oto->id, 'user_id' => $me, 'type' => 'feedback_reason'];
+            if ($reason === '') {
+                OneToOneNote::query()->where($noteKey)->delete();
+            } else {
+                OneToOneNote::query()->updateOrCreate($noteKey, ['note' => $reason]);
+            }
+        });
+
+        if ($closed) {
+            User::find($otherId)?->notify(new OneToOneStatusChangedNotification($oto, OneToOneStatus::Completed, $user->name));
+        }
+
+        // 4. K-Match: niente doppio voto, il feedback del 1:1 aggiorna il match
+        $match = MemberMatch::query()
+            ->where('user_id', $me)
+            ->where(fn ($q) => $q
+                ->where('one_to_one_request_id', $oto->id)
+                ->orWhere(fn ($q) => $q->where('matched_user_id', $otherId)->where('status', MemberMatch::STATUS_BOOKED)->whereNull('one_to_one_request_id')))
+            ->latest('id')
+            ->first();
+        if ($match) {
+            app(KMatchService::class)->saveFeedback($match, [
+                'rating'      => (int) $data['rating'],
+                'opportunity' => (bool) $data['opportunity'],
+                'note'        => trim((string) ($data['reason'] ?? '')) ?: (trim((string) ($data['content'] ?? '')) ?: null),
+                'another'     => $low && $request->boolean('another'),
+            ]);
+        }
+
+        return redirect()
+            ->route('one-to-ones.show', $oto)
+            ->with('success', $data['opportunity'] ? __('oto.feedback_saved_opportunity') : __('oto.feedback_saved'));
+    }
+}

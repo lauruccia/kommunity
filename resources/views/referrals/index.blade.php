@@ -203,8 +203,13 @@
         <main class="kr-layout">
 
             {{-- ── SIDEBAR FORM ──────────────────────────────────────────── --}}
-            <aside class="kr-card p-5">
+            <aside class="kr-card p-5" id="nuova-referenza" style="scroll-margin-top:90px;">
                 <h2 class="text-xl font-semibold text-white">{{ __('referrals.form.title') }}</h2>
+                @if (! empty($prefill))
+                    <div class="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
+                        {{ __('oto.ref_prefill_banner', ['name' => $prefill['recipient_name']]) }}
+                    </div>
+                @endif
                 <p class="mt-3 text-sm leading-6" style="color:var(--kr-muted);">{{ __('referrals.form.intro') }}</p>
 
                 @if ($errors->any())
@@ -225,7 +230,7 @@
                     <form method="POST" action="{{ route('referrals.store') }}" class="mt-6 space-y-4">
                         @csrf
                         {{-- Professionista: ricerca con autocompletamento --}}
-                        <div x-data="kmCombo({ field: 'recipient_id', items: @js($kmPlanetMembers) })" class="relative">
+                        <div x-data="kmCombo({ field: 'recipient_id', items: @js($kmPlanetMembers), selected: @js(! empty($prefill) ? ['id' => $prefill['recipient_id'], 'name' => $prefill['recipient_name']] : null) })" class="relative">
                             <label class="mb-1 block text-sm font-semibold text-white">{{ __('referrals.form.professional') }}</label>
                             <input type="hidden" name="recipient_id" :value="selectedId">
                             <input type="text" x-model="query" @focus="open = true" @input="open = true"
@@ -259,7 +264,7 @@
                             <p class="mt-1 text-xs" style="color:var(--kr-soft);">{{ __('referrals.form.client_help') }}</p>
                         </div>
                         {{-- Messaggio della segnalazione --}}
-                        <textarea name="description" rows="4" class="kr-input w-full rounded-xl px-4 py-3" placeholder="Scrivi la segnalazione — es. «Ti segnalo Fabbro, ha bisogno di un commercialista per la sua attività»" required>{{ old('description') }}</textarea>
+                        <textarea name="description" rows="4" class="kr-input w-full rounded-xl px-4 py-3" placeholder="Scrivi la segnalazione — es. «Ti segnalo Fabbro, ha bisogno di un commercialista per la sua attività»" required>{{ old('description', $prefill['description'] ?? '') }}</textarea>
                         <button type="submit" class="kr-primary h-12 w-full rounded-xl font-semibold">{{ __('referrals.form.submit') }}</button>
                     </form>
                 @endif
@@ -794,9 +799,9 @@
         function kmCombo(config) {
             return {
                 items: config.items || [],
-                query: '',
+                query: config.selected ? config.selected.name : '',
                 open: false,
-                selectedId: '',
+                selectedId: config.selected ? String(config.selected.id) : '',
                 get filtered() {
                     const q = this.query.trim().toLowerCase();
                     if (q.length < 2) return [];

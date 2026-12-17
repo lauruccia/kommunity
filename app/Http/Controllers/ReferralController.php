@@ -87,12 +87,34 @@ class ReferralController extends Controller
             $pendingValidation = Referral::query()->where('status', ReferralStatus::Completed->value)->count();
         }
 
+        $planetMembers = User::query()
+            ->whereIn('id', $this->planetMemberIds($user))
+            ->whereHas('memberProfile', fn ($q) => $q->where('is_active', true))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        // "Registra la referenza" dalla pagina di un 1:1: professionista e descrizione già compilati
+        $prefill = null;
+        $fromOto = (int) $request->query('da_1to1');
+        if ($fromOto > 0) {
+            $oto = \App\Models\OneToOneRequest::query()
+                ->whereKey($fromOto)
+                ->where(fn ($q) => $q->where('requester_id', $user->id)->orWhere('recipient_id', $user->id))
+                ->first();
+            $otherId = $oto ? ((int) $oto->requester_id === (int) $user->id ? (int) $oto->recipient_id : (int) $oto->requester_id) : null;
+            $other = $otherId ? $planetMembers->firstWhere('id', $otherId) : null;
+            if ($oto && $other) {
+                $prefill = [
+                    'recipient_id'   => $other->id,
+                    'recipient_name' => $other->name,
+                    'description'    => __('oto.ref_prefill_desc', ['goal' => \Illuminate\Support\Str::limit((string) $oto->goal, 300)]),
+                ];
+            }
+        }
+
         return view('referrals.index', [
-            'planetMembers' => User::query()
-                ->whereIn('id', $this->planetMemberIds($user))
-                ->whereHas('memberProfile', fn ($q) => $q->where('is_active', true))
-                ->orderBy('name')
-                ->get(['id', 'name']),
+            'prefill' => $prefill,
+            'planetMembers' => $planetMembers,
             'sentReferrals' => $sentQuery->latest()->paginate(20, ['*'], 'inviate')->withQueryString(),
             'receivedReferrals' => $receivedQuery->latest()->paginate(20, ['*'], 'ricevute')->withQueryString(),
             'clientReferrals' => $clientQuery->latest()->paginate(20, ['*'], 'segnalato')->withQueryString(),

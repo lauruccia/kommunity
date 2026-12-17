@@ -33,7 +33,7 @@ class IcsCalendar
             'location'    => $location,
             'start'       => $start,
             'end'         => $start->copy()->addMinutes(self::ONE_TO_ONE_MINUTES),
-            'url'         => route('one-to-ones.index', ['request' => $r->id]),
+            'url'         => route('one-to-ones.show', $r->id),
         ];
     }
 

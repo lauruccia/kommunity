@@ -270,7 +270,8 @@ class KMatchService
             ->get()
             ->each(function (MemberMatch $m) use (&$stats): void {
                 $m->update(['status' => MemberMatch::STATUS_COMPLETED]);
-                if ($m->feedback_at === null) {
+                // Con i promemoria dopo il 1:1 attivi il feedback lo chiede la pagina del 1:1 (niente doppione)
+                if ($m->feedback_at === null && ! Features::enabled('one_to_one_followup', true)) {
                     $this->notify($m, new KMatchReminderNotification($m, 'feedback'));
                 }
                 $stats['completed']++;

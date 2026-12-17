@@ -185,6 +185,10 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/members/{user}/slots', [OneToOneController::class, 'memberSlots'])->name('members.slots');
 
     Route::get('/one-to-one', [OneToOneController::class, 'index'])->name('one-to-ones.index');
+    // Percorso 1:1: prenotazione unica, pagina del singolo incontro, feedback
+    Route::get('/one-to-one/prenota/{user}', [\App\Http\Controllers\OneToOnePageController::class, 'book'])->whereNumber('user')->name('one-to-ones.book');
+    Route::get('/one-to-one/{oneToOneRequest}', [\App\Http\Controllers\OneToOnePageController::class, 'show'])->whereNumber('oneToOneRequest')->name('one-to-ones.show');
+    Route::post('/one-to-one/{oneToOneRequest}/feedback', [\App\Http\Controllers\OneToOnePageController::class, 'feedback'])->whereNumber('oneToOneRequest')->middleware('throttle:10,1')->name('one-to-ones.feedback');
     Route::get('/one-to-one/{oneToOneRequest}/calendario.ics', [CalendarController::class, 'oneToOne'])->name('one-to-ones.ics');
     Route::post('/one-to-one', [OneToOneController::class, 'store'])->middleware('throttle:10,1')->name('one-to-ones.store');
     Route::patch('/one-to-one/{oneToOneRequest}/status', [OneToOneController::class, 'updateStatus'])->name('one-to-ones.status');

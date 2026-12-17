@@ -185,10 +185,10 @@
                             📇 {{ __('contacts.save_from_profile') }}
                         </a>
                     @endif
-                    {{-- Apre il form one-to-one con il destinatario precompilato. NESSUN invio automatico. --}}
-                    <a href="{{ route('one-to-ones.index', ['member' => $user->id, 'compose' => 1]) }}"
+                    {{-- Pannello unico "Prenota con …": calendario con date vere. NESSUN invio automatico. --}}
+                    <a href="{{ route('one-to-ones.book', ['user' => $user->id, 'da' => 'profile']) }}"
                        class="inline-flex w-full items-center justify-center rounded-full border border-transparent bg-[color:var(--km-accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(66,98,64,0.25)] transition hover:bg-[color:var(--km-accent-strong)]">
-                        Prenota one-to-one
+                        {{ __('oto.cta_book') }}
                     </a>
                 </div>
             @endif
@@ -302,10 +302,10 @@
                                                 📇 {{ __('contacts.save_from_profile') }}
                                             </a>
                                         @endif
-                                        {{-- Apre il form one-to-one con il destinatario precompilato. NESSUN invio automatico. --}}
-                                        <a href="{{ route('one-to-ones.index', ['member' => $user->id, 'compose' => 1]) }}"
+                                        {{-- Pannello unico "Prenota con …": calendario con date vere. NESSUN invio automatico. --}}
+                                        <a href="{{ route('one-to-ones.book', ['user' => $user->id, 'da' => 'profile']) }}"
                                            class="inline-flex items-center justify-center rounded-full border border-transparent bg-[color:var(--km-accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_36px_rgba(66,98,64,0.28)] transition hover:bg-[color:var(--km-accent-strong)]">
-                                            Prenota one-to-one
+                                            {{ __('oto.cta_book') }}
                                         </a>
                                     </div>
                                 </div>

@@ -39,6 +39,7 @@
                             </select>
                             <button type="submit" style="background:#8bc53f;color:#04210f;border:0;border-radius:999px;padding:.45rem 1rem;font-weight:700;font-size:.85rem;cursor:pointer;">{{ __('kmatch_extra.event_book') }}</button>
                         </form>
+                        <a href="{{ route('one-to-ones.book', ['user' => $u->id, 'da' => 'event', 'ref' => $event->id]) }}" style="display:inline-block;margin-top:.5rem;font-size:.82rem;color:#9ad84a;font-weight:700;">{{ __('oto.event_after') }} →</a>
                     @endif
                 </div>
             @endforeach

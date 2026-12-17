@@ -451,20 +451,16 @@
                                         </button>
                                     </form>
 
-                                    <form method="POST" action="{{ route('one-to-ones.store') }}" style="margin:0;">
-                                        @csrf
-                                        <input type="hidden" name="recipient_id" value="{{ $member->user_id }}">
-                                        <input type="hidden" name="meeting_mode" value="online">
-                                        <input type="hidden" name="goal" value="Conosciamoci e valutiamo possibili sinergie professionali.">
-                                        <input type="hidden" name="redirect_to" value="directory">
-                                        <button type="submit" title="Proponi One-to-one"
-                                                class="km-directory-action-button"
-                                                style="width:2.5rem;height:2.5rem;">
-                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3zm13.5-9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zm-11 0a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/>
-                                            </svg>
-                                        </button>
-                                    </form>
+                                    {{-- Pannello unico "Prenota con …" (niente più richieste "alla cieca" senza data) --}}
+                                    <a href="{{ route('one-to-ones.book', ['user' => $member->user_id, 'da' => 'directory']) }}"
+                                       title="{{ __('oto.cta_book_name', ['name' => $displayName]) }}"
+                                       aria-label="{{ __('oto.cta_book_name', ['name' => $displayName]) }}"
+                                       class="km-directory-action-button"
+                                       style="width:2.5rem;height:2.5rem;">
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                            <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3zm13.5-9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zm-11 0a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/>
+                                        </svg>
+                                    </a>
                                 @endif
                             </div>
 

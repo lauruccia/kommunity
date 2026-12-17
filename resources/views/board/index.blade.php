@@ -108,6 +108,9 @@
                                         </div>
                                     </form>
                                 </details>
+                                @if ($author)
+                                    <a href="{{ route('one-to-ones.book', ['user' => $author->id, 'da' => 'board', 'ref' => $post->id]) }}" class="kx-btn kx-btn-sm" style="margin-top:.6rem;">📅 {{ __('oto.cta_book_name', ['name' => explode(' ', trim($author->name))[0]]) }}</a>
+                                @endif
                             @endif
                         </article>
                     @empty
