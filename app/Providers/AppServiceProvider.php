@@ -15,6 +15,9 @@ use Illuminate\Http\Request;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Notifications\Events\NotificationSending;
+use App\Notifications\Listeners\BlockOptedOutEmails;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -55,5 +58,13 @@ class AppServiceProvider extends ServiceProvider
         $this->app->make(ChannelManager::class)->extend('web_push', function ($app) {
             return $app->make(WebPushChannel::class);
         });
+
+        // ── Canale mail con link "Gestisci le email" / disiscrizione ─────────
+        $this->app->make(ChannelManager::class)->extend('mail', function ($app) {
+            return $app->make(\App\Notifications\Channels\KommunityMailChannel::class);
+        });
+
+        // ── Preferenze email: blocca le email delle categorie disattivate ────
+        Event::listen(NotificationSending::class, BlockOptedOutEmails::class);
     }
 }

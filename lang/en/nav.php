@@ -12,6 +12,8 @@ return [
     'faq'              => 'FAQ',
     'subscription'     => 'Subscription',
     'admin'            => 'Manage users',
+    'kmatch'           => 'K-Match',
+    'notifications_prefs' => 'Notifications and K-Match',
     'profile'          => 'Profile',
     'change_password'  => 'Change password',
     'delete_account'   => 'Delete account',

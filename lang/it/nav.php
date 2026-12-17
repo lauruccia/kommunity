@@ -12,6 +12,8 @@ return [
     'faq'              => 'FAQ',
     'subscription'     => 'Abbonamento',
     'admin'            => 'Gestione utenti',
+    'kmatch'           => 'K-Match',
+    'notifications_prefs' => 'Notifiche e K-Match',
     'profile'          => 'Profilo',
     'change_password'  => 'Cambia password',
     'delete_account'   => 'Elimina account',

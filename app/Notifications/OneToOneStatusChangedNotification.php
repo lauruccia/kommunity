@@ -12,6 +12,7 @@ use Illuminate\Notifications\Notification;
 class OneToOneStatusChangedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use \App\Notifications\Concerns\AttachesOneToOneCalendar;
 
     public function __construct(
         private readonly OneToOneRequest $oneToOneRequest,
@@ -56,12 +57,17 @@ class OneToOneStatusChangedNotification extends Notification implements ShouldQu
             default                     => $this->actorName . ' ha aggiornato lo stato del tuo One-to-One.',
         };
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject('One-to-One ' . $label . ' — ' . $this->actorName)
             ->greeting('Ciao ' . $notifiable->name . '!')
             ->line($lines)
-            ->action('Vai ai tuoi One-to-One', $url)
-            ->salutation('Il team Kommunity');
+            ->action('Vai ai tuoi One-to-One', $url);
+
+        if ($this->newStatus === OneToOneStatus::Accepted) {
+            $this->withCalendar($mail, $this->oneToOneRequest, $notifiable->id);
+        }
+
+        return $mail->salutation('Il team Kommunity');
     }
 
     public function toArray(object $notifiable): array

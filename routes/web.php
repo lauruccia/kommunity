@@ -27,6 +27,9 @@ use App\Http\Controllers\MembershipApplicationController;
 use App\Http\Controllers\MyInvitesController;
 use App\Http\Controllers\PlanetChatController;
 use App\Http\Controllers\PlanetContextController;
+use App\Http\Controllers\EmailPreferencesController;
+use App\Http\Controllers\KMatchController;
+use App\Http\Controllers\CalendarController;
 use Illuminate\Support\Facades\Route;
 
 // ── Cambio lingua (disponibile anche senza auth) ──────────────────────────────
@@ -103,6 +106,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile/video', [ProfileController::class, 'destroyVideo'])->name('profile.video.destroy');
     Route::patch('/profile/video-visibility', [ProfileController::class, 'updateVideoVisibility'])->name('profile.video-visibility.update');
 Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+    // Preferenze email + K-Match
+    Route::get('/profile/notifiche', [EmailPreferencesController::class, 'edit'])->name('profile.notifications.edit');
+    Route::patch('/profile/notifiche', [EmailPreferencesController::class, 'update'])->name('profile.notifications.update');
+});
+
+// ── Disiscrizione email: link firmato, senza login ───────────────────────────
+Route::middleware(['signed', 'throttle:20,1'])->group(function () {
+    Route::get('/email/disiscrizione/{user}/{category}', [EmailPreferencesController::class, 'confirmUnsubscribe'])->name('email.unsubscribe');
+    Route::post('/email/disiscrizione/{user}/{category}', [EmailPreferencesController::class, 'unsubscribe'])->name('email.unsubscribe.store');
 });
 
 // ── Notifiche e push: auth+verified ma NON richiedono onboarding completato ──
@@ -145,6 +157,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/members/{user}/slots', [OneToOneController::class, 'memberSlots'])->name('members.slots');
 
     Route::get('/one-to-one', [OneToOneController::class, 'index'])->name('one-to-ones.index');
+    Route::get('/one-to-one/{oneToOneRequest}/calendario.ics', [CalendarController::class, 'oneToOne'])->name('one-to-ones.ics');
     Route::post('/one-to-one', [OneToOneController::class, 'store'])->middleware('throttle:10,1')->name('one-to-ones.store');
     Route::patch('/one-to-one/{oneToOneRequest}/status', [OneToOneController::class, 'updateStatus'])->name('one-to-ones.status');
     Route::post('/one-to-one/availability', [OneToOneController::class, 'storeAvailability'])->name('one-to-ones.availability.store');
@@ -153,6 +166,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/events', [EventController::class, 'index'])->name('events.index');
     Route::post('/events', [EventController::class, 'store'])->middleware('throttle:10,1')->name('events.store');
     Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
+    Route::get('/events/{event}/calendario.ics', [CalendarController::class, 'event'])->name('events.ics');
     Route::post('/events/{event}/register', [EventController::class, 'register'])->name('events.register');
     Route::delete('/events/{event}/register', [EventController::class, 'unregister'])->name('events.unregister');
     Route::post('/events/{event}/invite', [EventController::class, 'invite'])->name('events.invite');
@@ -172,6 +186,12 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/i-miei-inviti', [MyInvitesController::class, 'index'])->name('my.invites');
     Route::post('/i-miei-inviti/invita', [MyInvitesController::class, 'invite'])->middleware('throttle:10,1')->name('my.invites.invite');
     Route::delete('/i-miei-inviti/invita/{invitation}', [MyInvitesController::class, 'revoke'])->name('my.invites.revoke');
+
+    // ── K-Match ──────────────────────────────────────────────────────────────
+    Route::get('/k-match', [KMatchController::class, 'index'])->name('kmatch.index');
+    Route::get('/k-match/{memberMatch}', [KMatchController::class, 'show'])->name('kmatch.show');
+    Route::post('/k-match/{memberMatch}/rifiuta', [KMatchController::class, 'decline'])->middleware('throttle:10,1')->name('kmatch.decline');
+    Route::post('/k-match/{memberMatch}/feedback', [KMatchController::class, 'feedback'])->middleware('throttle:10,1')->name('kmatch.feedback');
 
     Route::get('/referenze', [ReferralController::class, 'index'])->name('referrals.index');
     Route::post('/referenze', [ReferralController::class, 'store'])->middleware('throttle:10,1')->name('referrals.store');

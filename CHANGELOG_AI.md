@@ -15,6 +15,12 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-17 — K-Match (match automatici), preferenze email, template email, .ics e link video 1:1
+- File nuovi: `app/Services/KMatch/{KMatchScorer,KMatchService}.php`, `app/Models/{MemberMatch,MemberMatchRun}.php`, `app/Http/Controllers/{KMatchController,EmailPreferencesController,CalendarController}.php`, `app/Services/{EmailPreferences,Calendar/IcsCalendar}.php`, `app/Notifications/{KMatchProposedNotification,KMatchReminderNotification,KMatchText}.php`, `app/Notifications/Channels/KommunityMailChannel.php`, `app/Notifications/Listeners/BlockOptedOutEmails.php`, `app/Notifications/Concerns/AttachesOneToOneCalendar.php`, `app/Console/Commands/{RunKMatch,KMatchMaintenance}.php`, `app/Filament/Resources/MemberMatches/*`, viste `kmatch/*`, `profile/notifications`, `email/unsubscribe`, `vendor/mail/*`, `vendor/notifications/email`, lang `kmatch`, `email_prefs`, `calendar` (it/en), 3 test Feature.
+- Cosa è cambiato: K-Match settimanale (lunedì 8:00) con affinità 0-100 e motivazioni, notifiche email/push/campanella, pagina match con 1:1 sugli slot interni, messaggio, "non fa per me", feedback; manutenzione giornaliera 9:00 (promemoria 7/14 gg, scadenza 21 gg con sostituto, feedback dopo 1:1 completato); admin Filament K-Match con statistiche, "Match del concierge" e "Calcola ora". Pagina Profilo › Notifiche e K-Match (preferenze per categoria + K-Match). Link di disiscrizione firmato + List-Unsubscribe. Template email con logo e colori Kommunity. 1:1 online: link Jitsi automatico; .ics + Google/Outlook su 1:1 accettati ed eventi, .ics allegato alle email di conferma. Fix: `OneToOneController@store` non va più in errore se manca `requested_at`.
+- SQL eseguito: sì → `kmatch_e_preferenze_email.sql` (prima del deploy). Il flag `ai_matching` resta spento finché non lo accende l'admin.
+- Note: serve il cron `schedule:run` attivo. `JITSI_DOMAIN` facoltativo in `.env` (default meet.jit.si).
+
 ## 2026-11-30 — Incidente di sicurezza: spam SEO (slot/togel) in public_html
 
 - File modificati: `CHANGELOG_AI.md` (solo nota di registro, nessuna modifica al codice applicativo)

@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Notifications;
+
+use App\Models\MemberMatch;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Notifications\Notification;
+
+/**
+ * $kind = 'reminder' (nessuna azione dopo 7/14 giorni)
+ *       | 'feedback' (One-to-One completato: com'è andata?)
+ */
+class KMatchReminderNotification extends Notification implements ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(public readonly MemberMatch $match, public readonly string $kind = 'reminder') {}
+
+    public function via(object $notifiable): array
+    {
+        return ['mail', 'database'];
+    }
+
+    public function toMail(object $notifiable): MailMessage
+    {
+        $name = $this->match->matchedUser?->name;
+        $days = max(1, (int) now()->diffInDays($this->match->expires_at ?? now(), true));
+
+        return (new MailMessage)
+            ->subject(__("kmatch.{$this->kind}_subject", ['name' => $name]))
+            ->greeting(__('kmatch.mail_greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
+            ->line(__("kmatch.{$this->kind}_line", ['name' => $name, 'days' => $days, 'score' => $this->match->score]))
+            ->action(__("kmatch.{$this->kind}_cta"), route('kmatch.show', $this->match))
+            ->salutation(__('kmatch.mail_salutation'));
+    }
+
+    public function toArray(object $notifiable): array
+    {
+        return [
+            'type'  => 'kmatch_' . $this->kind,
+            'title' => __("kmatch.{$this->kind}_subject", ['name' => $this->match->matchedUser?->name]),
+            'body'  => '',
+            'url'   => route('kmatch.show', $this->match),
+            'icon'  => $this->kind === 'feedback' ? '⭐' : '⏳',
+        ];
+    }
+}

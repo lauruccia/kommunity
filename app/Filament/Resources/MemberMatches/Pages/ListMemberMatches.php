@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Filament\Resources\MemberMatches\Pages;
+
+use App\Filament\Resources\MemberMatches\MemberMatchResource;
+use App\Models\MemberMatch;
+use App\Models\User;
+use App\Services\KMatch\KMatchService;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Select;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
+
+class ListMemberMatches extends ListRecords
+{
+    protected static string $resource = MemberMatchResource::class;
+
+    /** Statistiche in testa alla pagina (una riga per coppia = conteggio sui destinatari). */
+    public function getSubheading(): ?string
+    {
+        $total = MemberMatch::query()->count();
+        if ($total === 0) {
+            return KMatchService::enabled()
+                ? 'Nessun match ancora. Il calcolo automatico gira il lunedì alle 8:00.'
+                : 'K-Match è spento: accendilo da Feature flags › ai_matching.';
+        }
+
+        $engaged = MemberMatch::query()->whereIn('status', MemberMatch::ENGAGED_STATUSES)->count();
+        $booked = MemberMatch::query()->whereNotNull('one_to_one_request_id')->count();
+        $opportunities = MemberMatch::query()->where('feedback_opportunity', true)->count();
+        $avg = MemberMatch::query()->whereNotNull('feedback_rating')->avg('feedback_rating');
+
+        return sprintf(
+            'Match proposti: %d · Contattati o incontrati: %d%% · Con One-to-One: %d%% · Opportunità nate: %d · Voto medio: %s',
+            $total,
+            (int) round(100 * $engaged / $total),
+            (int) round(100 * $booked / $total),
+            $opportunities,
+            $avg ? number_format((float) $avg, 1, ',', '') . '/5' : '—',
+        );
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $userOptions = fn (string $search): array => User::query()
+            ->where('name', 'like', '%' . $search . '%')
+            ->orWhere('email', 'like', '%' . $search . '%')
+            ->limit(20)->pluck('name', 'id')->all();
+
+        return [
+            Action::make('concierge')
+                ->label('Match del concierge')
+                ->icon(Heroicon::OutlinedUserPlus)
+                ->modalDescription('Presenta tu due persone: ricevono entrambe la notifica K-Match con la motivazione "scelto dal team".')
+                ->form([
+                    Select::make('user_a')->label('Prima persona')->searchable()->required()
+                        ->getSearchResultsUsing($userOptions)
+                        ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
+                    Select::make('user_b')->label('Seconda persona')->searchable()->required()->different('user_a')
+                        ->getSearchResultsUsing($userOptions)
+                        ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
+                ])
+                ->action(function (array $data): void {
+                    $a = User::findOrFail($data['user_a']);
+                    $b = User::findOrFail($data['user_b']);
+                    app(KMatchService::class)->createConciergePair($a, $b, auth()->id());
+                    Notification::make()->title('Match creato e notificato a entrambi.')->success()->send();
+                }),
+            Action::make('runNow')
+                ->label('Calcola ora')
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription('Esegue subito il calcolo settimanale (rispetta la frequenza scelta da ogni utente) e invia le notifiche.')
+                ->visible(fn () => KMatchService::enabled())
+                ->action(function (): void {
+                    $run = app(KMatchService::class)->run();
+                    Notification::make()
+                        ->title("Calcolo fatto: {$run->pairs_created} nuove coppie su {$run->users_considered} utenti.")
+                        ->success()->send();
+                }),
+        ];
+    }
+}

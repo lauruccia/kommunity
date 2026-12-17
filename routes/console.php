@@ -22,6 +22,18 @@ Schedule::command('kommunity:send-one-to-one-reminders')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── K-Match: calcolo il lunedì alle 8:00, manutenzione ogni giorno alle 9:00 ─
+// Entrambi gated dal feature flag ai_matching (spento = non fanno nulla).
+Schedule::command('kommunity:kmatch-run')
+    ->weeklyOn(1, '08:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+Schedule::command('kommunity:kmatch-maintenance')
+    ->dailyAt('09:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Backup DB giornaliero (alle 03:15) ─────────────────────────────────────────
 // Mantiene 7 backup in storage/app/backups/. Per cPanel senza scheduler PHP
 // configurato, schedulare direttamente "php artisan app:db-backup" via cron

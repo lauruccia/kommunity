@@ -1,0 +1,251 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\MemberProfileStatus;
+use App\Enums\OneToOneStatus;
+use App\Models\FeatureFlag;
+use App\Models\MemberMatch;
+use App\Models\OneToOneRequest;
+use App\Models\User;
+use App\Notifications\KMatchProposedNotification;
+use App\Notifications\KMatchReminderNotification;
+use App\Services\KMatch\KMatchScorer;
+use App\Services\KMatch\KMatchService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
+use Tests\TestCase;
+
+class KMatchTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected int $accountant;
+    protected int $lawyer;
+    protected int $designer;
+    protected int $smallBiz;
+    protected int $milano;
+    protected int $lombardia;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+
+        FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], [
+            'name' => 'K-Match', 'is_enabled' => true,
+            'settings' => ['min_score' => '40', 'require_subscription' => '0', 'per_run' => '1', 'max_open' => '3'],
+        ]);
+        Cache::flush();
+
+        $this->accountant = DB::table('professions')->insertGetId(['name' => 'Commercialista', 'slug' => 'commercialista', 'created_at' => now(), 'updated_at' => now()]);
+        $this->lawyer = DB::table('professions')->insertGetId(['name' => 'Avvocato', 'slug' => 'avvocato', 'created_at' => now(), 'updated_at' => now()]);
+        $this->designer = DB::table('professions')->insertGetId(['name' => 'Designer', 'slug' => 'designer', 'created_at' => now(), 'updated_at' => now()]);
+        $this->smallBiz = DB::table('company_interest_types')->insertGetId(['name' => 'PMI manifatturiere', 'slug' => 'pmi', 'created_at' => now(), 'updated_at' => now()]);
+        $this->lombardia = DB::table('regions')->insertGetId(['name' => 'Lombardia', 'slug' => 'lombardia', 'created_at' => now(), 'updated_at' => now()]);
+        $this->milano = DB::table('cities')->insertGetId(['name' => 'Milano', 'slug' => 'milano', 'region_id' => $this->lombardia, 'created_at' => now(), 'updated_at' => now()]);
+    }
+
+    protected function member(string $name, int $profession, array $interests = [], array $clients = [], array $extra = []): User
+    {
+        $user = User::factory()->create(['name' => $name, 'email_verified_at' => now()]);
+        $profile = $user->memberProfile;
+        $profile->forceFill(array_merge([
+            'is_active' => true, 'onboarding_completed' => true, 'is_visible_in_directory' => true,
+            'status' => MemberProfileStatus::Active, 'profession_id' => $profession,
+            'city_id' => $this->milano, 'region_id' => $this->lombardia,
+        ], $extra))->saveQuietly();
+        $profile->professions()->sync([$profession]);
+        $profile->professionsOfInterest()->sync($interests);
+        $profile->companyInterestTypes()->sync($clients);
+
+        return $user->fresh();
+    }
+
+    public function test_scorer_rewards_mutual_interest_and_explains_why(): void
+    {
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $snaps = app(KMatchService::class)->snapshots(app(KMatchService::class)->settings());
+        $result = app(KMatchScorer::class)->score($snaps[$a->id], $snaps[$b->id]);
+
+        $this->assertSame(35, $result['breakdown']['profession']);
+        $this->assertSame(20, $result['breakdown']['clients']);
+        $this->assertSame(15, $result['breakdown']['territory']);
+        $this->assertGreaterThanOrEqual(70, $result['score']);
+        $this->assertContains('you_seek', array_column($result['reasons_a'], 'key'));
+        $this->assertContains('shared_clients', array_column($result['reasons_a'], 'key'));
+    }
+
+    public function test_run_creates_one_pair_notifies_both_and_skips_competitors(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $c = $this->member('Carla Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]); // concorrente di Anna
+
+        app(KMatchService::class)->run();
+
+        $this->assertDatabaseHas('member_matches', ['user_id' => $a->id, 'matched_user_id' => $b->id]);
+        $this->assertDatabaseHas('member_matches', ['user_id' => $b->id, 'matched_user_id' => $a->id]);
+        $this->assertDatabaseMissing('member_matches', ['user_id' => $a->id, 'matched_user_id' => $c->id]);
+        Notification::assertSentTo([$a, $b], KMatchProposedNotification::class);
+    }
+
+    public function test_run_does_nothing_below_threshold_or_when_opted_out(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz], ['match_enabled' => false]);
+        $this->member('Dario Design', $this->designer); // nessun interesse comune
+
+        app(KMatchService::class)->run();
+
+        $this->assertSame(0, MemberMatch::query()->count());
+        Notification::assertNothingSent();
+    }
+
+    public function test_match_page_decline_and_feedback(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+
+        // Solo il destinatario vede il suo match
+        $this->actingAs($b)->get(route('kmatch.show', $match))->assertForbidden();
+
+        $this->actingAs($a)->get(route('kmatch.show', $match))
+            ->assertOk()
+            ->assertSee('Bruno Leggi')
+            ->assertSee('Cerchi Avvocato, e Bruno Leggi lo è.');
+        $this->assertSame(MemberMatch::STATUS_SEEN, $match->fresh()->status);
+
+        $this->actingAs($a)->get(route('kmatch.index'))->assertOk()->assertSee('Bruno Leggi');
+
+        $this->actingAs($a)->post(route('kmatch.decline', $match), ['decline_reason' => 'already_know'])
+            ->assertRedirect(route('kmatch.index'));
+        $this->assertSame(MemberMatch::STATUS_DECLINED, $match->fresh()->status);
+
+        $this->actingAs($a)->post(route('kmatch.feedback', $match), ['feedback_rating' => 4])->assertStatus(422);
+    }
+
+    public function test_booking_a_one_to_one_links_the_match_for_both(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+
+        $this->actingAs($a)->post(route('one-to-ones.store'), [
+            'recipient_id' => $b->id, 'meeting_mode' => 'online', 'goal' => 'Conosciamoci', 'redirect_to' => 'kmatch',
+        ])->assertRedirect(route('kmatch.show', $match));
+
+        $oto = OneToOneRequest::query()->firstOrFail();
+        $this->assertStringContainsString('meet.jit.si/Kommunity-', (string) $oto->meeting_link);
+        $this->assertSame(MemberMatch::STATUS_BOOKED, $match->fresh()->status);
+        $this->assertSame(MemberMatch::STATUS_BOOKED, $match->twin()->status);
+
+        // 1:1 completato → la manutenzione chiede il feedback
+        $oto->forceFill(['status' => OneToOneStatus::Completed])->save();
+        app(KMatchService::class)->maintenance();
+        $this->assertSame(MemberMatch::STATUS_COMPLETED, $match->fresh()->status);
+        Notification::assertSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'feedback');
+
+        $this->actingAs($a)->post(route('kmatch.feedback', $match), [
+            'feedback_rating' => 5, 'feedback_opportunity' => '1', 'feedback_note' => 'Ottimo',
+        ])->assertRedirect();
+        $this->assertSame(5, $match->fresh()->feedback_rating);
+        $this->assertTrue($match->fresh()->feedback_opportunity);
+    }
+
+    public function test_maintenance_reminds_then_expires_and_replaces(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $this->member('Bianca Legale', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $this->travel(8)->days();
+        app(KMatchService::class)->maintenance();
+        Notification::assertSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'reminder');
+
+        $this->travel(14)->days();
+        $stats = app(KMatchService::class)->maintenance();
+        $this->assertSame(2, $stats['expired']);
+        $this->assertGreaterThanOrEqual(1, $stats['replaced']);
+        $this->assertSame(2, MemberMatch::query()->open()->count()); // Anna + Bianca, nuova coppia
+    }
+
+    public function test_feature_flag_off_hides_and_disables(): void
+    {
+        FeatureFlag::query()->where('key', 'ai_matching')->update(['is_enabled' => false]);
+        Cache::flush();
+        Notification::fake();
+        $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $this->artisan('kommunity:kmatch-run')->assertSuccessful();
+        $this->assertSame(0, MemberMatch::query()->count());
+    }
+
+    public function test_real_email_uses_brand_template_with_unsubscribe_link(): void
+    {
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        app(KMatchService::class)->run();
+
+        $messages = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(2, $messages);
+        $sent = collect($messages)->first(fn ($m) => $m->getEnvelope()->getRecipients()[0]->getAddress() === $a->email);
+        $html = $sent->getOriginalMessage()->getHtmlBody();
+
+        $this->assertStringContainsString('Hai un nuovo K-Match', $sent->getOriginalMessage()->getSubject());
+        $this->assertStringContainsString('brand/kommunity-logo.png', $html);
+        $this->assertStringContainsString('Bruno Leggi', $html);
+        $this->assertStringContainsString('email/disiscrizione/' . $a->id . '/matches', $html);
+        $this->assertStringContainsString('Gestisci le email', $html);
+        $this->assertTrue($sent->getOriginalMessage()->getHeaders()->has('List-Unsubscribe'));
+    }
+
+    public function test_opted_out_user_gets_no_kmatch_email_but_gets_bell_notification(): void
+    {
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        \App\Services\EmailPreferences::update($a, ['matches' => false]);
+
+        app(KMatchService::class)->run();
+
+        $recipients = collect(app('mailer')->getSymfonyTransport()->messages())
+            ->map(fn ($m) => $m->getEnvelope()->getRecipients()[0]->getAddress());
+        $this->assertNotContains($a->email, $recipients->all());
+        $this->assertCount(1, $recipients);
+        $this->assertSame(1, $a->fresh()->notifications()->count());
+    }
+
+    public function test_admin_page_lists_matches_and_concierge_creates_a_pair(): void
+    {
+        Notification::fake();
+        \Spatie\Permission\Models\Role::findOrCreate('super-admin');
+        $admin = User::factory()->create(['email_verified_at' => now()]);
+        $admin->assignRole('super-admin');
+        $a = $this->member('Anna Conti', $this->accountant);
+        $b = $this->member('Dario Design', $this->designer);
+
+        \Filament\Facades\Filament::setCurrentPanel(\Filament\Facades\Filament::getPanel('admin'));
+        \Livewire\Livewire::actingAs($admin)
+            ->test(\App\Filament\Resources\MemberMatches\Pages\ListMemberMatches::class)
+            ->callAction('concierge', ['user_a' => $a->id, 'user_b' => $b->id])
+            ->assertHasNoActionErrors();
+
+        $this->assertSame(2, MemberMatch::query()->where('source', 'concierge')->count());
+        $this->actingAs($admin)->get('/admin/member-matches')->assertOk()->assertSee('Anna Conti');
+    }
+}

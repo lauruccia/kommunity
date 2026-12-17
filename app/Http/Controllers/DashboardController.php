@@ -63,7 +63,14 @@ class DashboardController extends Controller
             ? (new MemberAnalyticsService())->calculate($user)
             : null;
 
+        // K-Match: il match aperto più recente, se la funzione è accesa.
+        $kmatchOpen = \App\Services\KMatch\KMatchService::enabled()
+            ? \App\Models\MemberMatch::query()->where('user_id', $user->id)->open()
+                ->with('matchedUser.memberProfile')->latest()->first()
+            : null;
+
         return view('dashboard', [
+            'kmatchOpen'        => $kmatchOpen,
             'user'              => $user,
             'showOnboarding'    => $showOnboarding,
             'needsOnboarding'   => $needsOnboarding,

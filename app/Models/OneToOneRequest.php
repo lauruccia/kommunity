@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class OneToOneRequest extends Model
 {
@@ -97,6 +98,26 @@ class OneToOneRequest extends Model
         }
 
         return false;
+    }
+
+    /**
+     * Link video automatico: un 1:1 online senza link riceve una stanza
+     * Jitsi univoca (dominio in config/services.php → jitsi.domain).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (self $r): void {
+            if ($r->meeting_mode === 'online' && blank($r->meeting_link)) {
+                $r->meeting_link = self::newVideoLink();
+            }
+        });
+    }
+
+    public static function newVideoLink(): string
+    {
+        $domain = trim((string) config('services.jitsi.domain', 'meet.jit.si'), '/ ');
+
+        return 'https://' . $domain . '/Kommunity-' . Str::lower(Str::random(6)) . '-' . Str::lower(Str::random(6));
     }
 
     public function requester(): BelongsTo

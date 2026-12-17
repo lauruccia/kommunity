@@ -229,6 +229,9 @@
                             <x-dropdown-link :href="route('profile.edit')">
                                 {{ __('nav.profile') }}
                             </x-dropdown-link>
+                            <x-dropdown-link :href="route('profile.notifications.edit')">
+                                {{ __('nav.notifications_prefs') }}
+                            </x-dropdown-link>
 
                             <button @click="$dispatch('km:open-password-modal')"
                                 class="block w-full px-4 py-2 text-start text-sm leading-5 text-stone-700 transition hover:bg-stone-100 focus:outline-none">
@@ -345,6 +348,9 @@
                     <div class="mt-3 space-y-1">
                         <x-responsive-nav-link :href="route('profile.edit')">
                             {{ __('nav.profile') }}
+                        </x-responsive-nav-link>
+                        <x-responsive-nav-link :href="route('profile.notifications.edit')">
+                            {{ __('nav.notifications_prefs') }}
                         </x-responsive-nav-link>
 
                         <button @click="$dispatch('km:open-password-modal'); open = false"

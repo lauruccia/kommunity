@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-17 — K-Match (match automatici, feature flag `ai_matching`), preferenze email per categoria con disiscrizione firmata (`users.email_preferences`, canale mail custom `KommunityMailChannel`), template email brand in `resources/views/vendor/mail`, .ics/Google/Outlook + link Jitsi automatico per i 1:1. SQL: `kmatch_e_preferenze_email.sql`. Dettagli in `CHANGELOG_AI.md`.
+
 Data: 2026-07-27 — Nuovo flag "Card (etichetta)" sull'utente (colonne `card_label_flag` bool + `card_label_flagged_at` timestamp su `users`, auto-sincronizzate in `User::booted()`). Aggiunti in Filament: colonna badge Sì/No, filtro ternario e azione riga per spuntare/togliere il flag, sia in **Utenti** (`UserResource`) sia in **Profili utenti** (`MemberProfileResource`, via relazione `user`). In produzione eseguire `card_label_flag.sql` in phpMyAdmin. Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-07-27 — Fix menu principale (desktop): le voci ("K-Members", "One-to-one", ecc.) andavano a capo dentro il singolo link. Causa: la classe Tailwind `.whitespace-nowrap` non è presente nel bundle CSS compilato in produzione (`public/build/assets/app-*.css` disallineato rispetto ai componenti Blade — verificato via fetch del bundle live su kommunity.it). Fix in `public/css/kommunity.css`: reintegrata `.whitespace-nowrap { white-space: nowrap; }` + regola `nav .space-x-8` con `flex-wrap: nowrap` e `overflow-x: auto` come fallback su schermi molto stretti. Nessuna modifica ai file Blade. Dettagli in `CHANGELOG_AI.md`.

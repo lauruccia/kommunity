@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Conversation;
+use App\Models\MemberMatch;
+use App\Services\KMatch\KMatchService;
 use App\Models\User;
 use App\Notifications\NewMessageNotification;
 use Illuminate\Contracts\View\View;
@@ -217,6 +219,16 @@ class ConversationController extends Controller
             $sender = $request->user();
             $recipient = User::find($recipientId);
             $recipient?->notify(new NewMessageNotification($conversation, $sender, $message));
+
+            // K-Match: il primo messaggio tra due persone abbinate = "contattato".
+            $kmatch = MemberMatch::query()
+                ->where('user_id', $userId)
+                ->where('matched_user_id', $recipientId)
+                ->whereIn('status', MemberMatch::OPEN_STATUSES)
+                ->first();
+            if ($kmatch) {
+                app(KMatchService::class)->markContacted($kmatch);
+            }
         }
 
         return redirect()->route('conversations.show', $conversation);

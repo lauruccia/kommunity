@@ -96,6 +96,18 @@
             </section>
         @endif
 
+        {{-- K-Match: nuovo match da vedere --}}
+        @if (! empty($kmatchOpen))
+            <a href="{{ route('kmatch.show', $kmatchOpen) }}" class="km-dark-card km-dark-card-interactive km-dash-kmatch">
+                @include('kmatch._avatar', ['user' => $kmatchOpen->matchedUser])
+                <div style="flex:1;min-width:0;">
+                    <span class="km-eyebrow">✨ {{ __('kmatch.dash_title') }}</span>
+                    <strong>{{ __('kmatch.dash_body', ['name' => $kmatchOpen->matchedUser?->name, 'score' => $kmatchOpen->score]) }}</strong>
+                </div>
+                <span class="km-cta-primary">{{ __('kmatch.dash_cta') }}</span>
+            </a>
+        @endif
+
         {{-- ═══════════════════════════════════════════════════════════════════
              1. HERO COMPATTO (max ~140px)
              ═══════════════════════════════════════════════════════════════════ --}}

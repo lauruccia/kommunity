@@ -53,6 +53,11 @@ return [
         'secret_key' => env('TURNSTILE_SECRET_KEY'),
     ],
 
+    // ── Videochiamate One-to-One: stanza Jitsi generata in automatico ───────
+    'jitsi' => [
+        'domain' => env('JITSI_DOMAIN', 'meet.jit.si'),
+    ],
+
     'openai' => [
         'api_key' => env('OPENAI_API_KEY'),
         'model' => env('OPENAI_PROFILE_MODEL', 'gemini-2.5-flash'),

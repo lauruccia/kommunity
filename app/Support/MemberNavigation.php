@@ -29,6 +29,12 @@ class MemberNavigation
                 'route' => 'one-to-ones.index',
                 'active' => 'one-to-ones.*',
             ],
+            'kmatch' => [
+                'label' => 'nav.kmatch',
+                'route' => 'kmatch.index',
+                'active' => 'kmatch.*',
+                'requires_feature' => 'ai_matching',
+            ],
             'events' => [
                 'label' => 'nav.events',
                 'route' => 'events.index',
@@ -109,7 +115,14 @@ class MemberNavigation
         $items = collect(self::items())
             ->only($enabledKeys)
             ->reject(fn (array $item): bool => ($item['requires_subscription_plans'] ?? false) && ! $hasActiveSubscriptionPlans)
+            ->reject(fn (array $item): bool => isset($item['requires_feature']) && ! \App\Services\Features::enabled($item['requires_feature']))
             ->all();
+
+        // K-Match: voce nuova, compare quando la funzione è accesa anche se
+        // l'elenco delle voci visibili era stato salvato prima che esistesse.
+        if (! array_key_exists('kmatch', $items) && \App\Services\Features::enabled('ai_matching')) {
+            $items = array_slice($items, 0, 3, true) + ['kmatch' => self::items()['kmatch']] + array_slice($items, 3, null, true);
+        }
 
         if (! array_key_exists('faq', $items)) {
             $items['faq'] = self::items()['faq'];

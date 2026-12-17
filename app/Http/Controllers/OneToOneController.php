@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Enums\OneToOneStatus;
 use App\Models\AvailabilitySlot;
+use App\Models\MemberMatch;
+use App\Services\KMatch\KMatchService;
 use App\Models\OneToOneFollowup;
 use App\Models\OneToOneNote;
 use App\Models\OneToOneReference;
@@ -157,7 +159,7 @@ class OneToOneController extends Controller
         ]);
 
         // FIX #3: data/ora facoltativa — null è valido, non sostituire con now()+2d
-        $requestedAt  = filled($data['requested_at']) ? Carbon::parse($data['requested_at']) : null;
+        $requestedAt  = filled($data['requested_at'] ?? null) ? Carbon::parse($data['requested_at']) : null;
         $matchingSlot = null;
         $isBookable   = false;
 
@@ -201,6 +203,19 @@ class OneToOneController extends Controller
         $recipient = User::find($data['recipient_id']);
         $oneToOneRequest->load('requester');
         $recipient?->notify(new OneToOneReceivedNotification($oneToOneRequest));
+
+        // K-Match: se tra i due c'è un match aperto, lo collega a questo 1:1.
+        $kmatch = MemberMatch::query()
+            ->where('user_id', $request->user()->id)
+            ->where('matched_user_id', $data['recipient_id'])
+            ->whereNotIn('status', [MemberMatch::STATUS_COMPLETED, MemberMatch::STATUS_DECLINED])
+            ->first();
+        if ($kmatch) {
+            app(KMatchService::class)->linkOneToOne($kmatch, $oneToOneRequest->id);
+            if ($request->input('redirect_to') === 'kmatch') {
+                return redirect()->route('kmatch.show', $kmatch)->with('success', __('kmatch.booked_done'));
+            }
+        }
 
         // Redirect directory
         if ($request->input('redirect_to') === 'directory') {

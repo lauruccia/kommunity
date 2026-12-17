@@ -11,6 +11,7 @@ use Illuminate\Notifications\Notification;
 class OneToOneReceivedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
+    use \App\Notifications\Concerns\AttachesOneToOneCalendar;
 
     public function __construct(
         private readonly OneToOneRequest $oneToOneRequest,
@@ -40,13 +41,15 @@ class OneToOneReceivedNotification extends Notification implements ShouldQueue
         $requester = $this->oneToOneRequest->requester;
         $url       = route('one-to-ones.index', ['request' => $this->oneToOneRequest->id]);
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject('Nuova richiesta One-to-One da ' . $requester->name)
             ->greeting('Ciao ' . $notifiable->name . '!')
             ->line($requester->name . ' ti ha inviato una richiesta di incontro One-to-One.')
             ->line('**Obiettivo:** ' . $this->oneToOneRequest->goal)
             ->action('Vedi la richiesta', $url)
-            ->line('Puoi accettarla, rifiutarla o proporre un orario alternativo dalla sezione One-to-One.')
+            ->line('Puoi accettarla, rifiutarla o proporre un orario alternativo dalla sezione One-to-One.');
+
+        return $this->withCalendar($mail, $this->oneToOneRequest, $notifiable->id)
             ->salutation('Il team Kommunity');
     }
 

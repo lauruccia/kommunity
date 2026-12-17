@@ -78,6 +78,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'last_seen_at'           => 'datetime',
             'show_online_status'     => 'boolean',
             'show_read_receipts'     => 'boolean',
+            'email_preferences'      => 'array',
             'card_label_flag'        => 'boolean',
             'card_label_flagged_at'  => 'datetime',
         ];

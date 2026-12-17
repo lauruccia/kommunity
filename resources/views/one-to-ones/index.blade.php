@@ -673,6 +673,19 @@
                                     <span style="font-size:.86rem;color:var(--km-text);">{{ $selectedRequest->meeting_location }}</span>
                                 </div>
                             @endif
+                            @php
+                                $kmCal = in_array($selectedRequest->status, [\App\Enums\OneToOneStatus::Accepted, \App\Enums\OneToOneStatus::Rescheduled], true)
+                                    ? \App\Services\Calendar\IcsCalendar::forOneToOne($selectedRequest, auth()->id())
+                                    : null;
+                            @endphp
+                            @if ($kmCal)
+                                <div style="display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;">
+                                    <span style="font-size:.75rem;font-weight:700;color:var(--km-text-muted);min-width:5.5rem;">{{ __('calendar.add_to_calendar') }}</span>
+                                    <a href="{{ \App\Services\Calendar\IcsCalendar::googleUrl($kmCal) }}" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--km-green-2);font-weight:700;text-decoration:underline;">{{ __('calendar.google') }}</a>
+                                    <a href="{{ \App\Services\Calendar\IcsCalendar::outlookUrl($kmCal) }}" target="_blank" rel="noopener" style="font-size:.82rem;color:var(--km-green-2);font-weight:700;text-decoration:underline;">{{ __('calendar.outlook') }}</a>
+                                    <a href="{{ route('one-to-ones.ics', $selectedRequest) }}" style="font-size:.82rem;color:var(--km-green-2);font-weight:700;text-decoration:underline;">{{ __('calendar.download_ics') }}</a>
+                                </div>
+                            @endif
                         </div>
                     </div>
 

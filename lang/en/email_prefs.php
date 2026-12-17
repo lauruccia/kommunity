@@ -1,0 +1,46 @@
+<?php
+
+return [
+    'page_eyebrow'   => 'Your account',
+    'page_title'     => 'Notifications and K-Match',
+    'page_intro'     => 'Choose which emails you want to receive. Bell and push notifications stay on. Service emails (login, password, subscription) are always sent.',
+    'section_email'  => 'Email',
+    'section_kmatch' => 'K-Match',
+    'kmatch_intro'   => 'Every week we suggest someone in the community worth meeting, based on professions, clients, location and goals.',
+    'save'           => 'Save preferences',
+    'saved'          => 'Preferences saved.',
+
+    'cat_one_to_one'      => 'One-to-One',
+    'cat_one_to_one_help' => 'Meeting requests, confirmations and reminders.',
+    'cat_messages'        => 'Messages and forum',
+    'cat_messages_help'   => 'New private messages and replies to your threads.',
+    'cat_referrals'       => 'Referrals',
+    'cat_referrals_help'  => 'Referrals received, confirmed and declared values.',
+    'cat_events'          => 'Events',
+    'cat_events_help'     => 'Event invitations and reminders.',
+    'cat_matches'         => 'K-Match',
+    'cat_matches_help'    => 'New matches, reminders and feedback requests.',
+
+    'kmatch_enabled'      => 'I want to receive K-Match',
+    'kmatch_frequency'    => 'Frequency',
+    'freq_weekly'         => 'Every week',
+    'freq_biweekly'       => 'Every 2 weeks',
+    'freq_monthly'        => 'Once a month',
+    'kmatch_scope'        => 'Where to look',
+    'scope_planet'        => 'Only in my Planets',
+    'scope_region'        => 'In my region',
+    'scope_italy'         => 'All of Italy',
+
+    'unsub_title'      => 'Email unsubscribe',
+    'unsub_question'   => 'Do you want to stop receiving ":category" emails?',
+    'unsub_confirm'    => 'Yes, unsubscribe me',
+    'unsub_done'       => 'Done: you will no longer receive ":category" emails. You can turn them back on any time from Profile › Notifications and K-Match.',
+    'unsub_manage'     => 'Manage all preferences',
+
+    'footer_manage'      => 'Manage emails',
+    'footer_unsubscribe' => 'Unsubscribe from this type of email',
+    'mail_hello'         => 'Hello!',
+    'mail_whoops'        => 'Whoops!',
+    'mail_regards'       => 'See you soon,',
+    'mail_trouble'       => 'If the ":actionText" button does not work, copy and paste this address into your browser:',
+];

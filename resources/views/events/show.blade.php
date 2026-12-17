@@ -48,6 +48,13 @@
                         @if ($event->ends_at)
                         <p class="mt-1 text-sm text-white/60">Fine: {{ $event->ends_at->format('d/m/Y H:i') }}</p>
                         @endif
+                        @php $kmCal = \App\Services\Calendar\IcsCalendar::forEvent($event); @endphp
+                        <p class="mt-3 text-xs uppercase tracking-[0.18em] text-white/60">{{ __('calendar.add_to_calendar') }}</p>
+                        <p class="mt-1 text-sm">
+                            <a href="{{ \App\Services\Calendar\IcsCalendar::googleUrl($kmCal) }}" target="_blank" rel="noopener" class="font-medium text-emerald-300 underline underline-offset-4">{{ __('calendar.google') }}</a>
+                            · <a href="{{ \App\Services\Calendar\IcsCalendar::outlookUrl($kmCal) }}" target="_blank" rel="noopener" class="font-medium text-emerald-300 underline underline-offset-4">{{ __('calendar.outlook') }}</a>
+                            · <a href="{{ route('events.ics', $event) }}" class="font-medium text-emerald-300 underline underline-offset-4">.ics</a>
+                        </p>
                     </div>
                     <div class="km-portal-panel p-5">
                         <p class="text-xs uppercase tracking-[0.18em] text-white/60">Dove</p>

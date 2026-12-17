@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AvailabilitySlot;
+use App\Models\MemberMatch;
+use App\Services\KMatch\KMatchService;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class KMatchController extends Controller
+{
+    public function __construct(private readonly KMatchService $kmatch) {}
+
+    public function index(Request $request): View
+    {
+        $matches = MemberMatch::query()
+            ->where('user_id', $request->user()->id)
+            ->with(['matchedUser.memberProfile.professions', 'matchedUser.memberProfile.city'])
+            ->latest()
+            ->get();
+
+        return view('kmatch.index', [
+            'open'    => $matches->filter(fn (MemberMatch $m) => $m->isOpen()),
+            'past'    => $matches->reject(fn (MemberMatch $m) => $m->isOpen()),
+            'enabled' => KMatchService::enabled(),
+        ]);
+    }
+
+    public function show(Request $request, MemberMatch $memberMatch): View
+    {
+        $this->authorizeMatch($request, $memberMatch);
+        $this->kmatch->markSeen($memberMatch);
+
+        $memberMatch->load([
+            'matchedUser.memberProfile.professions',
+            'matchedUser.memberProfile.city',
+            'matchedUser.memberProfile.region',
+            'matchedUser.memberProfile.companyInterestTypes',
+            'oneToOneRequest',
+        ]);
+
+        $slots = AvailabilitySlot::query()
+            ->where('user_id', $memberMatch->matched_user_id)
+            ->where('is_active', true)
+            ->orderBy('weekday')->orderBy('starts_at')
+            ->get();
+
+        return view('kmatch.show', [
+            'match' => $memberMatch,
+            'other' => $memberMatch->matchedUser,
+            'slots' => $slots,
+        ]);
+    }
+
+    public function decline(Request $request, MemberMatch $memberMatch): RedirectResponse
+    {
+        $this->authorizeMatch($request, $memberMatch);
+        abort_unless($memberMatch->isOpen(), 422);
+
+        $data = $request->validate([
+            'decline_reason' => ['required', Rule::in(MemberMatch::DECLINE_REASONS)],
+        ]);
+
+        $created = $this->kmatch->decline($memberMatch, $data['decline_reason']);
+
+        return redirect()->route('kmatch.index')->with('success', __('kmatch.declined_done', [
+            'more' => $created > 0 ? __('kmatch.declined_more') : __('kmatch.declined_nomore'),
+        ]));
+    }
+
+    public function feedback(Request $request, MemberMatch $memberMatch): RedirectResponse
+    {
+        $this->authorizeMatch($request, $memberMatch);
+        abort_unless($memberMatch->canGiveFeedback(), 422);
+
+        $data = $request->validate([
+            'feedback_rating'      => ['required', 'integer', 'between:1,5'],
+            'feedback_opportunity' => ['nullable', 'boolean'],
+            'feedback_note'        => ['nullable', 'string', 'max:1000'],
+            'another'              => ['nullable', 'boolean'],
+        ]);
+
+        $this->kmatch->saveFeedback($memberMatch, [
+            'rating'      => (int) $data['feedback_rating'],
+            'opportunity' => array_key_exists('feedback_opportunity', $data) && $data['feedback_opportunity'] !== null
+                ? (bool) $data['feedback_opportunity'] : null,
+            'note'        => $data['feedback_note'] ?? null,
+            'another'     => $request->boolean('another'),
+        ]);
+
+        return back()->with('success', __('kmatch.feedback_done'));
+    }
+
+    private function authorizeMatch(Request $request, MemberMatch $match): void
+    {
+        abort_unless($match->user_id === $request->user()->id, 403);
+    }
+}
