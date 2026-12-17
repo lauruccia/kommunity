@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'nav' => 'My QR code',
+    'eyebrow' => 'Business card',
+    'title' => 'Your QR code',
+    'intro' => 'Let people scan it at events: it opens your business card, with contacts, WhatsApp and a link to your personal page.',
+    'fullscreen' => 'Show full screen',
+    'download_png' => 'Download PNG',
+    'download_svg' => 'Download for print (SVG)',
+    'print' => 'Print',
+    'how_title' => 'How to use it at an event',
+    'how_1' => 'Open this page on your phone (with the app installed, long-press the icon to find it).',
+    'how_2' => 'Tap "Show full screen" and let the other person scan the code with their camera.',
+    'how_3' => 'They save your contact with one tap and see your personal page.',
+    'links_title' => 'Your links',
+    'card_link' => 'The QR code opens this address:',
+    'open_card' => 'Business card',
+    'open_page' => 'Personal page',
+    'copy_link' => 'Copy link',
+    'copied' => 'Link copied',
+    'tip_title' => 'Tip',
+    'tip_text' => 'Print the QR code (SVG version) on the back of your paper cards or on your badge: it stays valid even when you update your profile.',
+    'close' => 'Close',
+    'no_page_title' => 'Your personal page is not active',
+    'no_page_text' => 'The QR code opens your business card, which uses your personal page details. Complete your profile to activate it.',
+    'no_page_cta' => 'Complete your profile',
+];

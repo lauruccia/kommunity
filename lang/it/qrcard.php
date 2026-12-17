@@ -1,0 +1,28 @@
+<?php
+
+return [
+    'nav' => 'Il mio QR',
+    'eyebrow' => 'Biglietto da visita',
+    'title' => 'Il tuo QR',
+    'intro' => 'Fallo inquadrare agli eventi: apre il tuo biglietto da visita, con contatti, WhatsApp e link alla tua Pagina personale.',
+    'fullscreen' => 'Mostra a schermo intero',
+    'download_png' => 'Scarica PNG',
+    'download_svg' => 'Scarica per la stampa (SVG)',
+    'print' => 'Stampa',
+    'how_title' => 'Come usarlo all\'evento',
+    'how_1' => 'Apri questa pagina dal telefono (con l\'app installata la trovi anche tenendo premuta l\'icona).',
+    'how_2' => 'Tocca «Mostra a schermo intero» e fai inquadrare il QR con la fotocamera.',
+    'how_3' => 'L\'altra persona salva il tuo contatto con un tocco e vede la tua Pagina personale.',
+    'links_title' => 'I tuoi link',
+    'card_link' => 'Il QR apre questo indirizzo:',
+    'open_card' => 'Biglietto da visita',
+    'open_page' => 'Pagina personale',
+    'copy_link' => 'Copia link',
+    'copied' => 'Link copiato',
+    'tip_title' => 'Consiglio',
+    'tip_text' => 'Stampa il QR (versione SVG) sul retro dei biglietti di carta o sul badge: resta valido anche se aggiorni il profilo.',
+    'close' => 'Chiudi',
+    'no_page_title' => 'La tua Pagina personale non è attiva',
+    'no_page_text' => 'Il QR apre il tuo biglietto da visita, che usa i dati della Pagina personale. Completa il profilo per attivarla.',
+    'no_page_cta' => 'Completa il profilo',
+];

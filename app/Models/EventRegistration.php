@@ -16,6 +16,8 @@ class EventRegistration extends Model
         'status',
         'registered_at',
         'reminder_sent_at',
+        'checked_in_at',
+        'checked_in_by',
     ];
 
     protected function casts(): array
@@ -23,6 +25,7 @@ class EventRegistration extends Model
         return [
             'registered_at'   => 'datetime',
             'reminder_sent_at' => 'datetime',
+            'checked_in_at'   => 'datetime',
         ];
     }
 

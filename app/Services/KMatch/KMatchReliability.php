@@ -12,6 +12,11 @@ use Illuminate\Support\Facades\DB;
  * fatti nell'ultimo anno (+5, max +20); scende di 15 per ogni "non ha risposto"
  * confermato negli ultimi 180 giorni.
  *
+ * Con "Check-in eventi" attivo (flag event_checkin): +5 per ogni evento con
+ * check-in nell'ultimo anno (max +15) e −5 per ogni assenza negli ultimi 180 giorni
+ * (iscritto come "Parteciperò", evento con check-in usato, nessun check-in suo).
+ * Punti configurabili nelle impostazioni del flag.
+ *
  * Livelli: new (nessuna attività), high (>= 80), good (>= 60), low (< 60).
  * In pubblico si mostrano solo new, good e high: il livello basso lo vede
  * solo l'interessato, nella guida K-Match.
@@ -28,7 +33,7 @@ class KMatchReliability
     /** @var array<int,array> */
     private array $cache = [];
 
-    /** @return array{score:int, level:string, feedbacks:int, meetings:int, penalties:int} */
+    /** @return array{score:int, level:string, feedbacks:int, meetings:int, penalties:int, checkins:int, no_shows:int} */
     public function forUser(int $userId): array
     {
         if (isset($this->cache[$userId])) {
@@ -49,20 +54,23 @@ class KMatchReliability
             ->where('penalty_at', '>=', now()->subDays(180))
             ->count();
 
+        ['checkins' => $checkins, 'no_shows' => $noShows, 'points' => $eventPoints] = \App\Services\EventCheckin::reliabilityFor($userId);
+
         $score = self::BASE
             + min(self::FEEDBACK_MAX, $feedbacks * self::FEEDBACK_POINTS)
             + min(self::MEETING_MAX, $meetings * self::MEETING_POINTS)
-            - $penalties * self::PENALTY_POINTS;
+            - $penalties * self::PENALTY_POINTS
+            + $eventPoints;
         $score = max(0, min(100, $score));
 
         $level = match (true) {
-            $feedbacks + $meetings + $penalties === 0 => 'new',
+            $feedbacks + $meetings + $penalties + $checkins + $noShows === 0 => 'new',
             $score >= 80 => 'high',
             $score >= 60 => 'good',
             default => 'low',
         };
 
-        return $this->cache[$userId] = compact('score', 'level', 'feedbacks', 'meetings', 'penalties');
+        return $this->cache[$userId] = compact('score', 'level', 'feedbacks', 'meetings', 'penalties', 'checkins') + ['no_shows' => $noShows];
     }
 
     /** Livello da mostrare agli altri (null = non mostrare nulla). */

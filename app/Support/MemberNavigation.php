@@ -55,6 +55,25 @@ class MemberNavigation
                 'route' => 'planet.chat.redirect',
                 'active' => 'planet.chat.*',
             ],
+            'board' => [
+                'label' => 'nav.board',
+                'route' => 'board.index',
+                'active' => 'board.*',
+                'requires_feature' => 'opportunity_board',
+            ],
+            'qr_card' => [
+                'label' => 'nav.qr_card',
+                'route' => 'qrcard.show',
+                'active' => 'qrcard.*',
+                'requires_feature' => 'qr_business_card',
+            ],
+            'leader_stats' => [
+                'label' => 'nav.leader_stats',
+                'route' => 'leader-stats.index',
+                'active' => 'leader-stats.*',
+                'requires_feature' => 'leader_stats',
+                'requires_leader' => true,
+            ],
             'referrals' => [
                 'label' => 'nav.referrals',
                 'route' => 'referrals.index',
@@ -122,6 +141,24 @@ class MemberNavigation
         // l'elenco delle voci visibili era stato salvato prima che esistesse.
         if (! array_key_exists('kmatch', $items) && \App\Services\Features::enabled('ai_matching')) {
             $items = array_slice($items, 0, 3, true) + ['kmatch' => self::items()['kmatch']] + array_slice($items, 3, null, true);
+        }
+
+        // Voci nuove legate a un feature flag (bacheca, QR, statistiche leader): compaiono
+        // quando la funzione è accesa, anche se l'elenco salvato in Impostazioni sito è precedente.
+        foreach (['board', 'qr_card', 'leader_stats'] as $key) {
+            $item = self::items()[$key];
+            if (! array_key_exists($key, $items) && \App\Services\Features::enabled($item['requires_feature'])) {
+                $items[$key] = $item;
+            }
+        }
+
+        // Statistiche: solo per chi guida un Pianeta (o admin)
+        if (array_key_exists('leader_stats', $items)) {
+            $user = auth()->user();
+            $isLeader = $user && (\App\Support\PlanetLeaders::isAdmin($user) || ! empty(\App\Support\PlanetLeaders::chapterIds($user)));
+            if (! $isLeader) {
+                unset($items['leader_stats']);
+            }
         }
 
         if (! array_key_exists('faq', $items)) {

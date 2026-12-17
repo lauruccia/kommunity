@@ -79,7 +79,13 @@ class CardController extends Controller
         $completion      = app(ProfileCompletionService::class)->calculate($user);
         $profileComplete = $completion['percentage'] >= 80;
 
+        // Biglietto da visita QR (Admin › Feature flags › qr_business_card)
+        $qrSvg = \App\Services\Features::enabled('qr_business_card')
+            ? app(\App\Services\QrCodeService::class)->svg($cardUrl)
+            : null;
+
         return view('card.show', compact(
+            'qrSvg',
             'onepage',
             'profile',
             'user',

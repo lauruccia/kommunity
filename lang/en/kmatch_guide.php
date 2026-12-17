@@ -50,7 +50,7 @@ return [
     'ai_failed'      => 'The AI did not answer. Try again in a few minutes.',
 
     'reliability_title' => 'Your reliability',
-    'reliability_help'  => 'It starts at 60. It goes up with feedback left and One-to-Ones done, and down if you do not reply to a match. Others see the badge only if you are reliable.',
+    'reliability_help'  => 'It starts at 60. It goes up with feedback left, One-to-Ones done and event attendance (check-in), and down if you do not reply to a match or miss an event you signed up for. Others see the badge only if you are reliable.',
     'level_new'   => 'New',
     'level_good'  => 'Reliable',
     'level_high'  => 'Very reliable',

@@ -173,6 +173,8 @@
                     @endif
                 </div>
 
+                @include('events._checkin_box')
+
                 @include('kmatch._event_meet')
 
                 {{-- Gestione evento (solo manager) --}}

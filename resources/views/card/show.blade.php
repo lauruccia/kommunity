@@ -753,6 +753,23 @@
                 {{ $t['add_to_home'] }}
             </button>
         </div>
+        @if(! empty($qrSvg))
+            @php
+                $kcQrLabels = [
+                    'it' => ['Mostra il QR', 'Inquadra per aprire il biglietto', 'Chiudi'],
+                    'en' => ['Show QR code', 'Scan to open the business card', 'Close'],
+                    'fr' => ['Afficher le QR', 'Scannez pour ouvrir la carte', 'Fermer'],
+                    'es' => ['Mostrar QR', 'Escanea para abrir la tarjeta', 'Cerrar'],
+                    'de' => ['QR-Code zeigen', 'Scannen, um die Karte zu öffnen', 'Schließen'],
+                    'ro' => ['Arată codul QR', 'Scanează pentru a deschide cartea', 'Închide'],
+                ][$locale] ?? ['Mostra il QR', 'Inquadra per aprire il biglietto', 'Chiudi'];
+            @endphp
+            <button class="kc-btn-share" id="kc-qr-btn" type="button" data-noexport style="width:100%;margin-top:.6rem;"
+                    onclick="document.getElementById('kc-qr-overlay').style.display='flex'">
+                <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+                {{ $kcQrLabels[0] }}
+            </button>
+        @endif
         <p class="kc-copied" id="kc-copied-msg" role="status" aria-live="polite" data-noexport>✓ Link copiato</p>
         <p class="kc-copied" id="kc-ios-hint" data-noexport style="display:none">{{ $t['ios_hint'] }}</p>
 
@@ -1096,5 +1113,16 @@
 }());
 </script>
 
+@if(! empty($qrSvg) && isset($kcQrLabels))
+<div id="kc-qr-overlay" data-noexport role="dialog" aria-modal="true"
+     style="display:none;position:fixed;inset:0;z-index:100;background:#fff;flex-direction:column;align-items:center;justify-content:center;padding:1.5rem;text-align:center;"
+     onclick="if(event.target===this)this.style.display='none'">
+    <div style="width:min(82vw,62vh);">{!! str_replace('<svg ', '<svg style="width:100%;height:auto;display:block" ', $qrSvg) !!}</div>
+    <p style="margin:1rem 0 .2rem;font-weight:800;font-size:1.2rem;color:#020b12;">{{ $user->name }}</p>
+    <p style="margin:0 0 1.2rem;color:#64748b;font-size:.9rem;">{{ $kcQrLabels[1] }}</p>
+    <button type="button" onclick="document.getElementById('kc-qr-overlay').style.display='none'"
+            style="border:0;border-radius:999px;padding:.6rem 1.4rem;background:#020b12;color:#fff;font:inherit;font-weight:700;cursor:pointer;">{{ $kcQrLabels[2] }}</button>
+</div>
+@endif
 </body>
 </html>

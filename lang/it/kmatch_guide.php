@@ -50,7 +50,7 @@ return [
     'ai_failed'      => 'L\'AI non ha risposto. Riprova tra qualche minuto.',
 
     'reliability_title' => 'La tua affidabilità',
-    'reliability_help'  => 'Parte da 60. Sale con i feedback lasciati e gli One-to-One fatti, scende se non rispondi a un match. Gli altri vedono il badge solo se sei affidabile.',
+    'reliability_help'  => 'Parte da 60. Sale con i feedback lasciati, gli One-to-One fatti e le presenze agli eventi (check-in), scende se non rispondi a un match o se manchi a un evento a cui eri iscritto. Gli altri vedono il badge solo se sei affidabile.',
     'level_new'   => 'Nuovo',
     'level_good'  => 'Affidabile',
     'level_high'  => 'Molto affidabile',

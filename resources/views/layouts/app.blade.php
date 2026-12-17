@@ -9,10 +9,20 @@
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=plus-jakarta-sans:300,400,500,600,700&display=swap" rel="stylesheet" />
 
-        {{-- PWA: manifest + icone --}}
-        <link rel="manifest" href="/manifest.json">
-        <meta name="theme-color" content="#0b0d12">
-        <link rel="apple-touch-icon" href="/images/icon-192.png">
+        {{-- PWA: manifest + icone (con "App sul telefono" attiva sono servite da Laravel, vedi PwaController) --}}
+        @if (\App\Services\Features::enabled('pwa_app'))
+            <link rel="manifest" href="{{ route('pwa.manifest') }}">
+            <meta name="theme-color" content="#020b12">
+            <link rel="apple-touch-icon" href="{{ route('pwa.icon', 'apple-touch-icon.png') }}">
+            <meta name="apple-mobile-web-app-capable" content="yes">
+            <meta name="mobile-web-app-capable" content="yes">
+            <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+            <meta name="apple-mobile-web-app-title" content="Kommunity">
+        @else
+            <link rel="manifest" href="/manifest.json">
+            <meta name="theme-color" content="#0b0d12">
+            <link rel="apple-touch-icon" href="/images/icon-192.png">
+        @endif
 
         @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -94,6 +104,10 @@
 
         @stack('modals')
         @stack('scripts')
+
+        @if (\App\Services\Features::enabled('pwa_app'))
+            @include('partials.pwa-install')
+        @endif
 
         @auth
         @unless(request()->routeIs('planet.chat.*'))

@@ -7,9 +7,10 @@
 @php
     $kmSideGroups = [
         null            => ['dashboard'],
-        'nav.group_network'       => ['directory', 'kmatch', 'one_to_one'],
-        'nav.group_activity'      => ['events', 'referrals', 'forum'],
+        'nav.group_network'       => ['directory', 'kmatch', 'one_to_one', 'qr_card'],
+        'nav.group_activity'      => ['events', 'board', 'referrals', 'forum'],
         'nav.group_communication' => ['messages', 'planet_chat'],
+        'nav.group_leader'        => ['leader_stats'],
         'nav.group_account'       => ['faq', 'subscription'],
     ];
     $kmSideIcons = [
@@ -24,6 +25,9 @@
         'planet_chat'  => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
         'faq'          => '<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
         'subscription' => '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+        'board'        => '<path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/>',
+        'qr_card'      => '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/>',
+        'leader_stats' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>',
     ];
     // Voci abilitate non previste nei gruppi: finiscono in Account
     $kmSideKnown = collect($kmSideGroups)->flatten()->all();

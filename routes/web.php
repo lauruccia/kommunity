@@ -30,7 +30,18 @@ use App\Http\Controllers\PlanetContextController;
 use App\Http\Controllers\EmailPreferencesController;
 use App\Http\Controllers\KMatchController;
 use App\Http\Controllers\CalendarController;
+use App\Http\Controllers\EventCheckinController;
+use App\Http\Controllers\LeaderStatsController;
+use App\Http\Controllers\OpportunityBoardController;
+use App\Http\Controllers\PwaController;
+use App\Http\Controllers\QrCardController;
 use Illuminate\Support\Facades\Route;
+
+// ── App sul telefono (PWA): serviti da Laravel, così bastano "Update from Remote" ──
+Route::get('/app.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/app-sw.js', [PwaController::class, 'serviceWorker'])->name('pwa.sw');
+Route::get('/pwa/{file}', [PwaController::class, 'icon'])->where('file', '[a-z0-9\-]+\.png')->name('pwa.icon');
+Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
 
 // ── Cambio lingua (disponibile anche senza auth) ──────────────────────────────
 Route::get('/lingua/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
@@ -215,6 +226,26 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::patch('/referenze/{referral}/valida-valore', [ReferralController::class, 'validateValue'])->name('referrals.validate');
     Route::patch('/referenze/{referral}/toggle-public', [ReferralController::class, 'togglePublic'])->name('referrals.toggle-public');
     Route::delete('/referenze/{referral}', [ReferralController::class, 'destroy'])->name('referrals.destroy');
+
+    // ── Biglietto da visita QR (flag qr_business_card) ──
+    Route::get('/il-mio-qr', [QrCardController::class, 'show'])->name('qrcard.show');
+    Route::get('/il-mio-qr/qr.svg', [QrCardController::class, 'download'])->name('qrcard.download');
+
+    // ── Check-in eventi con QR (flag event_checkin) ──
+    Route::get('/events/{event}/check-in', [EventCheckinController::class, 'manage'])->name('events.checkin');
+    Route::get('/events/{event}/check-in/qr', [EventCheckinController::class, 'qr'])->name('events.checkin.qr');
+    Route::post('/events/{event}/check-in/{user}', [EventCheckinController::class, 'toggle'])->middleware('throttle:60,1')->name('events.checkin.toggle');
+    Route::get('/events/{event}/presenza/{code}', [EventCheckinController::class, 'self'])->middleware('throttle:20,1')->name('events.checkin.self');
+
+    // ── Bacheca opportunità del Pianeta (flag opportunity_board) ──
+    Route::get('/bacheca', [OpportunityBoardController::class, 'index'])->name('board.index');
+    Route::post('/bacheca', [OpportunityBoardController::class, 'store'])->middleware('throttle:10,1')->name('board.store');
+    Route::post('/bacheca/{post}/rispondi', [OpportunityBoardController::class, 'reply'])->middleware('throttle:20,1')->name('board.reply');
+    Route::post('/bacheca/{post}/chiudi', [OpportunityBoardController::class, 'close'])->name('board.close');
+    Route::delete('/bacheca/{post}', [OpportunityBoardController::class, 'destroy'])->name('board.destroy');
+
+    // ── Statistiche per i leader di Pianeta (flag leader_stats) ──
+    Route::get('/pianeta/statistiche', [LeaderStatsController::class, 'index'])->name('leader-stats.index');
 });
 
 // ── Admin: gestione cache (riservata ad admin / leader-capitolo) ──────────────
