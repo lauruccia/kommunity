@@ -21,6 +21,20 @@ class MemberMatch extends Model
     public const STATUS_COMPLETED = 'completed';
     public const STATUS_DECLINED  = 'declined';
     public const STATUS_EXPIRED   = 'expired';
+    public const STATUS_NO_RESPONSE = 'no_response';
+
+    /** "Posticipa": massimo 4 settimane di proroga in tutto. */
+    public const MAX_POSTPONE_WEEKS = 4;
+
+    /** Giorni concessi all'altra persona per rispondere prima della penalità. */
+    public const NO_RESPONSE_GRACE_DAYS = 7;
+
+    /** Punti di affidabilità (su 10) tolti per ogni "non ha risposto" confermato. */
+    public const NO_RESPONSE_PENALTY = 5;
+
+    /** Sotto questo voto si può chiedere un match sostitutivo, spiegando il motivo. */
+    public const REPLACEMENT_MAX_RATING = 3;
+    public const REPLACEMENT_MIN_REASON = 30;
 
     /** Stati "aperti": il match aspetta ancora un'azione. */
     public const OPEN_STATUSES = [self::STATUS_PROPOSED, self::STATUS_SEEN];
@@ -35,6 +49,7 @@ class MemberMatch extends Model
         'decline_reason', 'feedback_rating', 'feedback_opportunity', 'feedback_note',
         'one_to_one_request_id', 'created_by', 'notified_at', 'seen_at', 'responded_at',
         'reminded_at', 'reminder_count', 'feedback_at', 'expires_at',
+        'contact_nudged_at', 'postponed_weeks', 'no_response_at', 'penalty_at',
     ];
 
     protected function casts(): array
@@ -52,6 +67,10 @@ class MemberMatch extends Model
             'reminded_at'          => 'datetime',
             'feedback_at'          => 'datetime',
             'expires_at'           => 'datetime',
+            'contact_nudged_at'    => 'datetime',
+            'postponed_weeks'      => 'integer',
+            'no_response_at'       => 'datetime',
+            'penalty_at'           => 'datetime',
         ];
     }
 
@@ -97,6 +116,16 @@ class MemberMatch extends Model
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    /** Settimane di proroga ancora disponibili con "Posticipa". */
+    public function postponeWeeksLeft(): int
+    {
+        if (! $this->isOpen() || $this->expires_at === null) {
+            return 0;
+        }
+
+        return max(0, self::MAX_POSTPONE_WEEKS - (int) $this->postponed_weeks);
     }
 
     /**

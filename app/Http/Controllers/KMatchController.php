@@ -49,9 +49,11 @@ class KMatchController extends Controller
             ->get();
 
         return view('kmatch.show', [
-            'match' => $memberMatch,
-            'other' => $memberMatch->matchedUser,
-            'slots' => $slots,
+            'match'           => $memberMatch,
+            'other'           => $memberMatch->matchedUser,
+            'slots'           => $slots,
+            'canReportNoResp' => $this->kmatch->canReportNoResponse($memberMatch),
+            'iWrote'          => $this->kmatch->hasWritten($memberMatch->user_id, $memberMatch->matched_user_id, $memberMatch->created_at),
         ]);
     }
 
@@ -71,16 +73,53 @@ class KMatchController extends Controller
         ]));
     }
 
+    public function postpone(Request $request, MemberMatch $memberMatch): RedirectResponse
+    {
+        $this->authorizeMatch($request, $memberMatch);
+        $left = $memberMatch->postponeWeeksLeft();
+        abort_unless($left > 0, 422);
+
+        $data = $request->validate([
+            'weeks' => ['required', 'integer', 'between:1,' . $left],
+        ]);
+
+        $this->kmatch->postpone($memberMatch, (int) $data['weeks']);
+
+        return back()->with('success', __('kmatch.postpone_done', [
+            'date' => $memberMatch->fresh()->expires_at->translatedFormat('j F Y'),
+        ]));
+    }
+
+    public function noResponse(Request $request, MemberMatch $memberMatch): RedirectResponse
+    {
+        $this->authorizeMatch($request, $memberMatch);
+        abort_unless($this->kmatch->canReportNoResponse($memberMatch), 422);
+
+        $created = $this->kmatch->reportNoResponse($memberMatch);
+
+        return redirect()->route('kmatch.index')->with('success', __('kmatch.no_response_done', [
+            'more' => $created > 0 ? __('kmatch.declined_more') : __('kmatch.declined_nomore'),
+        ]));
+    }
+
     public function feedback(Request $request, MemberMatch $memberMatch): RedirectResponse
     {
         $this->authorizeMatch($request, $memberMatch);
         abort_unless($memberMatch->canGiveFeedback(), 422);
 
+        $lowRating = (int) $request->input('feedback_rating') <= MemberMatch::REPLACEMENT_MAX_RATING;
+        $wantsReplacement = $lowRating && $request->boolean('another');
+
         $data = $request->validate([
             'feedback_rating'      => ['required', 'integer', 'between:1,5'],
             'feedback_opportunity' => ['nullable', 'boolean'],
-            'feedback_note'        => ['nullable', 'string', 'max:1000'],
+            'feedback_note'        => $wantsReplacement
+                ? ['required', 'string', 'min:' . MemberMatch::REPLACEMENT_MIN_REASON, 'max:1000']
+                : ['nullable', 'string', 'max:1000'],
             'another'              => ['nullable', 'boolean'],
+        ], [
+            'feedback_note.required' => __('kmatch.replacement_reason_required', ['min' => MemberMatch::REPLACEMENT_MIN_REASON]),
+            'feedback_note.min'      => __('kmatch.replacement_reason_required', ['min' => MemberMatch::REPLACEMENT_MIN_REASON]),
         ]);
 
         $this->kmatch->saveFeedback($memberMatch, [

@@ -289,4 +289,125 @@ class KMatchTest extends TestCase
         $this->assertSame(2, MemberMatch::query()->where('source', 'concierge')->count());
         $this->actingAs($admin)->get('/admin/member-matches')->assertOk()->assertSee('Anna Conti');
     }
+
+    public function test_contacts_on_card_and_48h_nudge(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz], [
+            'show_whatsapp' => true, 'allow_whatsapp_contact' => true, 'whatsapp_number' => '+39 333 1234567',
+            'show_phone' => false, 'phone' => '0212345',
+        ]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+
+        $this->actingAs($a)->get(route('kmatch.show', $match))
+            ->assertOk()
+            ->assertSee('Scrivigli entro 24 ore')
+            ->assertSee('https://wa.me/393331234567?text=', false)
+            ->assertDontSee('0212345');
+
+        $this->travel(49)->hours();
+        $stats = app(KMatchService::class)->maintenance();
+        $this->assertSame(2, $stats['nudged']);
+        Notification::assertSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'contact');
+
+        // una volta sola
+        $this->assertSame(0, app(KMatchService::class)->maintenance()['nudged']);
+    }
+
+    public function test_postpone_moves_deadline_up_to_four_weeks(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+        $before = $match->expires_at->copy();
+
+        $this->actingAs($a)->post(route('kmatch.postpone', $match), ['weeks' => 3])->assertRedirect();
+        $match->refresh();
+        $this->assertTrue($match->expires_at->equalTo($before->copy()->addWeeks(3)));
+        $this->assertTrue($match->twin()->expires_at->equalTo($before->copy()->addWeeks(3)));
+        $this->assertSame(1, $match->postponeWeeksLeft());
+
+        $this->actingAs($a)->post(route('kmatch.postpone', $match), ['weeks' => 2])->assertSessionHasErrors('weeks');
+        $this->actingAs($a)->post(route('kmatch.postpone', $match), ['weeks' => 1])->assertRedirect();
+        $this->assertSame(0, $match->fresh()->postponeWeeksLeft());
+        $this->actingAs($a)->post(route('kmatch.postpone', $match), ['weeks' => 1])->assertStatus(422);
+    }
+
+    public function test_low_rating_replacement_needs_a_reason(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+        $match->update(['status' => MemberMatch::STATUS_COMPLETED]);
+
+        $this->actingAs($a)->get(route('kmatch.show', $match))->assertOk()->assertSee('primo passo concreto e una data');
+
+        $this->actingAs($a)->post(route('kmatch.feedback', $match), [
+            'feedback_rating' => 2, 'another' => '1', 'feedback_note' => 'troppo corto',
+        ])->assertSessionHasErrors('feedback_note');
+        $this->assertNull($match->fresh()->feedback_at);
+
+        $this->actingAs($a)->post(route('kmatch.feedback', $match), [
+            'feedback_rating' => 2, 'another' => '1', 'feedback_note' => 'Non lavora con il tipo di clienti che seguo io.',
+        ])->assertRedirect();
+        $this->assertSame(2, $match->fresh()->feedback_rating);
+    }
+
+    public function test_no_response_gives_replacement_and_penalty_after_seven_days(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $this->member('Bianca Legale', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+
+        // Prima di aver scritto non si può segnalare
+        $this->actingAs($a)->get(route('kmatch.show', $match))->assertOk()->assertDontSee('Non ti ha risposto?');
+        $this->actingAs($a)->post(route('kmatch.no-response', $match))->assertStatus(422);
+
+        $this->actingAs($a)->post(route('conversations.start'), ['recipient_id' => $b->id, 'message' => 'Ciao Bruno!']);
+        $this->actingAs($a)->get(route('kmatch.show', $match))->assertOk()->assertSee('Non ti ha risposto?');
+
+        $this->actingAs($a)->post(route('kmatch.no-response', $match))->assertRedirect(route('kmatch.index'));
+        $this->assertSame(MemberMatch::STATUS_NO_RESPONSE, $match->fresh()->status);
+        Notification::assertSentTo($b, KMatchReminderNotification::class, fn ($n) => $n->kind === 'no_response');
+        $this->assertDatabaseHas('member_matches', ['user_id' => $a->id, 'status' => MemberMatch::STATUS_PROPOSED]); // sostitutivo
+
+        // Entro 7 giorni nessuna penalità
+        $this->travel(3)->days();
+        $this->assertSame(0, app(KMatchService::class)->maintenance()['penalties']);
+
+        $this->travel(5)->days();
+        $this->assertSame(1, app(KMatchService::class)->maintenance()['penalties']);
+        $this->assertNotNull($match->fresh()->penalty_at);
+
+        $snaps = app(KMatchService::class)->snapshots(app(KMatchService::class)->settings(), [$b->id], true);
+        $this->assertSame(1, $snaps[$b->id]['no_response_penalties']);
+    }
+
+    public function test_no_penalty_if_the_other_replies_within_seven_days(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+
+        $this->actingAs($a)->post(route('conversations.start'), ['recipient_id' => $b->id, 'message' => 'Ciao Bruno!']);
+        $this->actingAs($a)->post(route('kmatch.no-response', $match))->assertRedirect();
+
+        $this->travel(2)->days();
+        $this->actingAs($b)->post(route('conversations.start'), ['recipient_id' => $a->id, 'message' => 'Scusa, eccomi!']);
+
+        $this->travel(6)->days();
+        $this->assertSame(0, app(KMatchService::class)->maintenance()['penalties']);
+        $this->assertNull($match->fresh()->penalty_at);
+    }
 }

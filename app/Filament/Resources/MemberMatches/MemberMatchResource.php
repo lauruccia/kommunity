@@ -33,7 +33,7 @@ class MemberMatchResource extends Resource
         return collect([
             MemberMatch::STATUS_PROPOSED, MemberMatch::STATUS_SEEN, MemberMatch::STATUS_CONTACTED,
             MemberMatch::STATUS_BOOKED, MemberMatch::STATUS_COMPLETED, MemberMatch::STATUS_DECLINED,
-            MemberMatch::STATUS_EXPIRED,
+            MemberMatch::STATUS_EXPIRED, MemberMatch::STATUS_NO_RESPONSE,
         ])->mapWithKeys(fn ($s) => [$s => __('kmatch.status_' . $s)])->all();
     }
 
@@ -50,6 +50,7 @@ class MemberMatchResource extends Resource
                         MemberMatch::STATUS_BOOKED, MemberMatch::STATUS_COMPLETED => 'success',
                         MemberMatch::STATUS_CONTACTED => 'info',
                         MemberMatch::STATUS_DECLINED, MemberMatch::STATUS_EXPIRED => 'gray',
+                        MemberMatch::STATUS_NO_RESPONSE => 'warning',
                         default => 'warning',
                     }),
                 TextColumn::make('source')->label('Origine')->badge()

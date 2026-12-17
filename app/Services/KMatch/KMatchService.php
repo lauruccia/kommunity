@@ -50,6 +50,8 @@ class KMatchService
             'reminder_days'        => array_values(array_filter(array_map('intval', explode(',', (string) ($s['reminder_days'] ?? '7,14'))))),
             'require_subscription' => (bool) (int) ($s['require_subscription'] ?? 1),
             'exclude_recent_days'  => (int) ($s['exclude_recent_days'] ?? 180),
+            'contact_nudge_hours'  => max(1, (int) ($s['contact_nudge_hours'] ?? 48)),
+            'penalty_days'         => max(1, (int) ($s['penalty_days'] ?? 180)),
         ];
     }
 
@@ -197,11 +199,11 @@ class KMatchService
     //  Ciclo di vita: promemoria, scadenze, 1:1 completati
     // ─────────────────────────────────────────────────────────────────────
 
-    /** @return array{reminded:int, expired:int, completed:int, replaced:int} */
+    /** @return array{reminded:int, expired:int, completed:int, replaced:int, nudged:int, penalties:int} */
     public function maintenance(): array
     {
         $settings = $this->settings();
-        $stats = ['reminded' => 0, 'expired' => 0, 'completed' => 0, 'replaced' => 0];
+        $stats = ['reminded' => 0, 'expired' => 0, 'completed' => 0, 'replaced' => 0, 'nudged' => 0, 'penalties' => 0];
 
         // 1. 1:1 collegati e completati → match completato + richiesta feedback
         MemberMatch::query()
@@ -215,6 +217,48 @@ class KMatchService
                     $this->notify($m, new KMatchReminderNotification($m, 'feedback'));
                 }
                 $stats['completed']++;
+            });
+
+        // 1b. Dopo 48 ore nessuno dei due ha scritto → "scrivigli tu" (una volta sola)
+        MemberMatch::query()
+            ->open()
+            ->whereNull('contact_nudged_at')
+            ->where('created_at', '<=', now()->subHours($settings['contact_nudge_hours']))
+            ->with('matchedUser')
+            ->get()
+            ->each(function (MemberMatch $m) use (&$stats): void {
+                $m->forceFill(['contact_nudged_at' => now()])->save();
+                if ($this->hasWritten($m->user_id, $m->matched_user_id, $m->created_at)
+                    || $this->hasWritten($m->matched_user_id, $m->user_id, $m->created_at)) {
+                    return;
+                }
+                $this->notify($m, new KMatchReminderNotification($m, 'contact'));
+                $stats['nudged']++;
+            });
+
+        // 1c. "Non mi ha risposto": passati 7 giorni senza risposta → penalità all'altra persona
+        MemberMatch::query()
+            ->where('status', MemberMatch::STATUS_NO_RESPONSE)
+            ->whereNull('penalty_at')
+            ->where('no_response_at', '<=', now()->subDays(MemberMatch::NO_RESPONSE_GRACE_DAYS))
+            ->get()
+            ->each(function (MemberMatch $m) use (&$stats): void {
+                if ($this->hasResponded($m->matched_user_id, $m->user_id, $m->created_at)) {
+                    // Ha risposto in tempo: nessuna penalità, il caso si chiude.
+                    $twin = $m->twin();
+                    $m->update(['status' => MemberMatch::STATUS_CONTACTED]);
+                    if ($twin && $twin->isOpen()) {
+                        $twin->update(['status' => MemberMatch::STATUS_CONTACTED]);
+                    }
+
+                    return;
+                }
+                $m->forceFill(['penalty_at' => now()])->save();
+                $twin = $m->twin();
+                if ($twin && ! in_array($twin->status, [MemberMatch::STATUS_COMPLETED, MemberMatch::STATUS_DECLINED], true)) {
+                    $twin->update(['status' => MemberMatch::STATUS_EXPIRED]);
+                }
+                $stats['penalties']++;
             });
 
         // 2. Promemoria ai giorni configurati (default 7 e 14) se nessuna azione
@@ -293,6 +337,101 @@ class KMatchService
         // L'altra persona non riceve notifiche di rifiuto: il suo match resta
         // aperto finché scade, ma non viene conteggiato come "contattato".
         return $this->run($match->user_id, respectFrequency: false)->pairs_created;
+    }
+
+    /** "Posticipa": sposta la scadenza di 1-4 settimane (in tutto), per entrambi. */
+    public function postpone(MemberMatch $match, int $weeks): void
+    {
+        $weeks = max(1, min($weeks, $match->postponeWeeksLeft()));
+
+        foreach ([$match, $match->twin()] as $m) {
+            if ($m && $m->isOpen() && $m->expires_at) {
+                $m->update([
+                    'expires_at'      => $m->expires_at->copy()->addWeeks($weeks),
+                    'postponed_weeks' => (int) $m->postponed_weeks + $weeks,
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Ha senso mostrare "Non ti ha risposto?": io ho scritto o chiesto un 1:1,
+     * l'altra persona no, e il match non è chiuso.
+     */
+    public function canReportNoResponse(MemberMatch $match): bool
+    {
+        if (in_array($match->status, [MemberMatch::STATUS_COMPLETED, MemberMatch::STATUS_DECLINED, MemberMatch::STATUS_NO_RESPONSE], true)
+            || $match->feedback_at !== null) {
+            return false;
+        }
+        if ($match->status === MemberMatch::STATUS_BOOKED && ! in_array($match->oneToOneState(), ['pending', 'cancelled'], true)) {
+            return false;
+        }
+
+        return $this->hasWritten($match->user_id, $match->matched_user_id, $match->created_at)
+            && ! $this->hasResponded($match->matched_user_id, $match->user_id, $match->created_at);
+    }
+
+    /**
+     * "Non mi ha risposto": chiude il match per chi segnala, propone subito un sostituto
+     * e avvisa l'altra persona, che ha 7 giorni per rispondere prima della penalità.
+     */
+    public function reportNoResponse(MemberMatch $match): int
+    {
+        $match->update([
+            'status'         => MemberMatch::STATUS_NO_RESPONSE,
+            'no_response_at' => now(),
+            'responded_at'   => $match->responded_at ?? now(),
+        ]);
+
+        $twin = $match->twin();
+        if ($twin) {
+            $this->notify($twin, new KMatchReminderNotification($twin, 'no_response'));
+        }
+
+        return $this->run($match->user_id, respectFrequency: false)->pairs_created;
+    }
+
+    /** $from ha scritto un messaggio o chiesto un 1:1 a $to dopo $since. */
+    public function hasWritten(int $from, int $to, $since): bool
+    {
+        $since ??= now()->subYears(10);
+
+        return $this->sentMessage($from, $to, $since)
+            || DB::table('one_to_one_requests')
+                ->where('requester_id', $from)->where('recipient_id', $to)
+                ->where('created_at', '>=', $since)->exists();
+    }
+
+    /** $from ha risposto a $to: messaggio, 1:1 chiesto, oppure 1:1 di $to accettato/rifiutato. */
+    public function hasResponded(int $from, int $to, $since): bool
+    {
+        $since ??= now()->subYears(10);
+
+        if ($this->hasWritten($from, $to, $since)) {
+            return true;
+        }
+
+        return DB::table('one_to_one_requests')
+            ->where('requester_id', $to)->where('recipient_id', $from)
+            ->where('created_at', '>=', $since)
+            ->whereIn('status', [
+                OneToOneStatus::Accepted->value, OneToOneStatus::Rescheduled->value,
+                OneToOneStatus::Completed->value, OneToOneStatus::Declined->value,
+            ])->exists();
+    }
+
+    private function sentMessage(int $from, int $to, $since): bool
+    {
+        if (! Schema::hasTable('messages') || ! Schema::hasTable('conversation_participants')) {
+            return false;
+        }
+
+        return DB::table('messages')
+            ->where('user_id', $from)
+            ->where('created_at', '>=', $since)
+            ->whereIn('conversation_id', DB::table('conversation_participants')->where('user_id', $to)->select('conversation_id'))
+            ->exists();
     }
 
     /** @param array{rating:int, opportunity:?bool, note:?string, another:bool} $data */
@@ -377,6 +516,14 @@ class KMatchService
             ->pluck('avg_rating', 'recipient_id')
             ->all();
 
+        // "Non ha risposto" confermati negli ultimi mesi: tolgono affidabilità.
+        $penalties = MemberMatch::query()
+            ->whereIn('matched_user_id', $userIds)
+            ->whereNotNull('penalty_at')
+            ->where('penalty_at', '>=', now()->subDays($settings['penalty_days'] ?? 180))
+            ->selectRaw('matched_user_id, COUNT(*) as c')->groupBy('matched_user_id')
+            ->pluck('c', 'matched_user_id')->map(fn ($v) => (int) $v)->all();
+
         $out = [];
         foreach ($profiles as $p) {
             $uid = (int) $p->user_id;
@@ -409,6 +556,7 @@ class KMatchService
                 'active_recently'      => $p->user?->last_seen_at !== null && $p->user->last_seen_at->gte(now()->subDays(30)),
                 'completed_one_to_ones'=> $completed[$uid] ?? 0,
                 'avg_rating'           => isset($ratings[$uid]) ? (float) $ratings[$uid] : null,
+                'no_response_penalties'=> $penalties[$uid] ?? 0,
             ];
         }
 

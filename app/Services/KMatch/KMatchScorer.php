@@ -115,15 +115,17 @@ class KMatchScorer
         ];
     }
 
-    /** 0-10: profilo completo, attivo di recente, ha già fatto 1:1, buone recensioni. */
+    /** 0-10: profilo completo, attivo di recente, ha già fatto 1:1, buone recensioni, meno le penalità. */
     public function reliability(array $p): int
     {
         $points = (int) round(4 * $p['completeness']);           // 0-4
         $points += $p['active_recently'] ? 3 : 0;                 // 3
         $points += $p['completed_one_to_ones'] > 0 ? 2 : 0;       // 2
         $points += ($p['avg_rating'] ?? 0) >= 4 ? 1 : 0;          // 1
+        // −5 per ogni "non ha risposto" confermato (dopo 7 giorni di tempo per rispondere)
+        $points -= \App\Models\MemberMatch::NO_RESPONSE_PENALTY * (int) ($p['no_response_penalties'] ?? 0);
 
-        return min(10, $points);
+        return max(0, min(10, $points));
     }
 
     /** @return array<int,string> parole significative (>= 5 lettere, senza stopword) */

@@ -11,6 +11,8 @@ use Illuminate\Notifications\Notification;
 /**
  * $kind = 'reminder' (nessuna azione dopo 7/14 giorni)
  *       | 'feedback' (One-to-One completato: com'è andata?)
+ *       | 'contact' (48 ore e nessuno ha scritto: scrivigli)
+ *       | 'no_response' (l'altra persona dice di non aver ricevuto risposta)
  */
 class KMatchReminderNotification extends Notification implements ShouldQueue
 {
@@ -26,7 +28,9 @@ class KMatchReminderNotification extends Notification implements ShouldQueue
     public function toMail(object $notifiable): MailMessage
     {
         $name = $this->match->matchedUser?->name;
-        $days = max(1, (int) now()->diffInDays($this->match->expires_at ?? now(), true));
+        $days = $this->kind === 'no_response'
+            ? MemberMatch::NO_RESPONSE_GRACE_DAYS
+            : max(1, (int) now()->diffInDays($this->match->expires_at ?? now(), true));
 
         return (new MailMessage)
             ->subject(__("kmatch.{$this->kind}_subject", ['name' => $name]))
@@ -43,7 +47,12 @@ class KMatchReminderNotification extends Notification implements ShouldQueue
             'title' => __("kmatch.{$this->kind}_subject", ['name' => $this->match->matchedUser?->name]),
             'body'  => '',
             'url'   => route('kmatch.show', $this->match),
-            'icon'  => $this->kind === 'feedback' ? '⭐' : '⏳',
+            'icon'  => match ($this->kind) {
+                'feedback' => '⭐',
+                'contact' => '✉️',
+                'no_response' => '⚠️',
+                default => '⏳',
+            },
         ];
     }
 }

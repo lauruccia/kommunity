@@ -192,6 +192,8 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/k-match/{memberMatch}', [KMatchController::class, 'show'])->name('kmatch.show');
     Route::post('/k-match/{memberMatch}/rifiuta', [KMatchController::class, 'decline'])->middleware('throttle:10,1')->name('kmatch.decline');
     Route::post('/k-match/{memberMatch}/feedback', [KMatchController::class, 'feedback'])->middleware('throttle:10,1')->name('kmatch.feedback');
+    Route::post('/k-match/{memberMatch}/posticipa', [KMatchController::class, 'postpone'])->middleware('throttle:10,1')->name('kmatch.postpone');
+    Route::post('/k-match/{memberMatch}/nessuna-risposta', [KMatchController::class, 'noResponse'])->middleware('throttle:10,1')->name('kmatch.no-response');
 
     Route::get('/referenze', [ReferralController::class, 'index'])->name('referrals.index');
     Route::post('/referenze', [ReferralController::class, 'store'])->middleware('throttle:10,1')->name('referrals.store');
