@@ -121,43 +121,97 @@ PROMPT;
         $endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' . $model
             . ':generateContent?key=' . config('services.openai.api_key');
 
+        // La pagina aspetta la risposta: margine sul tempo massimo di PHP (spesso 30 s su cPanel).
+        $timeout = max(20, min(55, (int) config('services.openai.timeout', 45)));
+        if (function_exists('set_time_limit')) {
+            @set_time_limit($timeout + 20);
+        }
+
         try {
             $response = Http::acceptJson()->asJson()
-                ->timeout((int) config('services.openai.timeout', 45))
+                ->connectTimeout(10)
+                ->timeout($timeout)
                 ->post($endpoint, [
                     'systemInstruction' => ['parts' => [['text' => $instructions]]],
                     'contents'          => [['parts' => [['text' => $input]]]],
-                    'generationConfig'  => ['responseMimeType' => 'application/json'],
+                    'generationConfig'  => ['responseMimeType' => 'application/json', 'temperature' => 0.4],
                 ]);
 
             if (! $response->successful()) {
-                Log::warning('K-Match coach: risposta AI non valida', ['status' => $response->status()]);
+                Log::warning('K-Match coach: risposta AI non valida', [
+                    'status' => $response->status(),
+                    'model'  => $model,
+                    'body'   => Str::limit($response->body(), 600),
+                ]);
 
                 return null;
             }
 
-            $text = (string) Arr::get($response->json(), 'candidates.0.content.parts.0.text', '');
-            $text = trim(preg_replace('/^```(?:json)?|```$/m', '', $text));
-            $data = json_decode($text, true);
-            if (! is_array($data) || ! is_array($data['tips'] ?? null)) {
+            $data = $this->parseAiJson($response->json());
+            $tips = is_array($data) ? ($data['tips'] ?? $data['consigli'] ?? (array_is_list($data) ? $data : null)) : null;
+
+            if (! is_array($tips) || $tips === []) {
+                Log::warning('K-Match coach: JSON AI non leggibile', [
+                    'model'  => $model,
+                    'finish' => Arr::get($response->json() ?? [], 'candidates.0.finishReason'),
+                    'body'   => Str::limit($response->body(), 600),
+                ]);
+
                 return null;
             }
 
             $review = [
                 'tips'  => array_values(array_slice(array_filter(array_map(
-                    fn ($t) => Str::limit(trim(strip_tags((string) $t)), 400), $data['tips']
+                    fn ($t) => Str::limit(trim(strip_tags(is_array($t) ? implode(' ', array_map('strval', Arr::flatten($t))) : (string) $t)), 400), $tips
                 )), 0, 5)),
-                'intro' => filled($data['intro'] ?? null) ? Str::limit(trim(strip_tags((string) $data['intro'])), 240) : null,
+                'intro' => is_string($data['intro'] ?? null) && filled($data['intro']) ? Str::limit(trim(strip_tags($data['intro'])), 240) : null,
             ];
+
+            if ($review['tips'] === []) {
+                return null;
+            }
 
             Cache::put($this->cacheKey($p), $review, now()->addDay());
 
             return $review;
         } catch (\Throwable $e) {
-            Log::warning('K-Match coach: AI non disponibile', ['error' => $e->getMessage()]);
+            Log::warning('K-Match coach: AI non disponibile', ['model' => $model, 'error' => $e->getMessage()]);
 
             return null;
         }
+    }
+
+    /**
+     * Estrae il JSON dalla risposta Gemini: unisce tutte le parti di testo (salta i "pensieri"),
+     * toglie eventuali ```json e prende il primo oggetto {...} se c'è testo intorno.
+     */
+    private function parseAiJson(?array $json): ?array
+    {
+        $text = collect(Arr::get($json ?? [], 'candidates.0.content.parts', []))
+            ->reject(fn ($part) => ! empty($part['thought']))
+            ->pluck('text')
+            ->filter(fn ($t) => is_string($t))
+            ->implode('');
+
+        $text = trim(preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($text)));
+        if ($text === '') {
+            return null;
+        }
+
+        $data = json_decode($text, true);
+        if (! is_array($data)) {
+            $start = strpos($text, '{');
+            $end = strrpos($text, '}');
+            if ($start !== false && $end !== false && $end > $start) {
+                $data = json_decode(substr($text, $start, $end - $start + 1), true);
+            }
+        }
+
+        if (is_array($data) && array_is_list($data) && isset($data[0]) && is_array($data[0]) && isset($data[0]['tips'])) {
+            $data = $data[0];
+        }
+
+        return is_array($data) ? $data : null;
     }
 
     private function cacheKey(MemberProfile $p): string

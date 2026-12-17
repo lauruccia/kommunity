@@ -270,6 +270,23 @@
                     <x-input-error class="mt-2" :messages="$errors->get('profession_interest_ids')" />
                 </div>
 
+                {{-- Clienti tipo (tipologie di azienda/gruppo): usati da K-Match per "clienti target in comune" --}}
+                @php
+                    $clientTypeOptions = ($companyInterestTypes ?? collect())->map(fn($t) => ['id' => $t->id, 'label' => $t->name])->values()->all();
+                    $selectedClientTypeIds = collect(old('company_interest_type_ids', $profile->companyInterestTypes->pluck('id')->all()))->map(fn($v) => (int) $v)->values()->all();
+                @endphp
+                <div class="md:col-span-2" id="clienti-tipo"
+                     x-data="kmMultiSelect(@js($clientTypeOptions), @js($selectedClientTypeIds), 'company_interest_type_ids')">
+                    <x-input-label :value="__('profile.client_types_label')" />
+                    <p class="mt-1 text-xs text-stone-500">{{ __('profile.client_types_help') }}</p>
+                    @if (empty($clientTypeOptions))
+                        <p class="mt-2 text-xs text-stone-500">{{ __('profile.client_types_empty') }}</p>
+                    @else
+                        @include('profile.partials._multiselect')
+                    @endif
+                    <x-input-error class="mt-2" :messages="$errors->get('company_interest_type_ids')" />
+                </div>
+
                 {{-- In quale settore lavori: multi-select sulle professioni --}}
                 @php
                     $professionOptions = $professions->map(fn($p) => ['id' => $p->id, 'label' => $p->name])->values()->all();

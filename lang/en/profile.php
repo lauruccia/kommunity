@@ -74,4 +74,8 @@ return [
     'oto_status_declined'   => 'Declined',
     'oto_status_cancelled'    => 'Cancelled',
     'oto_status_rescheduled'  => 'Rescheduled',
+
+    'client_types_label' => "Your typical clients",
+    'client_types_help'  => "Which kinds of companies or groups are your ideal clients? K-Match uses them to introduce you to people who work with the same clients.",
+    'client_types_empty' => "The list of client types is still empty: you can propose one with the \"Suggest a field\" form at the bottom of the page.",
 ];

@@ -34,7 +34,7 @@ return [
     'hint_services'    => 'Almeno 100 caratteri: cosa vendi, in concreto.',
     'hint_professions' => 'Indica almeno una professione.',
     'hint_seeking'     => 'Scegli almeno 2 professioni: quelle che ti portano clienti o a cui puoi presentarne. È il dato che pesa di più nel match.',
-    'hint_clients'     => 'Indica almeno un tipo di cliente: chi lavora con gli stessi clienti è un ottimo partner.',
+    'hint_clients'     => 'Indica almeno un tipo di cliente (Profilo → Profilo business → I tuoi clienti tipo): chi lavora con gli stessi clienti è un ottimo partner.',
     'hint_city'        => 'Serve per i match vicini a te.',
     'hint_goals'       => 'Almeno 80 caratteri: cosa vuoi ottenere dalla rete nei prossimi mesi.',
     'hint_slots'       => 'Con le disponibilità il match può fissare subito un One-to-One.',
@@ -68,4 +68,5 @@ return [
     'mutual_title'      => 'Conoscenze in comune',
     'mutual_help'       => 'Persone con cui avete fatto entrambi un One-to-One: puoi chiedere a loro com\'è lavorare con :name.',
     'badge_title'       => 'Affidabilità K-Match',
+    'clients_cta'    => 'Aggiungi i clienti tipo',
 ];

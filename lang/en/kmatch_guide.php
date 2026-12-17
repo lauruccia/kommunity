@@ -34,7 +34,7 @@ return [
     'hint_services'    => 'At least 100 characters: what you sell, concretely.',
     'hint_professions' => 'Add at least one profession.',
     'hint_seeking'     => 'Choose at least 2 professions: those that bring you clients or that you can refer clients to. It is the factor that weighs most.',
-    'hint_clients'     => 'Add at least one client type: people serving the same clients are great partners.',
+    'hint_clients'     => 'Add at least one client type (Profile → Business profile → Your typical clients): people serving the same clients are great partners.',
     'hint_city'        => 'Needed for matches near you.',
     'hint_goals'       => 'At least 80 characters: what you want from the network in the coming months.',
     'hint_slots'       => 'With availability, a match can book a One-to-One right away.',
@@ -68,4 +68,5 @@ return [
     'mutual_title'      => 'Mutual connections',
     'mutual_help'       => 'People you have both had a One-to-One with: you can ask them what working with :name is like.',
     'badge_title'       => 'K-Match reliability',
+    'clients_cta'    => 'Add your typical clients',
 ];

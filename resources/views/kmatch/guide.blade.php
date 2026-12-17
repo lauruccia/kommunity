@@ -88,6 +88,9 @@
                         @if ($check['missing'])
                             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;">
                                 <a href="{{ route('profile.edit') }}" class="km-cta-primary">{{ __('kmatch_guide.profile_cta') }}</a>
+                                @if (in_array('clients', $check['missing'], true))
+                                    <a href="{{ route('profile.edit') }}#clienti-tipo" class="km-cta-secondary">{{ __('kmatch_guide.clients_cta') }}</a>
+                                @endif
                                 @if (in_array('slots', $check['missing'], true))
                                     <a href="{{ route('one-to-ones.index') }}" class="km-cta-secondary">{{ __('kmatch_guide.slots_cta') }}</a>
                                 @endif

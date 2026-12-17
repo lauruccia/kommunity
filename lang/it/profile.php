@@ -74,4 +74,8 @@ return [
     'oto_status_declined'   => 'Rifiutato',
     'oto_status_cancelled'    => 'Annullato',
     'oto_status_rescheduled'  => 'Riprogrammato',
+
+    'client_types_label' => "I tuoi clienti tipo",
+    'client_types_help'  => "Che tipo di aziende o gruppi sono i tuoi clienti ideali? K-Match li usa per presentarti persone che lavorano con gli stessi clienti.",
+    'client_types_empty' => "L'elenco dei tipi di cliente è ancora vuoto: puoi proporne uno con il modulo \"Suggerisci un campo\" in fondo alla pagina.",
 ];
