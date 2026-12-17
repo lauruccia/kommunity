@@ -18,7 +18,7 @@ class KMatchController extends Controller
     {
         $matches = MemberMatch::query()
             ->where('user_id', $request->user()->id)
-            ->with(['matchedUser.memberProfile.professions', 'matchedUser.memberProfile.city'])
+            ->with(['matchedUser.memberProfile.professions', 'matchedUser.memberProfile.city', 'oneToOneRequest'])
             ->latest()
             ->get();
 

@@ -29,7 +29,7 @@
                             <div class="km-match-name">{{ $m->matchedUser?->name }}</div>
                             <div class="km-match-sub">{{ $p?->professions->pluck('name')->take(2)->join(', ') }}{{ $p?->city ? ' · ' . $p->city->name : '' }}</div>
                             <div style="margin-top:.45rem;display:flex;gap:.35rem;flex-wrap:wrap;">
-                                <span class="km-badge km-badge-green">{{ $m->statusLabel() }}</span>
+                                <span class="km-badge km-badge-green">{{ $m->displayStatusLabel() }}</span>
                                 @if ($m->source === 'concierge')<span class="km-badge">{{ __('kmatch.concierge_badge') }}</span>@endif
                                 @if ($m->expires_at)<span class="km-badge">{{ __('kmatch.expires_in', ['days' => max(0, (int) now()->diffInDays($m->expires_at, false))]) }}</span>@endif
                             </div>
@@ -49,7 +49,7 @@
                         <div class="km-match-meta">
                             <div class="km-match-name">{{ $m->matchedUser?->name }}</div>
                             <div class="km-match-sub">{{ $m->created_at->format('d/m/Y') }}</div>
-                            <div style="margin-top:.45rem;"><span class="km-badge">{{ $m->statusLabel() }}</span></div>
+                            <div style="margin-top:.45rem;"><span class="km-badge">{{ $m->displayStatusLabel() }}</span></div>
                         </div>
                         <div class="km-score-ring" style="--p: {{ $m->score }};"><span>{{ $m->score }}%</span></div>
                     </a>

@@ -5,7 +5,9 @@
         $firstName = explode(' ', trim((string) $other?->name))[0];
         $reasons = \App\Notifications\KMatchText::reasons($match, $other?->name);
         $profileUrl = $other?->memberOnepage?->slug ? route('members.show', $other->memberOnepage->slug) : null;
-        $canAct = in_array($match->status, [\App\Models\MemberMatch::STATUS_PROPOSED, \App\Models\MemberMatch::STATUS_SEEN, \App\Models\MemberMatch::STATUS_CONTACTED, \App\Models\MemberMatch::STATUS_EXPIRED], true) && ! $match->one_to_one_request_id;
+        $otoState = $match->oneToOneState();
+        $canAct = (in_array($match->status, [\App\Models\MemberMatch::STATUS_PROPOSED, \App\Models\MemberMatch::STATUS_SEEN, \App\Models\MemberMatch::STATUS_CONTACTED, \App\Models\MemberMatch::STATUS_EXPIRED], true) && ! $match->one_to_one_request_id)
+            || ($match->status === \App\Models\MemberMatch::STATUS_BOOKED && $otoState === 'cancelled');
     @endphp
 
     <div class="km-shell km-page">
@@ -14,7 +16,7 @@
         <div class="km-dark-panel km-match-hero">
             @include('kmatch._avatar', ['user' => $other, 'size' => 'km-avatar-lg'])
             <div style="flex:1;min-width:220px;">
-                <p class="km-eyebrow">{{ __('kmatch.eyebrow') }} · {{ $match->statusLabel() }}</p>
+                <p class="km-eyebrow">{{ __('kmatch.eyebrow') }} · {{ $match->displayStatusLabel() }}</p>
                 <h1>{{ __('kmatch.show_title', ['name' => $other?->name]) }}</h1>
                 <p class="km-muted" style="margin:0;font-size:.9rem;">
                     {{ $p?->professions->pluck('name')->join(', ') }}
@@ -63,8 +65,11 @@
             <div style="display:grid;gap:1rem;">
                 @if ($match->oneToOneRequest)
                     <section class="km-dark-card km-box">
-                        <h2>{{ __('kmatch.status_booked') }}</h2>
+                        <h2>{{ __('kmatch.oto_' . $otoState) }}</h2>
                         <p>{{ optional($match->oneToOneRequest->requested_at)->translatedFormat('l d F Y, H:i') }}</p>
+                        @if (in_array($otoState, ['pending', 'rescheduled'], true))
+                            <p class="km-help">{{ __('kmatch.oto_' . $otoState . '_help', ['name' => $firstName]) }}</p>
+                        @endif
                         <a href="{{ route('one-to-ones.index', ['request' => $match->one_to_one_request_id]) }}" class="km-cta-primary">One-to-One →</a>
                     </section>
                 @endif
@@ -78,11 +83,11 @@
                         @else
                             <div class="km-slot-list">
                                 @foreach ($slots as $slot)
-                                    <span class="km-badge">
+                                    <button type="button" class="km-badge km-slot-pick" data-weekday="{{ (int) $slot->weekday }}" data-time="{{ substr((string) $slot->starts_at, 0, 5) }}" data-mode="{{ $slot->meeting_mode }}" title="{{ __('kmatch.slot_pick') }}">
                                         {{ ucfirst(\Illuminate\Support\Carbon::now()->startOfWeek()->addDays(((int) $slot->weekday) - 1)->translatedFormat('l')) }}
                                         {{ substr((string) $slot->starts_at, 0, 5) }}–{{ substr((string) $slot->ends_at, 0, 5) }}
                                         · {{ $slot->meeting_mode === 'online' ? 'online' : __('kmatch.mode_in_person') }}
-                                    </span>
+                                    </button>
                                 @endforeach
                             </div>
                         @endif
@@ -93,7 +98,7 @@
                             <div class="km-form-row">
                                 <label for="km-when">{{ __('kmatch.book_when') }}</label>
                                 <input id="km-when" type="datetime-local" name="requested_at" class="km-dark-input" min="{{ now()->format('Y-m-d\TH:i') }}">
-                                <span class="km-help">{{ __('kmatch.book_when_help') }}</span>
+                                <span class="km-help">{{ __('kmatch.book_when_help', ['name' => $firstName]) }}</span>
                             </div>
                             <div class="km-form-row">
                                 <label for="km-mode">{{ __('kmatch.book_mode') }}</label>
@@ -146,6 +151,18 @@
                     </section>
                 @endif
 
+                @if ($pendingUntil = $match->feedbackPendingUntil())
+                    <section class="km-dark-card km-box" id="feedback">
+                        <h2>{{ __('kmatch.feedback_title') }}</h2>
+                        <p class="km-muted">{{ __('kmatch.feedback_after', ['date' => $pendingUntil->translatedFormat('l j F Y, H:i')]) }}</p>
+                    </section>
+                @elseif ($otoState === 'confirmed' && ! $match->canGiveFeedback())
+                    <section class="km-dark-card km-box" id="feedback">
+                        <h2>{{ __('kmatch.feedback_title') }}</h2>
+                        <p class="km-muted">{{ __('kmatch.feedback_after_undated') }}</p>
+                    </section>
+                @endif
+
                 @if ($match->canGiveFeedback())
                     <section class="km-dark-card km-box" id="feedback">
                         <h2>{{ __('kmatch.feedback_title') }}</h2>
@@ -165,9 +182,9 @@
                                 </div>
                                 <div class="km-form-row">
                                     <span class="km-label">{{ __('kmatch.feedback_opportunity') }}</span>
-                                    <div style="display:flex;gap:1rem;font-size:.9rem;">
-                                        <label><input type="radio" name="feedback_opportunity" value="1"> {{ __('kmatch.yes') }}</label>
-                                        <label><input type="radio" name="feedback_opportunity" value="0"> {{ __('kmatch.no') }}</label>
+                                    <div class="km-radio-group">
+                                        <label class="km-radio"><input type="radio" name="feedback_opportunity" value="1"> <span>{{ __('kmatch.yes') }}</span></label>
+                                        <label class="km-radio"><input type="radio" name="feedback_opportunity" value="0"> <span>{{ __('kmatch.no') }}</span></label>
                                     </div>
                                 </div>
                                 <div class="km-form-row">
@@ -186,4 +203,25 @@
             </div>
         </div>
     </div>
+    @push('scripts')
+    <script>
+        // Clic su una disponibilità → compila data (prossima occorrenza) e modalità
+        document.querySelectorAll('.km-slot-pick').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var wd = parseInt(btn.dataset.weekday, 10), hm = btn.dataset.time.split(':');
+                var d = new Date(), today = d.getDay() === 0 ? 7 : d.getDay();
+                var add = (wd - today + 7) % 7;
+                d.setDate(d.getDate() + add);
+                d.setHours(parseInt(hm[0], 10), parseInt(hm[1], 10), 0, 0);
+                if (d <= new Date()) d.setDate(d.getDate() + 7);
+                var pad = function (n) { return String(n).padStart(2, '0'); };
+                var when = document.getElementById('km-when'), mode = document.getElementById('km-mode');
+                if (when) when.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+                if (mode) mode.value = btn.dataset.mode;
+                document.querySelectorAll('.km-slot-pick').forEach(function (b) { b.classList.remove('is-active'); });
+                btn.classList.add('is-active');
+            });
+        });
+    </script>
+    @endpush
 </x-app-layout>

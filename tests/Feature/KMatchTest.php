@@ -148,8 +148,25 @@ class KMatchTest extends TestCase
 
         $oto = OneToOneRequest::query()->firstOrFail();
         $this->assertStringContainsString('meet.jit.si/Kommunity-', (string) $oto->meeting_link);
+
+        // Senza conferma dell'altra persona la pagina dice "proposto", non "fissato"
+        $this->assertSame(OneToOneStatus::Pending, $oto->status);
+        $this->actingAs($a)->get(route('kmatch.show', $match))
+            ->assertOk()->assertSee('One-to-One proposto')->assertDontSee('One-to-One fissato');
+        $oto->forceFill(['status' => OneToOneStatus::Accepted])->save();
         $this->assertSame(MemberMatch::STATUS_BOOKED, $match->fresh()->status);
         $this->assertSame(MemberMatch::STATUS_BOOKED, $match->twin()->status);
+
+        // 1:1 fissato nel futuro → niente feedback finché non è avvenuto
+        $oto->forceFill(['requested_at' => now()->addDays(4)])->save();
+        $this->assertFalse($match->fresh()->canGiveFeedback());
+        $this->actingAs($a)->get(route('kmatch.show', $match))
+            ->assertOk()->assertDontSee('Invia feedback')->assertSee('Potrai lasciare il feedback');
+        $this->actingAs($a)->post(route('kmatch.feedback', $match), ['feedback_rating' => 4])->assertStatus(422);
+
+        // data passata → il feedback si può lasciare
+        $oto->forceFill(['requested_at' => now()->subHour()])->save();
+        $this->assertTrue($match->fresh()->canGiveFeedback());
 
         // 1:1 completato → la manutenzione chiede il feedback
         $oto->forceFill(['status' => OneToOneStatus::Completed])->save();
@@ -162,6 +179,30 @@ class KMatchTest extends TestCase
         ])->assertRedirect();
         $this->assertSame(5, $match->fresh()->feedback_rating);
         $this->assertTrue($match->fresh()->feedback_opportunity);
+    }
+
+    public function test_time_outside_availability_stays_pending_and_slot_time_is_confirmed(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        \App\Models\AvailabilitySlot::query()->create([
+            'user_id' => $b->id, 'weekday' => 1, 'starts_at' => '12:00', 'ends_at' => '13:00',
+            'timezone' => 'Europe/Rome', 'meeting_mode' => 'online', 'is_active' => true,
+        ]);
+        $monday = now()->next(\Carbon\CarbonInterface::MONDAY);
+
+        $this->actingAs($a)->post(route('one-to-ones.store'), [
+            'recipient_id' => $b->id, 'meeting_mode' => 'online', 'goal' => 'Ciao',
+            'requested_at' => $monday->copy()->setTime(10, 0)->format('Y-m-d\\TH:i'),
+        ]);
+        $this->assertSame(OneToOneStatus::Pending, OneToOneRequest::query()->latest('id')->first()->status);
+
+        $this->actingAs($a)->post(route('one-to-ones.store'), [
+            'recipient_id' => $b->id, 'meeting_mode' => 'online', 'goal' => 'Ciao',
+            'requested_at' => $monday->copy()->setTime(12, 0)->format('Y-m-d\\TH:i'),
+        ]);
+        $this->assertSame(OneToOneStatus::Accepted, OneToOneRequest::query()->latest('id')->first()->status);
     }
 
     public function test_maintenance_reminds_then_expires_and_replaces(): void

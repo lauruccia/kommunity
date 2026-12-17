@@ -701,6 +701,11 @@ body.km-bg-dark .km-button-secondary:hover {
 .km-toggle-row { display: flex; gap: .8rem; align-items: flex-start; padding: .8rem 0; border-bottom: 1px solid rgba(255,255,255,.08); }
 .km-toggle-row:last-child { border-bottom: 0; }
 .km-toggle-row input[type=checkbox] { width: 1.15rem; height: 1.15rem; margin-top: .15rem; accent-color: var(--km-green); flex-shrink: 0; }
+.km-slot-pick { cursor: pointer; font: inherit; border: 1px solid rgba(139,197,63,.35); transition: background var(--km-transition), border-color var(--km-transition); }
+.km-slot-pick:hover, .km-slot-pick.is-active { background: rgba(139,197,63,.22); border-color: var(--km-green); color: #fff; }
+.km-radio-group { display: flex; gap: 1.4rem; align-items: center; }
+.km-radio { display: inline-flex; align-items: center; gap: .45rem; font-size: .95rem; cursor: pointer; }
+.km-radio input[type=radio] { -webkit-appearance: radio; appearance: auto; width: 1.1rem; height: 1.1rem; min-width: 1.1rem; padding: 0; margin: 0; border-radius: 50%; accent-color: var(--km-green); flex-shrink: 0; }
 .km-toggle-row strong { display: block; font-size: .92rem; color: var(--km-text); }
 .km-toggle-row span { display: block; font-size: .8rem; color: var(--km-text-muted); margin-top: .1rem; }
 

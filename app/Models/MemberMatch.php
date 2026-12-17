@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\OneToOneStatus;
+
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -97,10 +99,76 @@ class MemberMatch extends Model
         return in_array($this->status, self::OPEN_STATUSES, true);
     }
 
+    /**
+     * Il feedback si lascia solo a incontro avvenuto: match completato o scaduto,
+     * oppure 1:1 fissato la cui data è già passata (o segnato come fatto).
+     * Prima del 1:1 il modulo non compare.
+     */
     public function canGiveFeedback(): bool
     {
-        return in_array($this->status, self::ENGAGED_STATUSES, true)
-            || $this->status === self::STATUS_EXPIRED;
+        if (in_array($this->status, [self::STATUS_COMPLETED, self::STATUS_EXPIRED, self::STATUS_CONTACTED], true)) {
+            return true;
+        }
+
+        if ($this->status !== self::STATUS_BOOKED) {
+            return false;
+        }
+
+        $oto = $this->oneToOneRequest;
+        if (! $oto) {
+            return false;
+        }
+
+        if ($oto->completed_at || $oto->requester_completed_at || $oto->recipient_completed_at
+            || $oto->status === OneToOneStatus::Completed) {
+            return true;
+        }
+
+        // Solo un 1:1 confermato dall'altra persona, con la data ormai passata
+        return $oto->status === OneToOneStatus::Accepted
+            && $oto->requested_at !== null
+            && $oto->requested_at->isPast();
+    }
+
+    /**
+     * Stato reale del 1:1 collegato, per non dire "fissato" quando è solo proposto:
+     * pending | confirmed | rescheduled | completed | cancelled | null (nessun 1:1).
+     */
+    public function oneToOneState(): ?string
+    {
+        $oto = $this->oneToOneRequest;
+        if (! $oto) {
+            return null;
+        }
+
+        return match ($oto->status) {
+            OneToOneStatus::Pending => 'pending',
+            OneToOneStatus::Accepted => 'confirmed',
+            OneToOneStatus::Rescheduled => 'rescheduled',
+            OneToOneStatus::Completed => 'completed',
+            default => 'cancelled',
+        };
+    }
+
+    /** 1:1 fissato ma non ancora avvenuto: il feedback arriverà dopo. */
+    public function feedbackPendingUntil(): ?\Carbon\CarbonInterface
+    {
+        if ($this->status !== self::STATUS_BOOKED || $this->canGiveFeedback()
+            || $this->oneToOneState() !== 'confirmed') {
+            return null;
+        }
+
+        return $this->oneToOneRequest?->requested_at;
+    }
+
+    /** Etichetta di stato da mostrare: per i match con 1:1 usa lo stato vero del 1:1. */
+    public function displayStatusLabel(): string
+    {
+        if ($this->status === self::STATUS_BOOKED && ($state = $this->oneToOneState())) {
+            return __('kmatch.oto_' . $state);
+        }
+
+        return $this->statusLabel();
     }
 
     public function statusLabel(): string

@@ -302,17 +302,19 @@ img {
 /* ── Kommunity ─────────────────────────────────────────────── */
 body, .wrapper, .body { background-color: #f4f4f5; }
 .header { background-color: #ffffff; padding: 22px 0; border-bottom: 3px solid #8bc53f; }
-.header a { color: #1a1f2e; font-size: 14px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; text-decoration: none; }
-.header .km-brand { vertical-align: middle; padding-left: 8px; }
-.header .km-logo { height: 36px; max-height: 36px; width: 36px; border: 0; vertical-align: middle; }
+.header a { color: #020b12; text-decoration: none; }
+.header .km-brand { color: #020b12; font-size: 20px; line-height: 20px; letter-spacing: 0.18em; text-transform: uppercase; font-weight: 700; vertical-align: bottom; padding-left: 1px; }
+.header .km-logo { height: 36px; max-height: 36px; width: 36px; border: 0; vertical-align: bottom; }
 .inner-body { border-radius: 12px; border: 1px solid #e5e7eb; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
-h1 { color: #1a1f2e; }
-a { color: #537d4d; }
-.inner-body a { color: #537d4d; }
+h1 { color: #020b12; }
+a { color: #4d7c1f; }
+.inner-body a { color: #4d7c1f; }
 .button-blue, .button-primary, .button-green, .button-success {
-    background-color: #537d4d; border-bottom: 8px solid #537d4d; border-left: 18px solid #537d4d;
-    border-right: 18px solid #537d4d; border-top: 8px solid #537d4d; border-radius: 8px; color: #ffffff !important;
+    background-color: #8bc53f; border-bottom: 12px solid #8bc53f; border-left: 26px solid #8bc53f;
+    border-right: 26px solid #8bc53f; border-top: 12px solid #8bc53f; border-radius: 10px;
+    color: #020b12 !important; font-weight: 700;
 }
+.inner-body a.button { color: #020b12 !important; }
 .km-match-box { background: #f0f7ec; border: 1px solid #cde3bd; border-radius: 8px; padding: 14px 18px; margin: 0 0 18px; }
 .km-match-box p { color: #3e6039; margin: 0 0 6px; }
 .km-score { font-size: 28px; font-weight: 700; color: #3e6039; }
