@@ -32,6 +32,8 @@ class EmailPreferencesController extends Controller
             'match_enabled'   => ['nullable', 'boolean'],
             'match_frequency' => ['nullable', Rule::in(array_keys(KMatchService::FREQUENCY_DAYS))],
             'match_scope'     => ['nullable', Rule::in(['planet', 'region', 'italy'])],
+            'match_per_week'  => ['nullable', 'integer', 'between:1,' . KMatchService::MAX_PER_WEEK],
+            'match_paused_until' => ['nullable', 'date', 'after_or_equal:today'],
         ]);
 
         $user = $request->user();
@@ -48,6 +50,8 @@ class EmailPreferencesController extends Controller
                 'match_enabled'   => $request->boolean('match_enabled'),
                 'match_frequency' => $data['match_frequency'] ?? 'weekly',
                 'match_scope'     => $data['match_scope'] ?? 'italy',
+                'match_per_week'  => (int) ($data['match_per_week'] ?? 1),
+                'match_paused_until' => $data['match_paused_until'] ?? null,
             ]);
         }
 

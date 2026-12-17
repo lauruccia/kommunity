@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\AvailabilitySlot;
 use App\Models\MemberMatch;
+use App\Services\KMatch\KMatchProfileCoach;
+use App\Services\KMatch\KMatchReliability;
 use App\Services\KMatch\KMatchService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +29,34 @@ class KMatchController extends Controller
             'past'    => $matches->reject(fn (MemberMatch $m) => $m->isOpen()),
             'enabled' => KMatchService::enabled(),
         ]);
+    }
+
+    /** Guida "Come ottenere il massimo da K-Match" con controllo del profilo. */
+    public function guide(Request $request, KMatchProfileCoach $coach, KMatchReliability $reliability): View
+    {
+        $user = $request->user();
+        $profile = $user->memberProfile;
+
+        return view('kmatch.guide', [
+            'enabled'     => KMatchService::enabled(),
+            'profile'     => $profile,
+            'check'       => $profile ? $coach->checklist($profile) : null,
+            'review'      => $profile ? $coach->cachedReview($profile) : null,
+            'aiAvailable' => $coach->aiConfigured(),
+            'reliability' => $reliability->forUser($user->id),
+        ]);
+    }
+
+    /** Chiede all'AI consigli sul profilo (risultato in cache per 24 ore). */
+    public function coach(Request $request, KMatchProfileCoach $coach): RedirectResponse
+    {
+        $profile = $request->user()->memberProfile;
+        abort_unless($profile && $coach->aiConfigured(), 422);
+
+        $review = $coach->aiReview($profile, app()->getLocale());
+
+        return redirect()->to(route('kmatch.guide') . '#ai')
+            ->with($review ? 'success' : 'error', __($review ? 'kmatch_guide.ai_done' : 'kmatch_guide.ai_failed'));
     }
 
     public function show(Request $request, MemberMatch $memberMatch): View
@@ -54,6 +84,8 @@ class KMatchController extends Controller
             'slots'           => $slots,
             'canReportNoResp' => $this->kmatch->canReportNoResponse($memberMatch),
             'iWrote'          => $this->kmatch->hasWritten($memberMatch->user_id, $memberMatch->matched_user_id, $memberMatch->created_at),
+            'mutual'          => $this->kmatch->mutualConnections($memberMatch->user_id, $memberMatch->matched_user_id),
+            'otherLevel'      => app(KMatchReliability::class)->publicLevel($memberMatch->matched_user_id),
         ]);
     }
 

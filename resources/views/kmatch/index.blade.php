@@ -6,7 +6,10 @@
             <p class="km-eyebrow">{{ __('kmatch.eyebrow') }}</p>
             <h1>{{ __('kmatch.index_title') }}</h1>
             <p>{{ __('kmatch.index_intro') }}</p>
-            <p class="km-page-links"><a href="{{ route('profile.notifications.edit') }}">{{ __('kmatch.prefs_link') }}</a></p>
+            <p class="km-page-links">
+                <a href="{{ route('kmatch.guide') }}">{{ __('kmatch_guide.link') }}</a>
+                · <a href="{{ route('profile.notifications.edit') }}">{{ __('kmatch.prefs_link') }}</a>
+            </p>
         </div>
 
         @if ($open->isEmpty() && $past->isEmpty())
@@ -14,7 +17,7 @@
                 <div class="km-empty-icon">✨</div>
                 <h2>{{ $enabled ? __('kmatch.empty_title') : __('kmatch.disabled') }}</h2>
                 <p>{{ __('kmatch.empty_body') }}</p>
-                <a href="{{ route('profile.edit') }}" class="km-cta-primary">{{ __('kmatch.empty_cta') }}</a>
+                <a href="{{ route('kmatch.guide') }}" class="km-cta-primary">{{ __('kmatch.empty_cta') }}</a>
             </div>
         @endif
 

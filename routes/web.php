@@ -189,7 +189,9 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
 
     // ── K-Match ──────────────────────────────────────────────────────────────
     Route::get('/k-match', [KMatchController::class, 'index'])->name('kmatch.index');
-    Route::get('/k-match/{memberMatch}', [KMatchController::class, 'show'])->name('kmatch.show');
+    Route::get('/k-match/guida', [KMatchController::class, 'guide'])->name('kmatch.guide');
+    Route::post('/k-match/guida/consigli-ai', [KMatchController::class, 'coach'])->middleware('throttle:3,1')->name('kmatch.coach');
+    Route::get('/k-match/{memberMatch}', [KMatchController::class, 'show'])->whereNumber('memberMatch')->name('kmatch.show');
     Route::post('/k-match/{memberMatch}/rifiuta', [KMatchController::class, 'decline'])->middleware('throttle:10,1')->name('kmatch.decline');
     Route::post('/k-match/{memberMatch}/feedback', [KMatchController::class, 'feedback'])->middleware('throttle:10,1')->name('kmatch.feedback');
     Route::post('/k-match/{memberMatch}/posticipa', [KMatchController::class, 'postpone'])->middleware('throttle:10,1')->name('kmatch.postpone');

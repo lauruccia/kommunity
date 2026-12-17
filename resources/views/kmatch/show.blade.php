@@ -27,6 +27,14 @@
                     @if ($p?->company_name) · {{ $p->company_name }} @endif
                     @if ($p?->city) · {{ $p->city->name }} @endif
                 </p>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-top:.5rem;">
+                    @if ($otherLevel)
+                        @include('kmatch._badge', ['level' => $otherLevel])
+                    @endif
+                    @if ($criterion = ($match->breakdown['criterion'] ?? null))
+                        <span class="km-help" style="margin:0;">{{ __('kmatch_guide.criterion_' . $criterion) }}</span>
+                    @endif
+                </div>
             </div>
             <div style="text-align:center;">
                 <div class="km-score-ring km-score-ring-lg" style="--p: {{ $match->score }};"><span>{{ $match->score }}%</span></div>
@@ -44,6 +52,21 @@
                         @endforeach
                     </ul>
                 </section>
+
+                @if ($mutual->isNotEmpty())
+                    <section class="km-dark-card km-box">
+                        <h2>{{ __('kmatch_guide.mutual_title') }}</h2>
+                        <p class="km-muted">{{ __('kmatch_guide.mutual_help', ['name' => $firstName]) }}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:.8rem;">
+                            @foreach ($mutual as $friend)
+                                <div style="display:flex;align-items:center;gap:.45rem;">
+                                    @include('kmatch._avatar', ['user' => $friend])
+                                    <span style="color:var(--km-text);font-size:.9rem;">{{ $friend->name }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    </section>
+                @endif
 
                 <section class="km-dark-card km-box">
                     <h2>{{ __('kmatch.about_title') }} {{ $firstName }}</h2>

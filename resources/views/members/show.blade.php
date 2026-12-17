@@ -233,6 +233,11 @@
                                     {{ $onepage->hero_title ?: $user->name }}
                                 </h1>
 
+                                @if (\App\Services\KMatch\KMatchService::enabled()
+                                    && in_array($kmLevel = app(\App\Services\KMatch\KMatchReliability::class)->publicLevel($user->id), ['good', 'high'], true))
+                                    <div style="margin-top:.3rem;">@include('kmatch._badge', ['level' => $kmLevel])</div>
+                                @endif
+
                                 @php $heroSub = $onepage->hero_subtitle ?: $profile->company_name; @endphp
                                 @if ($heroSub)
                                     <p class="mt-0.5 text-sm text-stone-500">{{ $heroSub }}</p>

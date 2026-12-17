@@ -410,4 +410,115 @@ class KMatchTest extends TestCase
         $this->assertSame(0, app(KMatchService::class)->maintenance()['penalties']);
         $this->assertNull($match->fresh()->penalty_at);
     }
+
+    public function test_guide_page_shows_checklist_and_ai_tips(): void
+    {
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+
+        $this->actingAs($a)->get(route('kmatch.guide'))
+            ->assertOk()
+            ->assertSee('Come ottenere il massimo da K-Match')
+            ->assertSee('Chi vuoi incontrare')
+            ->assertSee('Scegli almeno 2 professioni');
+
+        config(['services.openai.api_key' => 'test-key']);
+        \Illuminate\Support\Facades\Http::fake([
+            'generativelanguage.googleapis.com/*' => \Illuminate\Support\Facades\Http::response([
+                'candidates' => [['content' => ['parts' => [['text' => json_encode([
+                    'tips' => ['Scrivi per quali PMI lavori e che problema risolvi.'],
+                    'intro' => 'Aiuto le PMI manifatturiere a pagare meno tasse.',
+                ])]]]]],
+            ]),
+        ]);
+
+        $this->actingAs($a)->post(route('kmatch.coach'))->assertRedirect();
+        $this->actingAs($a)->get(route('kmatch.guide'))
+            ->assertOk()
+            ->assertSee('Scrivi per quali PMI lavori')
+            ->assertSee('Aiuto le PMI manifatturiere');
+
+        // Seconda richiesta: dalla cache, nessuna nuova chiamata
+        $this->actingAs($a)->post(route('kmatch.coach'))->assertRedirect();
+        \Illuminate\Support\Facades\Http::assertSentCount(1);
+    }
+
+    public function test_criterion_rotates_top_variety_active(): void
+    {
+        $service = app(KMatchService::class);
+        $mk = fn (int $uid, int $score, ?int $sector, bool $active, int $prof) => [
+            'b' => ['user_id' => $uid, 'sector_id' => $sector, 'main_profession_id' => $prof, 'active_recently' => $active,
+                'completeness' => 1, 'completed_one_to_ones' => 0, 'avg_rating' => null, 'no_response_penalties' => 0],
+            'result' => ['score' => $score, 'breakdown' => [], 'reasons_a' => [], 'reasons_b' => []],
+        ];
+        $candidates = [$mk(1, 90, 5, false, 10), $mk(2, 70, 6, false, 11), $mk(3, 60, 5, true, 12)];
+        $history = ['count' => 1, 'sectors' => [5], 'professions' => [10]];
+
+        [$top] = $service->pick($candidates, 'top', $history);
+        $this->assertSame(1, $top['b']['user_id']);
+
+        [$variety, $crit] = $service->pick($candidates, 'variety', $history);
+        $this->assertSame([2, 'variety'], [$variety['b']['user_id'], $crit]);
+
+        [$active] = $service->pick($candidates, 'active', $history);
+        $this->assertSame(3, $active['b']['user_id']);
+
+        // Nessuno di diverso → ripiega sulla massima affinità
+        [, $fallback] = $service->pick([$mk(1, 90, 5, false, 10)], 'variety', $history);
+        $this->assertSame('top', $fallback);
+    }
+
+    public function test_run_stores_criterion_and_respects_pause_and_per_week(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer, $this->designer], [$this->smallBiz], ['match_per_week' => 2]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $this->member('Dora Design', $this->designer, [$this->accountant], [$this->smallBiz]);
+        $paused = $this->member('Paolo Pausa', $this->lawyer, [$this->accountant], [$this->smallBiz], ['match_paused_until' => now()->addWeek()->toDateString()]);
+
+        app(KMatchService::class)->run();
+
+        $this->assertSame(2, MemberMatch::query()->where('user_id', $a->id)->count());
+        $this->assertSame(0, MemberMatch::query()->where('user_id', $paused->id)->count());
+        $this->assertNotNull(MemberMatch::query()->where('user_id', $a->id)->first()->breakdown['criterion'] ?? null);
+
+        $this->actingAs($a)->patch(route('profile.notifications.update'), [
+            'match_enabled' => '1', 'match_frequency' => 'weekly', 'match_scope' => 'italy',
+            'match_per_week' => '3', 'match_paused_until' => now()->addDays(10)->toDateString(),
+        ])->assertRedirect();
+        $this->assertSame(3, $a->memberProfile->fresh()->match_per_week);
+        $this->assertNotNull($a->memberProfile->fresh()->match_paused_until);
+    }
+
+    public function test_reliability_badge_and_mutual_connections(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $friend = $this->member('Franco Amico', $this->designer);
+        foreach ([$a, $b] as $u) {
+            OneToOneRequest::query()->create([
+                'requester_id' => $u->id, 'recipient_id' => $friend->id, 'goal' => 'x',
+                'meeting_mode' => 'online', 'status' => OneToOneStatus::Completed,
+            ]);
+        }
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+
+        $rel = app(\App\Services\KMatch\KMatchReliability::class)->forUser($b->id);
+        $this->assertSame(65, $rel['score']);
+        $this->assertSame('good', $rel['level']);
+
+        $this->actingAs($a)->get(route('kmatch.show', $match))
+            ->assertOk()
+            ->assertSee('Conoscenze in comune')
+            ->assertSee('Franco Amico')
+            ->assertSee('Affidabile');
+
+        // Penalità → livello basso, badge nascosto agli altri
+        MemberMatch::query()->create([
+            'user_id' => $friend->id, 'matched_user_id' => $b->id, 'pair_key' => MemberMatch::pairKey($friend->id, $b->id),
+            'status' => MemberMatch::STATUS_NO_RESPONSE, 'penalty_at' => now(),
+        ]);
+        $this->assertNull((new \App\Services\KMatch\KMatchReliability)->publicLevel($b->id));
+    }
 }

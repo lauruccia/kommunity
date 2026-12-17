@@ -30,6 +30,16 @@ class KMatchService
 {
     public const FREQUENCY_DAYS = ['weekly' => 6, 'biweekly' => 13, 'monthly' => 27];
 
+    /**
+     * Criterio di scelta, a turno per ogni utente:
+     * top = massima affinità, variety = settore/professione diversi dagli ultimi 2 match,
+     * active = membri attivi e affidabili.
+     */
+    public const CRITERIA = ['top', 'variety', 'active'];
+
+    /** Match a settimana che l'utente può chiedere. */
+    public const MAX_PER_WEEK = 3;
+
     public function __construct(private readonly KMatchScorer $scorer) {}
 
     public static function enabled(): bool
@@ -82,23 +92,25 @@ class KMatchService
         // Chi ha meno match aperti va servito per primo.
         uasort($seekers, fn ($x, $y) => ($openCount[$x['user_id']] ?? 0) <=> ($openCount[$y['user_id']] ?? 0));
 
+        $history = $this->recentHistory(array_keys($seekers));
+
         foreach ($seekers as $a) {
             $aId = $a['user_id'];
 
-            if (($createdThisRun[$aId] ?? 0) >= $settings['per_run'] || ($openCount[$aId] ?? 0) >= $settings['max_open']) {
+            if (($createdThisRun[$aId] ?? 0) >= $this->perRun($a, $settings) || ($openCount[$aId] ?? 0) >= $this->maxOpen($a, $settings)) {
                 continue;
             }
             if ($respectFrequency && ! $this->dueByFrequency($a, $lastProposed[$aId] ?? null)) {
                 continue;
             }
 
-            $best = null;
+            $candidates = [];
             foreach ($snapshots as $b) {
                 $bId = $b['user_id'];
                 if ($bId === $aId || isset($excluded[MemberMatch::pairKey($aId, $bId)])) {
                     continue;
                 }
-                if (($openCount[$bId] ?? 0) >= $settings['max_open']) {
+                if (($openCount[$bId] ?? 0) >= $this->maxOpen($b, $settings)) {
                     continue;
                 }
                 if (! $this->compatibleScope($a, $b) || ! $this->compatibleScope($b, $a)) {
@@ -112,14 +124,18 @@ class KMatchService
                 if ($result['score'] < $settings['min_score']) {
                     continue;
                 }
-                if ($best === null || $result['score'] > $best['result']['score']) {
-                    $best = ['b' => $b, 'result' => $result];
-                }
+                $candidates[] = ['b' => $b, 'result' => $result];
             }
 
-            if ($best === null) {
+            if ($candidates === []) {
                 continue;
             }
+
+            $h = $history[$aId] ?? ['count' => 0, 'sectors' => [], 'professions' => []];
+            $criterion = self::CRITERIA[($h['count'] + ($createdThisRun[$aId] ?? 0)) % count(self::CRITERIA)];
+            [$best, $criterion] = $this->pick($candidates, $criterion, $h);
+            $best['result']['breakdown']['criterion'] = $criterion;
+            $history[$aId]['count'] = $h['count'] + 1;
 
             $bId = $best['b']['user_id'];
             $this->createPair($aId, $bId, $best['result'], 'auto');
@@ -480,6 +496,7 @@ class KMatchService
                 ->where('is_visible_in_directory', true)
                 ->where('onboarding_completed', true)
                 ->where('match_enabled', true)
+                ->where(fn ($q) => $q->whereNull('match_paused_until')->orWhereDate('match_paused_until', '<', now()->toDateString()))
                 ->where(fn ($q) => $q->whereNull('status')->orWhere('status', MemberProfileStatus::Active->value))
                 ->whereHas('user', fn ($q) => $q->whereNotNull('email_verified_at'));
 
@@ -550,6 +567,7 @@ class KMatchService
                 'chapter_ids'          => $chapters[$uid] ?? array_filter([(int) $p->active_chapter_id]),
                 'scope'                => $p->match_scope ?: 'italy',
                 'frequency'            => $p->match_frequency ?: 'weekly',
+                'per_week'             => max(1, (int) ($p->match_per_week ?: 1)),
                 'goals'                => (string) $p->networking_goals,
                 'offer'                => trim(implode(' ', [(string) $p->services, (string) $p->skills, (string) $p->short_bio, (string) $p->company_name])),
                 'completeness'         => count($filled) / 6,
@@ -577,6 +595,114 @@ class KMatchService
         return MemberMatch::query()
             ->selectRaw('user_id, MAX(created_at) as last_at')->groupBy('user_id')
             ->pluck('last_at', 'user_id')->map(fn ($v) => Carbon::parse($v))->all();
+    }
+
+    /**
+     * Sceglie il candidato secondo il criterio; se "variety" non trova nessuno
+     * di diverso, ripiega sulla massima affinità.
+     *
+     * @param  array<int,array{b:array,result:array}>  $candidates
+     * @param  array{count:int,sectors:array,professions:array}  $history
+     * @return array{0:array{b:array,result:array},1:string}
+     */
+    public function pick(array $candidates, string $criterion, array $history): array
+    {
+        $byScore = fn ($x, $y) => $y['result']['score'] <=> $x['result']['score'];
+
+        if ($criterion === 'variety') {
+            $different = array_values(array_filter($candidates, fn ($c) => ! in_array($c['b']['sector_id'], array_filter($history['sectors']), true)
+                && ! in_array($c['b']['main_profession_id'], array_filter($history['professions']), true)));
+            if ($different !== []) {
+                usort($different, $byScore);
+
+                return [$different[0], 'variety'];
+            }
+            $criterion = 'top';
+        }
+
+        if ($criterion === 'active') {
+            usort($candidates, fn ($x, $y) => [(int) $y['b']['active_recently'], $this->scorer->reliability($y['b']), $y['result']['score']]
+                <=> [(int) $x['b']['active_recently'], $this->scorer->reliability($x['b']), $x['result']['score']]);
+
+            return [$candidates[0], 'active'];
+        }
+
+        usort($candidates, $byScore);
+
+        return [$candidates[0], 'top'];
+    }
+
+    /** Match a settimana: il massimo tra l'impostazione admin e la scelta dell'utente. */
+    private function perRun(array $snap, array $settings): int
+    {
+        return max($settings['per_run'], min(self::MAX_PER_WEEK, (int) ($snap['per_week'] ?? 1)));
+    }
+
+    private function maxOpen(array $snap, array $settings): int
+    {
+        return max($settings['max_open'], $this->perRun($snap, $settings) + 2);
+    }
+
+    /**
+     * Per ogni utente: quanti match ha ricevuto e settore/professione degli ultimi 2.
+     *
+     * @param  array<int>  $userIds
+     * @return array<int,array{count:int,sectors:array,professions:array}>
+     */
+    private function recentHistory(array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+
+        $rows = MemberMatch::query()
+            ->whereIn('user_id', $userIds)
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->get(['user_id', 'matched_user_id']);
+
+        $lastTwo = [];
+        $out = [];
+        foreach ($rows->groupBy('user_id') as $uid => $list) {
+            $out[$uid] = ['count' => $list->count(), 'sectors' => [], 'professions' => []];
+            $lastTwo[$uid] = $list->take(2)->pluck('matched_user_id')->map(fn ($v) => (int) $v)->all();
+        }
+
+        $ids = array_unique(array_merge([], ...array_values($lastTwo)));
+        $profiles = $ids === [] ? collect() : MemberProfile::query()
+            ->whereIn('user_id', $ids)->get(['user_id', 'sector_id', 'profession_id'])->keyBy('user_id');
+
+        foreach ($lastTwo as $uid => $matchedIds) {
+            foreach ($matchedIds as $mid) {
+                $out[$uid]['sectors'][] = $profiles[$mid]->sector_id ?? null;
+                $out[$uid]['professions'][] = $profiles[$mid]->profession_id ?? null;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Conoscenze in comune: persone con cui entrambi avete fatto (o fissato) un 1:1.
+     *
+     * @return \Illuminate\Support\Collection<int,User>
+     */
+    public function mutualConnections(int $a, int $b, int $limit = 6): Collection
+    {
+        $partners = function (int $uid): array {
+            return DB::table('one_to_one_requests')
+                ->whereIn('status', [OneToOneStatus::Accepted->value, OneToOneStatus::Completed->value])
+                ->where(fn ($q) => $q->where('requester_id', $uid)->orWhere('recipient_id', $uid))
+                ->get(['requester_id', 'recipient_id'])
+                ->map(fn ($r) => (int) ($r->requester_id == $uid ? $r->recipient_id : $r->requester_id))
+                ->unique()->values()->all();
+        };
+
+        $common = array_diff(array_intersect($partners($a), $partners($b)), [$a, $b]);
+        if ($common === []) {
+            return collect();
+        }
+
+        return User::query()->whereIn('id', $common)->with('memberProfile')->orderBy('name')->limit($limit)->get();
     }
 
     /** Coppie da non riproporre: già abbinate o con un 1:1 recente. */

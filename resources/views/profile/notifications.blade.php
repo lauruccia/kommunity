@@ -45,6 +45,25 @@
                         </select>
                     </div>
                     <div class="km-form-row">
+                        <label for="match_per_week">{{ __('email_prefs.kmatch_per_week') }}</label>
+                        <select id="match_per_week" name="match_per_week" class="km-dark-input">
+                            @for ($n = 1; $n <= \App\Services\KMatch\KMatchService::MAX_PER_WEEK; $n++)
+                                <option value="{{ $n }}" @selected((int) ($profile->match_per_week ?? 1) === $n)>{{ trans_choice('email_prefs.kmatch_per_week_n', $n, ['n' => $n]) }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <div class="km-form-row">
+                        <label for="match_paused_until">{{ __('email_prefs.kmatch_pause') }}</label>
+                        <input id="match_paused_until" type="date" name="match_paused_until" class="km-dark-input" min="{{ now()->toDateString() }}" value="{{ old('match_paused_until', optional($profile->match_paused_until)->toDateString()) }}">
+                        <span class="km-help">
+                            @if ($profile->match_paused_until && $profile->match_paused_until->gte(today()))
+                                {{ __('email_prefs.kmatch_paused_until', ['date' => $profile->match_paused_until->translatedFormat('j F Y')]) }}
+                            @else
+                                {{ __('email_prefs.kmatch_pause_help') }}
+                            @endif
+                        </span>
+                    </div>
+                    <div class="km-form-row">
                         <label for="match_scope">{{ __('email_prefs.kmatch_scope') }}</label>
                         <select id="match_scope" name="match_scope" class="km-dark-input">
                             @foreach (['italy', 'region', 'planet'] as $scope)

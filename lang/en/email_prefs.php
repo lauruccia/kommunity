@@ -43,4 +43,9 @@ return [
     'mail_whoops'        => 'Whoops!',
     'mail_regards'       => 'See you soon,',
     'mail_trouble'       => 'If the ":actionText" button does not work, copy and paste this address into your browser:',
+    'kmatch_per_week'    => 'How many matches per week',
+    'kmatch_per_week_n'  => '{1} 1 match|[2,*] :n matches',
+    'kmatch_pause'       => 'Pause until (optional)',
+    'kmatch_pause_help'  => 'For example during holidays: until that date you get no new matches. Leave empty for no pause.',
+    'kmatch_paused_until'=> 'K-Match is paused until :date. Clear the field to resume right away.',
 ];
