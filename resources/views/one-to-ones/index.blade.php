@@ -340,7 +340,7 @@
                                             'pending', 'rescheduled' => '--status-bg:rgba(245,158,11,.14);--status-color:#FCD34D;--status-border:rgba(245,158,11,.32);',
                                             'accepted' => '--status-bg:rgba(139,197,63,.14);--status-color:#9AD84A;--status-border:rgba(139,197,63,.32);',
                                             'declined' => '--status-bg:rgba(244,63,94,.14);--status-color:#FDA4AF;--status-border:rgba(244,63,94,.32);',
-                                            'cancelled' => '--status-bg:rgba(148,163,184,.10);--status-color:#94A3B8;--status-border:rgba(148,163,184,.22);',
+                                            'cancelled', 'expired' => '--status-bg:rgba(148,163,184,.10);--status-color:#94A3B8;--status-border:rgba(148,163,184,.22);',
                                             'completed' => '--status-bg:rgba(45,212,191,.14);--status-color:#5EEAD4;--status-border:rgba(45,212,191,.30);',
                                             default => '--status-bg:rgba(96,165,250,.14);--status-color:#93C5FD;--status-border:rgba(96,165,250,.30);',
                                         };
@@ -379,6 +379,7 @@
                                                                 'declined'    => $isReceived ? 'Hai rifiutato'    : 'Richiesta rifiutata',
                                                                 'cancelled'   => $isReceived ? 'Annullata dall\'altro' : 'Annullata da te',
                                                                 'completed'   => 'Completato',
+                                                                'expired'     => 'Scaduta senza risposta',
                                                                 default       => $isReceived ? 'Ricevuta'         : 'Inviata',
                                                             };
                                                         @endphp
@@ -426,7 +427,7 @@
                                     'pending', 'rescheduled' => '--status-bg:rgba(245,158,11,.14);--status-color:#FCD34D;--status-border:rgba(245,158,11,.32);',
                                     'accepted' => '--status-bg:rgba(139,197,63,.14);--status-color:#9AD84A;--status-border:rgba(139,197,63,.32);',
                                     'declined' => '--status-bg:rgba(244,63,94,.14);--status-color:#FDA4AF;--status-border:rgba(244,63,94,.32);',
-                                    'cancelled' => '--status-bg:rgba(148,163,184,.10);--status-color:#94A3B8;--status-border:rgba(148,163,184,.22);',
+                                    'cancelled', 'expired' => '--status-bg:rgba(148,163,184,.10);--status-color:#94A3B8;--status-border:rgba(148,163,184,.22);',
                                     'completed' => '--status-bg:rgba(45,212,191,.14);--status-color:#5EEAD4;--status-border:rgba(45,212,191,.30);',
                                     default => '--status-bg:rgba(96,165,250,.14);--status-color:#93C5FD;--status-border:rgba(96,165,250,.30);',
                                 };

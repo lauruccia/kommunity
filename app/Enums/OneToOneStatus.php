@@ -10,6 +10,7 @@ enum OneToOneStatus: string
     case Rescheduled = 'rescheduled';
     case Cancelled = 'cancelled';
     case Completed = 'completed';
+    case Expired = 'expired';
 
     public function label(): string
     {
@@ -20,6 +21,7 @@ enum OneToOneStatus: string
             self::Rescheduled => 'Riprogrammato',
             self::Cancelled => 'Annullato',
             self::Completed => 'Completato',
+            self::Expired => 'Scaduta',
         };
     }
 

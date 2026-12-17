@@ -22,6 +22,12 @@ Schedule::command('kommunity:send-one-to-one-reminders')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── One-to-One: richieste senza risposta → "Scaduta" (data passata o 14 giorni) ──
+Schedule::command('kommunity:one-to-one-expire')
+    ->hourly()
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── K-Match: calcolo il lunedì alle 8:00, manutenzione ogni giorno alle 9:00 ─
 // Entrambi gated dal feature flag ai_matching (spento = non fanno nulla).
 Schedule::command('kommunity:kmatch-run')
