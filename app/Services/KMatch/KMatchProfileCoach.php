@@ -63,6 +63,9 @@ class KMatchProfileCoach
         ];
     }
 
+    /** Motivo dell'ultimo errore AI (mostrato solo agli admin). */
+    public ?string $lastError = null;
+
     public function aiConfigured(): bool
     {
         return filled(config('services.openai.api_key'));
@@ -80,6 +83,8 @@ class KMatchProfileCoach
     public function aiReview(MemberProfile $p, string $locale = 'it'): ?array
     {
         if (! $this->aiConfigured()) {
+            $this->lastError = 'OPENAI_API_KEY mancante';
+
             return null;
         }
 
@@ -138,7 +143,8 @@ PROMPT;
                 ]);
 
             if (! $response->successful()) {
-                Log::warning('K-Match coach: risposta AI non valida', [
+                $this->lastError = 'HTTP ' . $response->status() . ': ' . Str::limit(strip_tags($response->body()), 300);
+                Log::error('K-Match coach: risposta AI non valida', [
                     'status' => $response->status(),
                     'model'  => $model,
                     'body'   => Str::limit($response->body(), 600),
@@ -151,7 +157,8 @@ PROMPT;
             $tips = is_array($data) ? ($data['tips'] ?? $data['consigli'] ?? (array_is_list($data) ? $data : null)) : null;
 
             if (! is_array($tips) || $tips === []) {
-                Log::warning('K-Match coach: JSON AI non leggibile', [
+                $this->lastError = 'Risposta non leggibile (' . (Arr::get($response->json() ?? [], 'candidates.0.finishReason') ?? '?') . '): ' . Str::limit($response->body(), 300);
+                Log::error('K-Match coach: JSON AI non leggibile', [
                     'model'  => $model,
                     'finish' => Arr::get($response->json() ?? [], 'candidates.0.finishReason'),
                     'body'   => Str::limit($response->body(), 600),
@@ -175,7 +182,8 @@ PROMPT;
 
             return $review;
         } catch (\Throwable $e) {
-            Log::warning('K-Match coach: AI non disponibile', ['model' => $model, 'error' => $e->getMessage()]);
+            $this->lastError = str_replace((string) config('services.openai.api_key'), '***', $e->getMessage());
+            Log::error('K-Match coach: AI non disponibile', ['model' => $model, 'error' => $this->lastError]);
 
             return null;
         }

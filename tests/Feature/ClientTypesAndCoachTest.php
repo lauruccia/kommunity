@@ -86,7 +86,7 @@ class ClientTypesAndCoachTest extends TestCase
         $user = User::factory()->create();
         $this->assertNull(app(KMatchProfileCoach::class)->aiReview($user->memberProfile()->first()));
 
-        Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $ctx) => str_contains($msg, 'K-Match coach')
+        Log::shouldHaveReceived('error')->withArgs(fn ($msg, $ctx) => str_contains($msg, 'K-Match coach')
             && $ctx['status'] === 400 && str_contains($ctx['body'], 'API key not valid'));
     }
 

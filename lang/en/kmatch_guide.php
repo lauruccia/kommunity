@@ -70,4 +70,5 @@ return [
     'badge_title'       => 'K-Match reliability',
     'clients_cta'    => 'Add your typical clients',
     'ai_link'        => 'AI tips on your profile',
+    'ai_admin_detail' => 'admin detail',
 ];

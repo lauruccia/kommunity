@@ -70,4 +70,5 @@ return [
     'badge_title'       => 'Affidabilità K-Match',
     'clients_cta'    => 'Aggiungi i clienti tipo',
     'ai_link'        => 'Consigli AI sul profilo',
+    'ai_admin_detail' => 'dettaglio per admin',
 ];

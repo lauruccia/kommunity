@@ -263,8 +263,14 @@ class KMatchController extends Controller
 
         $review = $coach->aiReview($profile, app()->getLocale());
 
+        $message = __($review ? 'kmatch_guide.ai_done' : 'kmatch_guide.ai_failed');
+        // Agli amministratori mostriamo anche il motivo tecnico, utile senza accesso ai log.
+        if (! $review && $coach->lastError && $request->user()->hasAnyRole(['super-admin', 'admin-community'])) {
+            $message .= ' [' . __('kmatch_guide.ai_admin_detail') . ': ' . str_replace(config('services.openai.api_key') ?: '§', '***', $coach->lastError) . ']';
+        }
+
         return redirect()->to(route('kmatch.guide') . '#ai')
-            ->with($review ? 'success' : 'error', __($review ? 'kmatch_guide.ai_done' : 'kmatch_guide.ai_failed'));
+            ->with($review ? 'success' : 'error', $message);
     }
 
     public function show(Request $request, MemberMatch $memberMatch): View
