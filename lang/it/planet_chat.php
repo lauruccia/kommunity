@@ -14,4 +14,5 @@ return [
     'error_send'     => 'Errore nell\'invio del messaggio. Riprova.',
     'loading'        => 'Caricamento…',
     'you'            => 'Tu',
+    'retention_notice' => "Chat temporanea: i messaggi si cancellano automaticamente dopo :days giorni.",
 ];

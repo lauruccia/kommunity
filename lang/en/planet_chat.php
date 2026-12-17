@@ -14,4 +14,5 @@ return [
     'error_send'     => 'Error sending message. Please try again.',
     'loading'        => 'Loading…',
     'you'            => 'You',
+    'retention_notice' => "Temporary chat: messages are deleted automatically after :days days.",
 ];

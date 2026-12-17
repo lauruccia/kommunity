@@ -1,411 +1,451 @@
 <x-app-layout>
-    {{-- Body in tema scuro. Tutte le classi .km-* arrivano da public/css/kommunity.css --}}
-    {{-- Tema scuro: classe spinta sul body via stack 'body-class' --}}
     @push('body-class') km-bg-dark @endpush
 
+    {{--
+        Dashboard 12/2026. Stili tutti qui (classi .kd-*) e non nel CSS compilato:
+        così va online con il solo "Update from Remote".
+    --}}
     @push('styles')
         <style>
-            /* Stili UNICI di questa pagina. Tutto il resto vive in public/css/kommunity.css */
-            .km-hero-shell{
-                position:relative;
-                overflow:hidden;
-                border:1px solid var(--km-line-dark);
-                background:
-                    radial-gradient(circle at 95% 0%, rgba(139,197,63,.18), transparent 38%),
-                    radial-gradient(circle at 0% 100%, rgba(45,212,191,.10), transparent 35%),
-                    linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
-                box-shadow:0 18px 60px rgba(0,0,0,.35);
-                backdrop-filter:blur(18px);
-                border-radius:var(--km-radius-lg);
-            }
-            .km-hero-shell::before{
-                content:"K";
-                position:absolute;
-                right:-12px; top:-90px;
-                font-size:280px; font-weight:900; line-height:1;
-                color:rgba(255,255,255,.035);
-                transform:skewX(-8deg);
-                pointer-events:none;
+            .kd { padding-top: 1.25rem; padding-bottom: 2.5rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+            .kd-card { position: relative; border: 1px solid rgba(255,255,255,.08); border-radius: 22px; padding: 1.25rem 1.35rem;
+                background: linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.02)); box-shadow: 0 14px 40px rgba(0,0,0,.25); }
+            .kd-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+            .kd-card-head h2 { margin: 0; font-size: 1.08rem; font-weight: 800; color: #f8fafc; letter-spacing: -.01em; }
+            .kd-card-head p { margin: .15rem 0 0; font-size: .8rem; color: rgba(226,232,240,.5); }
+            .kd-link { font-size: .78rem; font-weight: 700; color: #9ad84a; text-decoration: none; white-space: nowrap; }
+            .kd-link:hover { text-decoration: underline; }
+
+            /* Hero */
+            .kd-hero { position: relative; overflow: hidden; border-radius: 26px; padding: 1.6rem 1.75rem 1.4rem; border: 1px solid rgba(139,197,63,.18);
+                background: radial-gradient(circle at 92% -10%, rgba(139,197,63,.28), transparent 42%), radial-gradient(circle at 0% 120%, rgba(45,212,191,.14), transparent 40%),
+                linear-gradient(135deg, #0d1f26, #08151c); box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+            .kd-hero::after { content: "K"; position: absolute; right: 1.5rem; top: -4.5rem; font-size: 15rem; font-weight: 900; line-height: 1; color: rgba(255,255,255,.03); transform: skewX(-8deg); pointer-events: none; }
+            .kd-hero-top { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; }
+            .kd-eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #9ad84a; }
+            .kd-hero h1 { margin: .35rem 0 0; font-size: clamp(1.5rem, 2.4vw, 2.1rem); font-weight: 900; letter-spacing: -.02em; color: #fff; line-height: 1.15; }
+            .kd-hero h1 span { color: #8bc53f; }
+            .kd-hero-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+            .kd-btn { display: inline-flex; align-items: center; gap: .4rem; padding: .62rem 1.1rem; border-radius: 999px; font-size: .85rem; font-weight: 800; text-decoration: none; border: 1px solid transparent; cursor: pointer; transition: transform .15s, background .2s; white-space: nowrap; }
+            .kd-btn:hover { transform: translateY(-1px); }
+            .kd-btn-primary { background: #8bc53f; color: #020b12; box-shadow: 0 8px 24px rgba(139,197,63,.25); }
+            .kd-btn-ghost { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); color: #f1f5f9; }
+            .kd-btn-sm { padding: .38rem .8rem; font-size: .76rem; }
+            .kd-progress { margin-top: .9rem; display: flex; align-items: center; gap: .7rem; max-width: 420px; font-size: .75rem; color: rgba(226,232,240,.65); }
+            .kd-progress-bar { flex: 1; height: 6px; border-radius: 999px; background: rgba(255,255,255,.08); overflow: hidden; }
+            .kd-progress-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8bc53f, #2dd4bf); }
+
+            /* Stat */
+            .kd-stats { position: relative; z-index: 1; margin-top: 1.25rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .7rem; }
+            .kd-stat { display: flex; align-items: center; gap: .8rem; padding: .8rem .95rem; border-radius: 16px; background: rgba(2,11,18,.45); border: 1px solid rgba(255,255,255,.07); text-decoration: none; transition: border-color .2s, transform .15s; }
+            .kd-stat:hover { border-color: rgba(139,197,63,.4); transform: translateY(-1px); }
+            .kd-stat-icon { width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+            .kd-stat-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+            .kd-stat strong { display: block; font-size: 1.35rem; font-weight: 900; color: #fff; line-height: 1; font-variant-numeric: tabular-nums; }
+            .kd-stat small { display: block; margin-top: .2rem; font-size: .72rem; color: rgba(226,232,240,.55); }
+            .kd-stat.is-hot { border-color: rgba(245,158,11,.45); background: rgba(245,158,11,.08); }
+            .t-green { background: rgba(139,197,63,.15); color: #9ad84a; }
+            .t-amber { background: rgba(245,158,11,.15); color: #fcd34d; }
+            .t-teal  { background: rgba(45,212,191,.15); color: #5eead4; }
+            .t-blue  { background: rgba(96,165,250,.15); color: #93c5fd; }
+
+            /* Layout */
+            .kd-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 1.1rem; align-items: start; }
+            .kd-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; }
+
+            /* Liste */
+            .kd-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+            .kd-item { display: flex; align-items: center; gap: .85rem; padding: .75rem .85rem; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06); text-decoration: none; color: inherit; transition: border-color .2s, background .2s; }
+            a.kd-item:hover, .kd-item:hover { border-color: rgba(139,197,63,.3); background: rgba(255,255,255,.05); }
+            .kd-item-body { flex: 1; min-width: 0; }
+            .kd-item-title { margin: 0; font-size: .9rem; font-weight: 700; color: #f8fafc; line-height: 1.3; }
+            .kd-item-sub { margin: .15rem 0 0; font-size: .76rem; color: rgba(226,232,240,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .kd-item-actions { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
+            .kd-item-actions form { margin: 0; }
+            .kd-ico { width: 40px; height: 40px; flex-shrink: 0; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 1.05rem; }
+            .kd-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+            .kd-avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center;
+                background: rgba(139,197,63,.15); color: #9ad84a; font-weight: 800; font-size: .85rem; border: 1px solid rgba(139,197,63,.3); }
+            .kd-avatar img { width: 100%; height: 100%; object-fit: cover; }
+            .kd-date { width: 48px; flex-shrink: 0; text-align: center; padding: .35rem 0; border-radius: 13px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); }
+            .kd-date small { display: block; font-size: .6rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(226,232,240,.55); }
+            .kd-date strong { display: block; font-size: 1.15rem; font-weight: 900; color: #fff; line-height: 1.1; }
+            .kd-date.is-today { border-color: rgba(139,197,63,.5); background: rgba(139,197,63,.12); }
+            .kd-date.is-today small { color: #9ad84a; }
+            .kd-tag { display: inline-flex; align-items: center; padding: .12rem .5rem; border-radius: 999px; font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; }
+            .kd-status { padding: .22rem .6rem; border-radius: 999px; font-size: .66rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border: 1px solid; white-space: nowrap; }
+            .kd-empty { padding: 1.3rem; border-radius: 16px; border: 1px dashed rgba(255,255,255,.12); text-align: center; font-size: .85rem; color: rgba(226,232,240,.6); }
+            .kd-empty.is-ok { border-style: solid; border-color: rgba(139,197,63,.25); background: rgba(139,197,63,.06); color: #cfe8b0; }
+
+            /* K-Match */
+            .kd-kmatch { background: radial-gradient(circle at 100% 0%, rgba(139,197,63,.25), transparent 55%), linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border-color: rgba(139,197,63,.25); }
+            .kd-kmatch-person { display: flex; align-items: center; gap: .9rem; }
+            .kd-kmatch-person .kd-avatar { width: 56px; height: 56px; font-size: 1.05rem; }
+            .kd-ring { --p: 0; width: 58px; height: 58px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                background: conic-gradient(#8bc53f calc(var(--p) * 1%), rgba(255,255,255,.08) 0); }
+            .kd-ring span { width: 46px; height: 46px; border-radius: 50%; background: #0a1a21; display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 900; color: #fff; }
+
+            /* Pianeta */
+            .kd-chat { display: grid; gap: .45rem; margin: .2rem 0 .9rem; }
+            .kd-chat-msg { font-size: .8rem; color: rgba(226,232,240,.78); line-height: 1.35; padding: .5rem .7rem; border-radius: 12px; background: rgba(255,255,255,.04); }
+            .kd-chat-msg b { color: #9ad84a; font-weight: 700; }
+            .kd-note { margin-top: .7rem; font-size: .7rem; color: rgba(148,163,184,.85); }
+
+            /* Azioni rapide */
+            .kd-quick { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
+            .kd-quick a { display: flex; flex-direction: column; gap: .5rem; padding: .85rem; border-radius: 16px; background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.06);
+                font-size: .8rem; font-weight: 700; color: #f1f5f9; text-decoration: none; transition: border-color .2s, transform .15s; }
+            .kd-quick a:hover { border-color: rgba(139,197,63,.35); transform: translateY(-1px); }
+
+            @media (max-width: 1279px) { .kd-grid { grid-template-columns: minmax(0, 1fr) 320px; } }
+            @media (max-width: 1023px) { .kd-grid { grid-template-columns: minmax(0, 1fr); } .kd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+            @media (max-width: 560px) {
+                .kd-hero { padding: 1.2rem 1.1rem; border-radius: 22px; }
+                .kd-card { padding: 1rem; border-radius: 18px; }
+                .kd-item { flex-wrap: wrap; }
+                .kd-item-actions { width: 100%; justify-content: flex-end; }
             }
         </style>
     @endpush
 
     @php
-        // ────────────────────────────────────────────────────────────────────
-        // Calcoli locali (dati REALI: niente "Roma/Lazio" hardcoded)
-        // ────────────────────────────────────────────────────────────────────
-        $mp          = $user->memberProfile;
-        $cityName    = $mp?->city?->name;
-        $regionName  = $mp?->region?->name;
-        $chapterName = $mp?->chapter?->name;
-        $firstName   = \Illuminate\Support\Str::of($user->name)->before(' ');
+        $mp            = $user->memberProfile;
+        $firstName     = \Illuminate\Support\Str::of($user->name)->before(' ');
+        $completionPct = (int) ($profileCompletion['percentage'] ?? 0);
+        $missingCount  = count($profileCompletion['missing'] ?? []);
+        $hasOnepage    = (bool) optional($user->memberOnepage)->slug;
 
-        $zoneLabel = match (true) {
-            !empty($cityName) && !empty($regionName) => $cityName . ' / ' . $regionName,
-            !empty($regionName) => $regionName,
-            !empty($cityName)   => $cityName,
-            default => null,
+        $initials = function (?string $name): string {
+            return collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)
+                ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('') ?: '?';
         };
-        $heroArea = $regionName ?: ($cityName ?: ($chapterName ?: null));
+        $statusStyle = fn (string $v) => match ($v) {
+            'pending', 'rescheduled' => 'color:#fcd34d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.1);',
+            'accepted'  => 'color:#9ad84a;border-color:rgba(139,197,63,.35);background:rgba(139,197,63,.1);',
+            'declined'  => 'color:#fda4af;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.1);',
+            'completed' => 'color:#5eead4;border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.1);',
+            default     => 'color:#94a3b8;border-color:rgba(148,163,184,.3);background:rgba(148,163,184,.08);',
+        };
 
-        // KPI computati dal database (no placeholder)
-        $pendingOneToOnes = $receivedOneToOnes->filter(fn ($r) =>
-            in_array($r->status->value ?? '', ['pending', 'rescheduled'], true)
-        )->count();
+        // Agenda: 1:1 confermati + eventi, in ordine di data
+        $agenda = collect();
+        foreach ($upcomingMeetings as $m) {
+            $other = $m->requester_id === $user->id ? $m->recipient : $m->requester;
+            $agenda->push(['type' => 'meeting', 'at' => $m->requested_at, 'model' => $m, 'other' => $other]);
+        }
+        foreach ($upcomingEvents as $e) {
+            $agenda->push(['type' => 'event', 'at' => $e->starts_at, 'model' => $e, 'other' => null]);
+        }
+        $agenda = $agenda->filter(fn ($a) => $a['at'])->sortBy(fn ($a) => $a['at']->timestamp)->take(5)->values();
 
-        $unreadMessages = method_exists($user, 'unreadMessagesCount')
-            ? $user->unreadMessagesCount()
-            : ($recentMessages->count() ?: 0);
-
-        $upcomingCount  = $upcomingEvents->count();
-        $completionPct  = (int) ($profileCompletion['percentage'] ?? 0);
-        $missingCount   = count($profileCompletion['missing'] ?? []);
-        $hasOnepage     = (bool) optional($user->memberOnepage)->slug;
-
-        // Profilo: card mostrate solo se popolate
-        $businessFields = [];
-        if ($mp?->category?->name)   $businessFields[] = ['Categoria', $mp->category->name, false];
-        if ($cityName)               $businessFields[] = ['Citta\'', $cityName, false];
-        if ($zoneLabel && $zoneLabel !== $cityName) $businessFields[] = ['Zona', $zoneLabel, false];
-        if ($mp)                     $businessFields[] = ['Visibile in directory', $mp->is_visible_in_directory ? 'Si' : 'No', false];
-        if (optional(optional($mp)->preferred_contact_method)?->label())
-            $businessFields[] = ['Contatto preferito', $mp->preferred_contact_method->label(), false];
-        if ($chapterName)            $businessFields[] = ['Pianeta', $chapterName, true];
+        $todoCount = $toAnswer->count() + ($completionPct < 100 ? 1 : 0) + (! empty($kmatchOpen) ? 1 : 0) + ($unreadMessages > 0 ? 1 : 0);
     @endphp
 
-    <main class="km-shell-wide space-y-4 py-5 sm:space-y-5">
+    <div class="km-shell-wide kd">
 
-        @if($needsOnboarding ?? false)
-            <section class="km-dark-card p-5 sm:p-6">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="min-w-0">
-                        <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-[color:var(--km-green-2)]">
-                            Account attivo
-                        </p>
-                        <h2 class="mt-1 text-xl font-black tracking-tight text-white">
-                            Completa il profilo per sbloccare Kommunity
-                        </h2>
-                        <p class="mt-2 max-w-2xl text-sm leading-6 text-white/65">
-                            Mancano alcuni dati essenziali: professione, città e telefono. La dashboard resta accessibile, ma directory, eventi e incontri sono guidati dal profilo.
-                        </p>
+        @if ($needsOnboarding ?? false)
+            <section class="kd-card" style="border-color:rgba(245,158,11,.35);">
+                <div class="kd-card-head" style="margin:0;align-items:center;flex-wrap:wrap;">
+                    <div>
+                        <span class="kd-eyebrow" style="color:#fcd34d;">Account attivo</span>
+                        <h2 style="margin-top:.3rem;">Completa il profilo per sbloccare Kommunity</h2>
+                        <p>Mancano alcuni dati essenziali: professione, città e telefono.</p>
                     </div>
-                    <a href="{{ route('profile.edit') }}" class="km-cta-primary shrink-0 text-sm">
-                        Completa profilo
-                    </a>
+                    <a href="{{ route('profile.edit') }}" class="kd-btn kd-btn-primary">{{ __('dashboard.complete_profile') }}</a>
                 </div>
             </section>
         @endif
 
-        {{-- K-Match: nuovo match da vedere --}}
-        @if (! empty($kmatchOpen))
-            <a href="{{ route('kmatch.show', $kmatchOpen) }}" class="km-dark-card km-dark-card-interactive km-dash-kmatch">
-                @include('kmatch._avatar', ['user' => $kmatchOpen->matchedUser])
-                <div style="flex:1;min-width:0;">
-                    <span class="km-eyebrow">✨ {{ __('kmatch.dash_title') }}</span>
-                    <strong>{{ __('kmatch.dash_body', ['name' => $kmatchOpen->matchedUser?->name, 'score' => $kmatchOpen->score]) }}</strong>
-                </div>
-                <span class="km-cta-primary">{{ __('kmatch.dash_cta') }}</span>
-            </a>
-        @endif
-
-        {{-- ═══════════════════════════════════════════════════════════════════
-             1. HERO COMPATTO (max ~140px)
-             ═══════════════════════════════════════════════════════════════════ --}}
-        <section class="km-hero-shell px-5 py-5 sm:px-7 sm:py-6">
-            <div class="relative z-[1] flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div class="min-w-0">
-                    <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-[color:var(--km-green-2)]">
-                        Dashboard utente{{ $chapterName ? ' · ' . $chapterName : '' }}
-                    </p>
-                    <h1 class="mt-1 text-2xl font-black tracking-tight text-white sm:text-3xl">
-                        Ciao {{ $firstName }},
-                        <span class="text-[color:var(--km-green)]">cosa vuoi fare oggi?</span>
-                    </h1>
-
-                    {{-- Bar completamento integrata nell'hero, niente sezione separata --}}
-                    <div class="mt-3 flex flex-wrap items-center gap-3">
-                        <div class="flex min-w-[180px] flex-1 items-center gap-3 sm:max-w-md">
-                            <div class="km-progress flex-1">
-                                <span style="width: {{ $completionPct }}%"></span>
-                            </div>
-                            <span class="text-xs font-bold tabular-nums text-white/85">{{ $completionPct }}%</span>
-                        </div>
-                        @if ($missingCount > 0)
-                            <span class="text-xs text-white/55">
-                                {{ $missingCount }} {{ $missingCount === 1 ? 'campo da completare' : 'campi da completare' }}
-                            </span>
-                        @endif
-                    </div>
-                </div>
-
-                <div class="flex shrink-0 flex-wrap gap-2">
+        {{-- ── Hero ─────────────────────────────────────────────────────────── --}}
+        <section class="kd-hero">
+            <div class="kd-hero-top">
+                <div style="min-width:0;">
+                    <span class="kd-eyebrow">{{ ucfirst(now()->translatedFormat('l j F')) }}@if ($planet) · {{ $planet['name'] }}@endif</span>
+                    <h1>{{ __('dashboard.hello', ['name' => $firstName]) }} <span>{{ __('dashboard.hello_sub') }}</span></h1>
                     @if ($completionPct < 100)
-                        <a href="{{ route('profile.edit') }}" class="km-cta-secondary text-sm">
-                            Completa profilo
-                        </a>
-                    @else
-                        <a href="{{ route('profile.edit') }}" class="km-cta-secondary text-sm">
-                            Modifica profilo
-                        </a>
+                        <div class="kd-progress">
+                            <div class="kd-progress-bar"><span style="width: {{ $completionPct }}%"></span></div>
+                            <span>{{ $completionPct }}% {{ mb_strtolower(__('dashboard.profile_pct')) }}</span>
+                        </div>
                     @endif
+                </div>
+                <div class="kd-hero-actions">
+                    <a href="{{ route('profile.edit') }}" class="kd-btn kd-btn-ghost">{{ $completionPct < 100 ? __('dashboard.complete_profile') : __('dashboard.edit_profile') }}</a>
                     @if ($hasOnepage)
-                        <a href="{{ route('members.show', $user->memberOnepage->slug) }}" class="km-cta-primary text-sm">
-                            Pagina personale
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M7 17 17 7M9 7h8v8"/></svg>
-                        </a>
+                        <a href="{{ route('members.show', $user->memberOnepage->slug) }}" class="kd-btn kd-btn-primary">{{ __('dashboard.personal_page') }} ↗</a>
                     @else
-                        <a href="{{ route('profile.edit') }}" class="km-cta-primary text-sm">
-                            Crea pagina personale
-                        </a>
+                        <a href="{{ route('profile.edit') }}" class="kd-btn kd-btn-primary">{{ __('dashboard.create_page') }}</a>
                     @endif
                 </div>
             </div>
+
+            <div class="kd-stats">
+                <a href="{{ route('profile.edit') }}" class="kd-stat">
+                    <span class="kd-stat-icon t-green"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></span>
+                    <span><strong>{{ $completionPct }}%</strong><small>{{ __('dashboard.stat_profile') }}</small></span>
+                </a>
+                <a href="{{ route('one-to-ones.index') }}" class="kd-stat {{ $toAnswer->isNotEmpty() ? 'is-hot' : '' }}">
+                    <span class="kd-stat-icon t-amber"><svg viewBox="0 0 24 24"><path d="M17 3l4 4-4 4"/><path d="M21 7H9"/><path d="M7 21l-4-4 4-4"/><path d="M3 17h12"/></svg></span>
+                    <span><strong>{{ $toAnswer->count() }}</strong><small>{{ __('dashboard.stat_to_answer') }}</small></span>
+                </a>
+                <a href="#kd-agenda" class="kd-stat">
+                    <span class="kd-stat-icon t-teal"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span>
+                    <span><strong>{{ $agenda->count() }}</strong><small>{{ __('dashboard.stat_agenda') }}</small></span>
+                </a>
+                <a href="{{ route('conversations.index') }}" class="kd-stat {{ $unreadMessages > 0 ? 'is-hot' : '' }}">
+                    <span class="kd-stat-icon t-blue"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></svg></span>
+                    <span><strong>{{ $unreadMessages }}</strong><small>{{ __('dashboard.stat_unread') }}</small></span>
+                </a>
+            </div>
         </section>
 
-        {{-- ═══════════════════════════════════════════════════════════════════
-             2. KPI ROW (sm: 2x2, lg: 1x4)
-             ═══════════════════════════════════════════════════════════════════ --}}
-        <section class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <x-dashboard.kpi
-                label="Profilo"
-                value="{{ $completionPct }}%"
-                sub="{{ $profileCompletion['done'] ?? 0 }}/{{ $profileCompletion['total'] ?? 0 }} campi"
-                tone="{{ $completionPct >= 80 ? 'green' : ($completionPct >= 50 ? 'amber' : 'rose') }}"
-                href="{{ route('profile.edit') }}"
-                :badge="$completionPct < 100 ? 'Completa' : null"
-            >
-                <x-slot name="icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/></svg>
-                </x-slot>
-            </x-dashboard.kpi>
+        <div class="kd-grid">
+            {{-- ── Colonna principale ─────────────────────────────────────── --}}
+            <div class="kd-col">
 
-            <x-dashboard.kpi
-                label="One-to-one da gestire"
-                value="{{ $pendingOneToOnes }}"
-                sub="{{ $receivedOneToOnes->count() }} ricevuti totali"
-                tone="{{ $pendingOneToOnes > 0 ? 'amber' : 'green' }}"
-                href="{{ route('one-to-ones.index', ['type' => 'received']) }}"
-                :badge="$pendingOneToOnes > 0 ? 'Azione' : null"
-            >
-                <x-slot name="icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8l4 4-4 4M3 12h18M7 16l-4-4 4-4"/></svg>
-                </x-slot>
-            </x-dashboard.kpi>
-
-            <x-dashboard.kpi
-                label="Eventi in arrivo"
-                value="{{ $upcomingCount }}"
-                sub="{{ $upcomingCount === 0 ? 'Nessuno in calendario' : ($upcomingCount === 1 ? 'Prossimo appuntamento' : 'Appuntamenti aperti') }}"
-                tone="teal"
-                href="{{ route('events.index') }}"
-            >
-                <x-slot name="icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9h18M8 3v4M16 3v4"/></svg>
-                </x-slot>
-            </x-dashboard.kpi>
-
-            <x-dashboard.kpi
-                label="Conversazioni"
-                value="{{ $recentMessages->count() }}"
-                sub="Messaggi recenti tra utenti"
-                tone="green"
-                href="{{ route('conversations.index') }}"
-            >
-                <x-slot name="icon">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.5 7.2L3 21l1.8-6.5A8 8 0 1 1 21 12z"/></svg>
-                </x-slot>
-            </x-dashboard.kpi>
-        </section>
-
-        {{-- ═══════════════════════════════════════════════════════════════════
-             3. AZIONI RAPIDE (CTA orientate all'azione)
-             ═══════════════════════════════════════════════════════════════════ --}}
-        <section class="grid gap-3 sm:grid-cols-3">
-            <x-dashboard.quick-action
-                href="{{ route('one-to-ones.index', ['compose' => 1]) }}"
-                title="Nuovo one-to-one"
-                desc="Cerca un utente e invia richiesta"
-                tone="green"
-            >
-                <x-slot name="icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
-                </x-slot>
-            </x-dashboard.quick-action>
-
-            <x-dashboard.quick-action
-                href="{{ route('conversations.index') }}"
-                title="Invia un messaggio"
-                desc="Apri una conversazione privata"
-                tone="teal"
-            >
-                <x-slot name="icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9 6 9-6M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7l-9-4-9 4z"/></svg>
-                </x-slot>
-            </x-dashboard.quick-action>
-
-            <x-dashboard.quick-action
-                href="{{ route('referrals.index') }}"
-                title="Invia una referenza"
-                desc="Connetti due utenti per opportunita'"
-                tone="amber"
-            >
-                <x-slot name="icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg>
-                </x-slot>
-            </x-dashboard.quick-action>
-        </section>
-
-        {{-- ═══════════════════════════════════════════════════════════════════
-             4. OPERATIVO (1:1 ricevuti + eventi prossimi)
-             ═══════════════════════════════════════════════════════════════════ --}}
-        <section class="grid gap-4 lg:grid-cols-[1.4fr_0.9fr]">
-            <x-dashboard.section
-                eyebrow="One-to-one ricevuti"
-                title="Ultime richieste"
-                :href="route('one-to-ones.index')"
-                cta="Gestisci tutte"
-            >
-                @forelse ($receivedOneToOnes->take(4) as $r)
-                    <div @class(['mt-2.5' => ! $loop->first])>
-                        <x-dashboard.one-to-one-row :request="$r" :current-user-id="$user->id" />
+                {{-- Da fare --}}
+                <section class="kd-card">
+                    <div class="kd-card-head">
+                        <div>
+                            <h2>{{ __('dashboard.todo_title') }} @if ($todoCount > 0)<span class="kd-tag t-amber" style="margin-left:.35rem;">{{ $todoCount }}</span>@endif</h2>
+                            <p>{{ __('dashboard.todo_sub') }}</p>
+                        </div>
                     </div>
-                @empty
-                    <div class="rounded-xl border border-dashed border-white/[.10] bg-white/[.02] px-4 py-6 text-center">
-                        <p class="text-sm text-white/65">Nessuna richiesta ricevuta.</p>
-                        <p class="mt-1 text-xs text-white/40">Apri la directory per scoprire altri utenti e proporre un incontro.</p>
-                        <a href="{{ route('directory.index') }}" class="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[color:var(--km-green-2)] hover:underline">
-                            Vai alla directory &rarr;
-                        </a>
-                    </div>
-                @endforelse
-            </x-dashboard.section>
-
-            <x-dashboard.section
-                eyebrow="Eventi"
-                title="Prossimi appuntamenti"
-                :href="route('events.index')"
-                cta="Vedi tutti"
-            >
-                @forelse ($upcomingEvents->take(4) as $event)
-                    <div @class(['mt-2' => ! $loop->first])>
-                        <x-dashboard.event-row :event="$event" />
-                    </div>
-                @empty
-                    <div class="rounded-xl border border-dashed border-white/[.10] bg-white/[.02] px-4 py-6 text-center">
-                        <p class="text-sm text-white/65">Nessun evento in calendario.</p>
-                        <a href="{{ route('events.index') }}" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[color:var(--km-green-2)] hover:underline">
-                            Crea o partecipa &rarr;
-                        </a>
-                    </div>
-                @endforelse
-            </x-dashboard.section>
-        </section>
-
-        {{-- ═══════════════════════════════════════════════════════════════════
-             5. PROFILO BUSINESS (compatto, solo campi popolati)
-             ═══════════════════════════════════════════════════════════════════ --}}
-        <x-dashboard.section
-            eyebrow="Profilo business"
-            title="{{ $user->name }}"
-            :href="route('profile.edit')"
-            cta="Modifica"
-        >
-            <div class="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <div class="flex shrink-0 items-center gap-3">
-                    <div class="flex h-14 w-14 items-center justify-center rounded-2xl border border-[rgba(139,197,63,.25)] bg-gradient-to-br from-[#0b1219] to-[#1e3128] text-2xl font-black text-white shadow-[0_0_28px_rgba(139,197,63,.16)]">
-                        {{ \Illuminate\Support\Str::of($user->name ?? 'U')->substr(0, 1)->upper() }}
-                    </div>
-                    <div class="min-w-0">
-                        @if (optional($mp)->company_name)
-                            <p class="truncate text-sm font-bold text-white">{{ $mp->company_name }}</p>
-                        @endif
-                        @if ($heroArea)
-                            <p class="truncate text-xs text-white/55">{{ $heroArea }}</p>
-                        @endif
-                        @if (! optional($mp)->company_name && ! $heroArea)
-                            <p class="text-xs text-white/55">
-                                <a href="{{ route('profile.edit') }}" class="font-semibold text-[color:var(--km-green-2)] hover:underline">
-                                    Aggiungi azienda e zona
-                                </a>
-                            </p>
-                        @endif
-                    </div>
-                </div>
-
-                @if (! empty($businessFields))
-                    <div class="grid flex-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                        @foreach ($businessFields as [$lab, $val, $accent])
-                            <div class="rounded-xl border border-white/[.06] bg-white/[.02] px-3 py-2.5">
-                                <p class="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">{{ $lab }}</p>
-                                <p class="mt-0.5 truncate text-sm font-bold {{ $accent ? 'text-[color:var(--km-green-2)]' : 'text-white' }}">{{ $val }}</p>
+                    <div class="kd-list">
+                        @foreach ($toAnswer as $r)
+                            @php
+                                $who = $r->requester_id === $user->id ? $r->recipient : $r->requester;
+                                $whoAvatar = $who?->memberProfile?->avatarUrl();
+                            @endphp
+                            <div class="kd-item">
+                                <span class="kd-avatar">@if ($whoAvatar)<img src="{{ $whoAvatar }}" alt="">@else{{ $initials($who?->name) }}@endif</span>
+                                <div class="kd-item-body">
+                                    <p class="kd-item-title">{{ __($r->status->value === 'rescheduled' ? 'dashboard.todo_rescheduled' : 'dashboard.todo_request', ['name' => $who?->name ?? '—']) }}</p>
+                                    <p class="kd-item-sub">
+                                        {{ $r->requested_at ? ucfirst($r->requested_at->translatedFormat('D j M, H:i')) : __('dashboard.date_tbd') }}
+                                        · {{ $r->meeting_mode === 'online' ? __('dashboard.online') : __('dashboard.in_person') }}
+                                        @if ($r->goal) · {{ \Illuminate\Support\Str::limit($r->goal, 70) }} @endif
+                                    </p>
+                                </div>
+                                <div class="kd-item-actions">
+                                    <form method="POST" action="{{ route('one-to-ones.status', $r) }}">
+                                        @csrf @method('PATCH')
+                                        <input type="hidden" name="status" value="accepted">
+                                        <button type="submit" class="kd-btn kd-btn-primary kd-btn-sm">{{ __('dashboard.accept') }}</button>
+                                    </form>
+                                    <a href="{{ route('one-to-ones.index', ['request' => $r->id]) }}" class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</a>
+                                </div>
                             </div>
                         @endforeach
-                    </div>
-                @else
-                    <div class="flex-1 rounded-xl border border-dashed border-white/[.10] bg-white/[.02] px-4 py-3 text-sm text-white/65">
-                        Profilo ancora vuoto.
-                        <a href="{{ route('profile.edit') }}" class="font-semibold text-[color:var(--km-green-2)] hover:underline">Compilalo</a>
-                        per essere visibile e ricevere richieste.
-                    </div>
-                @endif
-            </div>
-        </x-dashboard.section>
 
-        {{-- ═══════════════════════════════════════════════════════════════════
-             6. CONTENUTI SECONDARI (referenze) — forum temporaneamente nascosto
-             ═══════════════════════════════════════════════════════════════════ --}}
-        <section class="grid gap-4">
-            {{-- Forum nascosto temporaneamente
-            <x-dashboard.section
-                eyebrow="Forum"
-                title="Discussioni recenti"
-                :href="route('forum.index')"
-                cta="Apri forum"
-            >
-                ...
-            </x-dashboard.section>
-            --}}
+                        @if (! empty($kmatchOpen))
+                            <a href="{{ route('kmatch.show', $kmatchOpen) }}" class="kd-item">
+                                <span class="kd-ico t-green">✨</span>
+                                <div class="kd-item-body">
+                                    <p class="kd-item-title">{{ __('dashboard.todo_kmatch', ['name' => $kmatchOpen->matchedUser?->name, 'score' => $kmatchOpen->score]) }}</p>
+                                    <p class="kd-item-sub">{{ __('dashboard.todo_kmatch_sub') }}</p>
+                                </div>
+                                <span class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</span>
+                            </a>
+                        @endif
 
-            <x-dashboard.section
-                eyebrow="Referenze inviate"
-                title="Pipeline relazionale"
-                :href="route('referrals.index')"
-                cta="Tutte le referenze"
-            >
-                @forelse ($sentReferrals->take(4) as $referral)
-                    <div @class(['rounded-xl border border-white/[.08] bg-white/[.04] p-3', 'mt-2' => ! $loop->first])>
-                        <div class="flex items-start justify-between gap-2">
-                            <p class="truncate text-sm font-bold text-white">{{ $referral->title ?: 'Senza titolo' }}</p>
-                            @php
-                                $rs = $referral->status?->value;
-                                $rsTone = match($rs) {
-                                    'won' => ['#9AD84A','rgba(139,197,63,.14)'],
-                                    'lost' => ['#FDA4AF','rgba(244,63,94,.12)'],
-                                    'pending' => ['#FCD34D','rgba(245,158,11,.14)'],
-                                    default => ['#94A3B8','rgba(148,163,184,.12)'],
-                                };
-                            @endphp
-                            <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-                                  style="color: {{ $rsTone[0] }}; background: {{ $rsTone[1] }};">
-                                {{ $referral->status?->label() ?? '—' }}
-                            </span>
-                        </div>
-                        @if ($referral->recipient?->name)
-                            <p class="mt-1 text-xs text-white/55">A {{ $referral->recipient->name }}</p>
+                        @if ($unreadMessages > 0)
+                            <a href="{{ route('conversations.index', ['filter' => 'unread']) }}" class="kd-item">
+                                <span class="kd-ico t-blue"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M22 6l-10 7L2 6"/></svg></span>
+                                <div class="kd-item-body">
+                                    <p class="kd-item-title">{{ $unreadMessages === 1 ? __('dashboard.todo_unread_one') : __('dashboard.todo_unread', ['count' => $unreadMessages]) }}</p>
+                                </div>
+                                <span class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.reply') }}</span>
+                            </a>
+                        @endif
+
+                        @if ($completionPct < 100)
+                            <a href="{{ route('profile.edit') }}" class="kd-item">
+                                <span class="kd-ico t-amber"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 1 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></span>
+                                <div class="kd-item-body">
+                                    <p class="kd-item-title">{{ __('dashboard.todo_profile', ['count' => $missingCount]) }}</p>
+                                    <p class="kd-item-sub">{{ __('dashboard.todo_profile_sub') }}</p>
+                                </div>
+                                <span class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</span>
+                            </a>
+                        @endif
+
+                        @if ($todoCount === 0)
+                            <div class="kd-empty is-ok">✓ {{ __('dashboard.todo_empty') }}</div>
                         @endif
                     </div>
-                @empty
-                    <div class="rounded-xl border border-dashed border-white/[.10] bg-white/[.02] px-4 py-5 text-center text-sm text-white/55">
-                        Non hai ancora inviato referenze.
-                        <a href="{{ route('referrals.index') }}" class="ml-1 font-semibold text-[color:var(--km-green-2)] hover:underline">Invia la prima</a>
-                    </div>
-                @endforelse
-            </x-dashboard.section>
-        </section>
+                </section>
 
-        {{-- ═══════════════════════════════════════════════════════════════════
-             7. PERFORMANCE (analytics, gated; mostrato solo se ha dati)
-             ═══════════════════════════════════════════════════════════════════ --}}
+                {{-- Agenda --}}
+                <section class="kd-card" id="kd-agenda">
+                    <div class="kd-card-head">
+                        <div>
+                            <h2>{{ __('dashboard.agenda_title') }}</h2>
+                            <p>{{ __('dashboard.agenda_sub') }}</p>
+                        </div>
+                        <a href="{{ route('events.index') }}" class="kd-link">{{ __('dashboard.see_all') }} →</a>
+                    </div>
+                    <div class="kd-list">
+                        @forelse ($agenda as $a)
+                            @php
+                                $at = $a['at'];
+                                $when = $at->isToday() ? __('dashboard.today') : ($at->isTomorrow() ? __('dashboard.tomorrow') : ucfirst($at->translatedFormat('l')));
+                            @endphp
+                            @if ($a['type'] === 'meeting')
+                                @php $m = $a['model']; @endphp
+                                <div class="kd-item">
+                                    <span class="kd-date {{ $at->isToday() ? 'is-today' : '' }}"><small>{{ $at->translatedFormat('M') }}</small><strong>{{ $at->format('j') }}</strong></span>
+                                    <div class="kd-item-body">
+                                        <p class="kd-item-title">{{ __('dashboard.agenda_meeting', ['name' => $a['other']?->name ?? '—']) }}</p>
+                                        <p class="kd-item-sub">{{ $when }} · {{ $at->format('H:i') }} · {{ $m->meeting_mode === 'online' ? __('dashboard.online') : ($m->meeting_location ?: __('dashboard.in_person')) }}</p>
+                                    </div>
+                                    <div class="kd-item-actions">
+                                        @if ($m->meeting_mode === 'online' && $m->meeting_link && $at->isToday())
+                                            <a href="{{ $m->meeting_link }}" target="_blank" rel="noopener" class="kd-btn kd-btn-primary kd-btn-sm">{{ __('dashboard.agenda_join') }}</a>
+                                        @endif
+                                        <a href="{{ route('one-to-ones.index', ['request' => $m->id]) }}" class="kd-btn kd-btn-ghost kd-btn-sm">{{ __('dashboard.open') }}</a>
+                                    </div>
+                                </div>
+                            @else
+                                @php $e = $a['model']; @endphp
+                                <a href="{{ route('events.show', $e) }}" class="kd-item">
+                                    <span class="kd-date {{ $at->isToday() ? 'is-today' : '' }}"><small>{{ $at->translatedFormat('M') }}</small><strong>{{ $at->format('j') }}</strong></span>
+                                    <div class="kd-item-body">
+                                        <p class="kd-item-title">{{ $e->title }} <span class="kd-tag t-teal" style="margin-left:.3rem;">{{ __('dashboard.agenda_event') }}</span></p>
+                                        <p class="kd-item-sub">{{ $when }} · {{ $at->format('H:i') }}@if ($e->location) · {{ $e->location }}@endif</p>
+                                    </div>
+                                </a>
+                            @endif
+                        @empty
+                            <div class="kd-empty">
+                                {{ __('dashboard.agenda_empty') }}
+                                <div style="margin-top:.7rem;"><a href="{{ route('directory.index') }}" class="kd-btn kd-btn-primary kd-btn-sm">{{ __('dashboard.agenda_empty_cta') }}</a></div>
+                            </div>
+                        @endforelse
+                    </div>
+                </section>
+
+                {{-- Richieste ricevute --}}
+                <section class="kd-card">
+                    <div class="kd-card-head">
+                        <div><h2>{{ __('dashboard.recent_title') }}</h2></div>
+                        <a href="{{ route('one-to-ones.index') }}" class="kd-link">{{ __('dashboard.recent_cta') }} →</a>
+                    </div>
+                    <div class="kd-list">
+                        @forelse ($receivedOneToOnes->take(4) as $r)
+                            @php $ra = $r->requester?->memberProfile?->avatarUrl(); @endphp
+                            <a href="{{ route('one-to-ones.index', ['request' => $r->id]) }}" class="kd-item">
+                                <span class="kd-avatar">@if ($ra)<img src="{{ $ra }}" alt="">@else{{ $initials($r->requester?->name) }}@endif</span>
+                                <div class="kd-item-body">
+                                    <p class="kd-item-title">{{ $r->requester?->name ?? '—' }}</p>
+                                    <p class="kd-item-sub">{{ $r->goal ?: '—' }}</p>
+                                </div>
+                                <div class="kd-item-actions">
+                                    <span class="kd-item-sub" style="margin:0;">{{ optional($r->requested_at ?? $r->created_at)->format('d/m') }}</span>
+                                    <span class="kd-status" style="{{ $statusStyle($r->status->value) }}">{{ $r->status->label() }}</span>
+                                </div>
+                            </a>
+                        @empty
+                            <div class="kd-empty">{{ __('dashboard.recent_empty') }}</div>
+                        @endforelse
+                    </div>
+                </section>
+            </div>
+
+            {{-- ── Colonna laterale ───────────────────────────────────────── --}}
+            <div class="kd-col">
+                @if ($kmatchEnabled)
+                    <section class="kd-card kd-kmatch">
+                        <div class="kd-card-head">
+                            <div><span class="kd-eyebrow">✨ K-Match</span></div>
+                            <a href="{{ route('kmatch.index') }}" class="kd-link">{{ __('dashboard.kmatch_all') }} →</a>
+                        </div>
+                        @if (! empty($kmatchOpen))
+                            @php $ku = $kmatchOpen->matchedUser; $kav = $ku?->memberProfile?->avatarUrl(); @endphp
+                            <div class="kd-kmatch-person">
+                                <span class="kd-avatar">@if ($kav)<img src="{{ $kav }}" alt="">@else{{ $initials($ku?->name) }}@endif</span>
+                                <div style="flex:1;min-width:0;">
+                                    <p class="kd-item-title" style="font-size:1rem;">{{ $ku?->name }}</p>
+                                    <p class="kd-item-sub">{{ $ku?->memberProfile?->professions?->pluck('name')->join(', ') }}</p>
+                                </div>
+                                <span class="kd-ring" style="--p: {{ $kmatchOpen->score }};"><span>{{ $kmatchOpen->score }}%</span></span>
+                            </div>
+                            <a href="{{ route('kmatch.show', $kmatchOpen) }}" class="kd-btn kd-btn-primary" style="margin-top:1rem;width:100%;justify-content:center;">{{ __('kmatch.dash_cta') }}</a>
+                        @else
+                            <p style="margin:0;font-size:.85rem;color:rgba(226,232,240,.7);">{{ __('dashboard.kmatch_next') }}</p>
+                            <a href="{{ route('profile.notifications.edit') }}" class="kd-link" style="display:inline-block;margin-top:.7rem;">{{ __('dashboard.kmatch_prefs') }} →</a>
+                        @endif
+                    </section>
+                @endif
+
+                <section class="kd-card">
+                    <div class="kd-card-head">
+                        <div>
+                            <h2>🪐 {{ $planet['name'] ?? __('dashboard.planet_title') }}</h2>
+                            @if ($planet)
+                                <p>{{ __('dashboard.planet_members', ['count' => $planet['members']]) }}@if ($planet['unread'] > 0) · <span style="color:#9ad84a;font-weight:700;">{{ __('dashboard.planet_unread', ['count' => min($planet['unread'], 99)]) }}</span>@endif</p>
+                            @endif
+                        </div>
+                    </div>
+                    @if ($planet)
+                        <div class="kd-chat">
+                            @forelse ($planet['messages'] as $msg)
+                                <div class="kd-chat-msg"><b>{{ \Illuminate\Support\Str::of($msg->user?->name)->before(' ') }}</b> {{ \Illuminate\Support\Str::limit($msg->body, 90) }}</div>
+                            @empty
+                                <div class="kd-empty" style="padding:.9rem;">{{ __('dashboard.planet_empty') }}</div>
+                            @endforelse
+                        </div>
+                        <a href="{{ route('planet.chat.show', $planet['id']) }}" class="kd-btn kd-btn-ghost" style="width:100%;justify-content:center;">{{ __('dashboard.planet_open') }}</a>
+                        <p class="kd-note">⏳ {{ __('planet_chat.retention_notice', ['days' => \App\Console\Commands\PrunePlanetChat::DEFAULT_DAYS]) }}</p>
+                    @else
+                        <div class="kd-empty">{{ __('dashboard.planet_none') }}</div>
+                    @endif
+                </section>
+
+                <section class="kd-card">
+                    <div class="kd-card-head"><div><h2>{{ __('dashboard.quick_title') }}</h2></div></div>
+                    <div class="kd-quick">
+                        <a href="{{ route('one-to-ones.index', ['compose' => 1]) }}"><span class="kd-ico t-green"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg></span>{{ __('dashboard.quick_1to1') }}</a>
+                        <a href="{{ route('conversations.index') }}"><span class="kd-ico t-teal"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>{{ __('dashboard.quick_message') }}</a>
+                        <a href="{{ route('referrals.index') }}"><span class="kd-ico t-amber"><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4 20-7zM22 2 11 13"/></svg></span>{{ __('dashboard.quick_referral') }}</a>
+                        <a href="{{ route('directory.index') }}"><span class="kd-ico t-blue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>{{ __('dashboard.quick_members') }}</a>
+                    </div>
+                </section>
+
+                <section class="kd-card">
+                    <div class="kd-card-head">
+                        <div><h2>{{ __('dashboard.referrals_title') }}</h2></div>
+                        <a href="{{ route('referrals.index') }}" class="kd-link">{{ __('dashboard.see_all') }} →</a>
+                    </div>
+                    <div class="kd-list">
+                        @forelse ($sentReferrals->take(3) as $referral)
+                            @php
+                                $rs = $referral->status?->value;
+                                $rsStyle = match ($rs) {
+                                    'won' => 'color:#9ad84a;border-color:rgba(139,197,63,.35);background:rgba(139,197,63,.1);',
+                                    'lost' => 'color:#fda4af;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.1);',
+                                    'pending' => 'color:#fcd34d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.1);',
+                                    default => 'color:#94a3b8;border-color:rgba(148,163,184,.3);background:rgba(148,163,184,.08);',
+                                };
+                            @endphp
+                            <div class="kd-item" style="padding:.6rem .75rem;">
+                                <div class="kd-item-body">
+                                    <p class="kd-item-title" style="font-size:.84rem;">{{ $referral->title ?: '—' }}</p>
+                                    @if ($referral->recipient?->name)<p class="kd-item-sub">{{ __('dashboard.referrals_to', ['name' => $referral->recipient->name]) }}</p>@endif
+                                </div>
+                                <span class="kd-status" style="{{ $rsStyle }}">{{ $referral->status?->label() ?? '—' }}</span>
+                            </div>
+                        @empty
+                            <div class="kd-empty" style="padding:1rem;">
+                                {{ __('dashboard.referrals_empty') }}
+                                <a href="{{ route('referrals.index') }}" class="kd-link" style="margin-left:.3rem;">{{ __('dashboard.referrals_cta') }}</a>
+                            </div>
+                        @endforelse
+                    </div>
+                </section>
+            </div>
+        </div>
+
         @php
             $hasMeaningfulAnalytics = ! empty($analytics) && (
                 ($analytics['one_to_ones']['completed'] ?? 0) > 0 ||
@@ -416,8 +456,7 @@
         @if ($hasMeaningfulAnalytics)
             @include('partials.dashboard-analytics', ['analytics' => $analytics])
         @endif
-
-    </main>
+    </div>
 
     @include('onboarding._wizard')
 </x-app-layout>

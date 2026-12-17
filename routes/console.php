@@ -34,6 +34,12 @@ Schedule::command('kommunity:kmatch-maintenance')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Chat Pianeta temporanea: ogni notte cancella i messaggi oltre 30 giorni ──
+Schedule::command('kommunity:planet-chat-prune --days=30')
+    ->dailyAt('03:40')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Backup DB giornaliero (alle 03:15) ─────────────────────────────────────────
 // Mantiene 7 backup in storage/app/backups/. Per cPanel senza scheduler PHP
 // configurato, schedulare direttamente "php artisan app:db-backup" via cron

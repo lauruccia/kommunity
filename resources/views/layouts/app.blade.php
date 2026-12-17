@@ -156,6 +156,7 @@
                     </div>
                 </div>
 
+                <div style="padding:.35rem .9rem;font-size:.7rem;color:rgba(148,163,184,.9);border-bottom:1px solid rgba(255,255,255,.06);">⏳ {{ __('planet_chat.retention_notice', ['days' => \App\Console\Commands\PrunePlanetChat::DEFAULT_DAYS]) }}</div>
                 <div class="km-chat-popup-messages" x-ref="msgbox">
                     <template x-if="loading">
                         <div class="km-chat-popup-loading"><span>...</span></div>

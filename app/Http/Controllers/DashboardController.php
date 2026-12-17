@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\OneToOneStatus;
+use App\Models\ChapterMember;
 use App\Models\Conversation;
+use App\Models\PlanetChatMessage;
 use App\Models\Event;
 use App\Models\ForumThread;
 use App\Models\OneToOneRequest;
@@ -12,6 +15,7 @@ use App\Services\MemberAnalyticsService;
 use App\Services\ProfileCompletionService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -69,7 +73,66 @@ class DashboardController extends Controller
                 ->with('matchedUser.memberProfile')->latest()->first()
             : null;
 
+        // ── Da fare: richieste 1:1 a cui devo rispondere ──────────────────────
+        $toAnswer = OneToOneRequest::query()
+            ->with('requester.memberProfile')
+            ->where(fn ($q) => $q->where('recipient_id', $user->id)->orWhere('requester_id', $user->id))
+            ->whereIn('status', [OneToOneStatus::Pending->value, OneToOneStatus::Rescheduled->value])
+            ->latest()
+            ->limit(20)
+            ->get()
+            ->filter(fn (OneToOneRequest $r) => $r->canRespondTo($user->id))
+            ->take(5)
+            ->values();
+
+        // ── Agenda: 1:1 confermati in arrivo ────────────────────────────────
+        $upcomingMeetings = OneToOneRequest::query()
+            ->with(['requester.memberProfile', 'recipient.memberProfile'])
+            ->where(fn ($q) => $q->where('recipient_id', $user->id)->orWhere('requester_id', $user->id))
+            ->where('status', OneToOneStatus::Accepted->value)
+            ->where('requested_at', '>=', now()->subHour())
+            ->orderBy('requested_at')
+            ->limit(5)
+            ->get();
+
+        // ── Messaggi non letti ──────────────────────────────────────────────
+        $unreadMessages = $conversationIds->isEmpty() ? 0 : (int) DB::table('messages as m')
+            ->join('conversation_participants as cp', function ($join) use ($user) {
+                $join->on('cp.conversation_id', '=', 'm.conversation_id')->where('cp.user_id', '=', $user->id);
+            })
+            ->whereIn('m.conversation_id', $conversationIds)
+            ->where('m.user_id', '!=', $user->id)
+            ->whereRaw('(cp.last_read_at IS NULL OR m.created_at > cp.last_read_at)')
+            ->count();
+
+        // ── Pianeta attivo: membri e ultimi messaggi della chat ─────────────
+        $planetMembership = ChapterMember::query()
+            ->where('user_id', $user->id)
+            ->where('status', 'active')
+            ->when($mp?->active_chapter_id, fn ($q) => $q->where('chapter_id', $mp->active_chapter_id))
+            ->with('chapter:id,name')
+            ->first();
+        $planet = null;
+        if ($planetMembership?->chapter) {
+            $planet = [
+                'id'       => $planetMembership->chapter_id,
+                'name'     => $planetMembership->chapter->name,
+                'members'  => ChapterMember::query()->where('chapter_id', $planetMembership->chapter_id)->where('status', 'active')->count(),
+                'messages' => PlanetChatMessage::query()->with('user:id,name')
+                    ->where('chapter_id', $planetMembership->chapter_id)->latest('id')->limit(3)->get()->reverse()->values(),
+                'unread'   => PlanetChatMessage::query()->where('chapter_id', $planetMembership->chapter_id)
+                    ->where('user_id', '!=', $user->id)
+                    ->when($planetMembership->chat_last_read_at, fn ($q) => $q->where('created_at', '>', $planetMembership->chat_last_read_at))
+                    ->count(),
+            ];
+        }
+
         return view('dashboard', [
+            'toAnswer'          => $toAnswer,
+            'upcomingMeetings'  => $upcomingMeetings,
+            'unreadMessages'    => $unreadMessages,
+            'planet'            => $planet,
+            'kmatchEnabled'     => \App\Services\KMatch\KMatchService::enabled(),
             'kmatchOpen'        => $kmatchOpen,
             'user'              => $user,
             'showOnboarding'    => $showOnboarding,
@@ -83,7 +146,7 @@ class DashboardController extends Controller
                 ->limit(3)
                 ->get(),
             'receivedOneToOnes' => OneToOneRequest::query()
-                ->with('requester.memberProfile.city')
+                ->with(['requester.memberProfile.city', 'recipient.memberProfile'])
                 ->where('recipient_id', $user->id)
                 ->latest()
                 ->limit(4)

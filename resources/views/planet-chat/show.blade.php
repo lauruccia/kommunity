@@ -214,6 +214,12 @@
                 </div>
             </div>
 
+            {{-- Chat temporanea ─────────────────────────────────────────── --}}
+            <div style="margin:.5rem 0 0;padding:.45rem .9rem;border-radius:12px;border:1px solid rgba(139,197,63,.25);background:rgba(139,197,63,.08);color:rgba(226,232,240,.8);font-size:.78rem;display:flex;align-items:center;gap:.5rem;">
+                <span aria-hidden="true">⏳</span>
+                <span>{{ __('planet_chat.retention_notice', ['days' => \App\Console\Commands\PrunePlanetChat::DEFAULT_DAYS]) }}</span>
+            </div>
+
             {{-- Messaggi ─────────────────────────────────────────────── --}}
             <div class="pc-messages" id="pc-scroll" x-ref="scroll">
 
