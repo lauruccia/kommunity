@@ -5,6 +5,7 @@
         fn () => \App\Models\SubscriptionPlan::query()->where('is_active', true)->exists()
     );
     $memberNavigationItems = \App\Support\MemberNavigation::visibleItems($hasActiveSubscriptionPlans);
+    $kmCurrentNav = collect($memberNavigationItems)->first(fn ($i) => request()->routeIs($i['active']));
 
     $navNotifications    = [];
     $navUnreadCount      = 0;
@@ -23,26 +24,31 @@
     <div class="km-shell overflow-visible">
         <div class="km-panel relative overflow-visible border-stone-300/80 bg-white/85 px-3 backdrop-blur sm:px-6">
             <div class="flex min-h-16 items-center justify-between gap-3 overflow-visible py-2">
-                <div class="min-w-0 flex flex-1 items-center">
-                    <div class="flex min-w-0 items-center">
+                <div class="min-w-0 flex flex-1 items-center gap-2">
+                    @auth
+                        {{-- Apre il menu laterale (tablet e telefono) --}}
+                        <button type="button" @click="open = ! open" class="km-side-burger inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-700 focus:outline-none" aria-label="{{ __('nav.menu') }}" :aria-expanded="open.toString()">
+                            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                            </svg>
+                        </button>
+                    @endauth
+                    <div class="flex min-w-0 items-center @auth km-topbar-brand @endauth">
                         <a href="{{ route('home') }}" class="km-brand-lockup">
                             <div class="km-brand-mark km-brand-mark-sm">
                                 <x-application-logo />
                             </div>
                             <div class="min-w-0">
                                 <div class="truncate text-base font-semibold tracking-tight text-stone-950 sm:text-lg">Kommunity</div>
-                                <div class="hidden sm:block km-brand-kicker">La piattaforma professionale</div>
+                                <div class="hidden sm:block km-brand-kicker">{{ __('nav.tagline') }}</div>
                             </div>
                         </a>
                     </div>
-
-                    <div class="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
-                        @foreach ($memberNavigationItems as $item)
-                            <x-nav-link :href="route($item['route'])" :active="request()->routeIs($item['active'])">
-                                {{ __($item['label']) }}
-                            </x-nav-link>
-                        @endforeach
-                    </div>
+                    @auth
+                        @if ($kmCurrentNav)
+                            <div class="km-topbar-title truncate text-base font-semibold tracking-tight text-stone-900">{{ __($kmCurrentNav['label']) }}</div>
+                        @endif
+                    @endauth
                 </div>
 
                 {{-- ── Campanella notifiche (desktop) ─────────────────── --}}
@@ -273,6 +279,7 @@
                 </div>
                 @endauth
 
+                @guest
                 <div class="-me-1 flex items-center self-start pt-1 sm:hidden">
                     <button @click="open = ! open" class="inline-flex h-11 w-11 items-center justify-center rounded-2xl p-2 text-stone-500 transition hover:bg-stone-100 hover:text-stone-700 focus:outline-none">
                         <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
@@ -281,16 +288,10 @@
                         </svg>
                     </button>
                 </div>
+                @endguest
             </div>
 
             <div :class="{'block': open, 'hidden': ! open}" class="hidden border-t border-stone-200 pb-4 pt-3 sm:hidden">
-                <div class="space-y-1 pb-3">
-                    @foreach ($memberNavigationItems as $item)
-                        <x-responsive-nav-link :href="route($item['route'])" :active="request()->routeIs($item['active'])">
-                            {{ __($item['label']) }}
-                        </x-responsive-nav-link>
-                    @endforeach
-                </div>
 
                 @guest
                 <div class="border-t border-stone-200 pt-4 px-4 pb-2">
@@ -306,91 +307,13 @@
                 </div>
                 @endguest
 
-                @auth
-                <div class="border-t border-stone-200 pt-4">
-                    <div class="flex items-center justify-between px-4">
-                        <div>
-                            <div class="text-base font-medium text-stone-900">{{ Auth::user()->name }}</div>
-                            <div class="text-sm font-medium text-stone-500">{{ Auth::user()->email }}</div>
-                        </div>
-                        @if($navUnreadCount > 0)
-                            <span class="flex h-6 min-w-6 items-center justify-center rounded-full bg-rose-500 px-1.5 text-xs font-bold text-white">
-                                {{ $navUnreadCount > 9 ? '9+' : $navUnreadCount }}
-                            </span>
-                        @endif
-                    </div>
-
-                    {{-- ── Switcher Pianeta (mobile) — visibile solo con più Pianeti ─── --}}
-                    @if (isset($userPlanets) && $userPlanets->count() > 1)
-                        <div class="mt-3 border-t border-stone-200 px-4 pt-3">
-                            <p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-stone-400">Cambia Pianeta</p>
-                            <div class="space-y-1">
-                                @foreach ($userPlanets as $planet)
-                                    <form method="POST" action="{{ route('planet.switch', $planet) }}">
-                                        @csrf
-                                        <button type="submit"
-                                                class="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-base transition hover:bg-stone-50 {{ $planet->id === $activePlanetId ? 'bg-stone-50 font-semibold text-[color:var(--km-accent)]' : 'text-stone-700' }}">
-                                            @if ($planet->id === $activePlanetId)
-                                                <svg class="h-4 w-4 shrink-0" viewBox="0 0 20 20" fill="currentColor">
-                                                    <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
-                                                </svg>
-                                            @else
-                                                <span class="h-4 w-4 shrink-0"></span>
-                                            @endif
-                                            <span class="break-words">{{ $planet->name }}</span>
-                                        </button>
-                                    </form>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
-
-                    <div class="mt-3 space-y-1">
-                        <x-responsive-nav-link :href="route('profile.edit')">
-                            {{ __('nav.profile') }}
-                        </x-responsive-nav-link>
-                        <x-responsive-nav-link :href="route('profile.notifications.edit')">
-                            {{ __('nav.notifications_prefs') }}
-                        </x-responsive-nav-link>
-
-                        <button @click="$dispatch('km:open-password-modal'); open = false"
-                            class="block min-h-[44px] w-full px-4 py-2 text-start text-base font-medium text-stone-600 transition hover:bg-stone-50 hover:text-stone-800">
-                            {{ __('nav.change_password') }}
-                        </button>
-
-                        <button @click="$dispatch('km:open-delete-modal'); open = false"
-                            class="block min-h-[44px] w-full px-4 py-2 text-start text-base font-medium text-rose-600 transition hover:bg-rose-50">
-                            {{ __('nav.delete_account') }}
-                        </button>
-
-                        {{-- Switcher lingua mobile --}}
-                        <div class="border-t border-stone-100 px-4 py-3">
-                            <p class="mb-2 text-[10px] font-semibold uppercase tracking-widest text-stone-400">{{ __('nav.language') }}</p>
-                            <div class="flex gap-2">
-                                <a href="{{ route('locale.switch', 'it') }}"
-                                   class="flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium transition {{ app()->getLocale() === 'it' ? 'bg-[color:var(--km-accent)] text-white' : 'bg-stone-100 text-stone-600' }}">
-                                    🇮🇹 IT
-                                </a>
-                                <a href="{{ route('locale.switch', 'en') }}"
-                                   class="flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium transition {{ app()->getLocale() === 'en' ? 'bg-[color:var(--km-accent)] text-white' : 'bg-stone-100 text-stone-600' }}">
-                                    🇬🇧 EN
-                                </a>
-                            </div>
-                        </div>
-
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <x-responsive-nav-link :href="route('logout')"
-                                onclick="event.preventDefault(); this.closest('form').submit();">
-                                {{ __('nav.logout') }}
-                            </x-responsive-nav-link>
-                        </form>
-                    </div>
-                </div>
-                @endauth
             </div>
         </div>
     </div>
+
+    @auth
+        @include('layouts.sidebar')
+    @endauth
 </nav>
 
 @push('modals')

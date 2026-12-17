@@ -32,7 +32,7 @@
         <style>[x-cloak]{display:none!important}</style>
     </head>
     <body class="font-sans antialiased text-stone-900 @stack('body-class')">
-        <div class="min-h-screen">
+        <div class="min-h-screen @auth @unless($hideNavigation ?? false) km-with-sidebar @endunless @endauth">
             @if(session('impersonating_admin_id'))
                 <div class="bg-amber-500 text-white text-sm font-semibold px-4 py-2 flex items-center justify-between sticky top-0 z-50 shadow">
                     <span>

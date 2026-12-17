@@ -19,4 +19,12 @@ return [
     'delete_account'   => 'Elimina account',
     'logout'           => 'Esci',
     'language'         => 'Lingua',
+    'menu' => 'Menu',
+    'tagline' => 'La piattaforma professionale',
+    'group_network' => 'Rete',
+    'group_activity' => 'Attività',
+    'group_communication' => 'Comunicazione',
+    'group_account' => 'Account',
+    'change_planet' => 'Cambia Pianeta',
+    'notifications' => 'Notifiche',
 ];

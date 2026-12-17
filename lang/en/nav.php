@@ -19,4 +19,12 @@ return [
     'delete_account'   => 'Delete account',
     'logout'           => 'Log out',
     'language'         => 'Language',
+    'menu' => 'Menu',
+    'tagline' => 'The professional platform',
+    'group_network' => 'Network',
+    'group_activity' => 'Activity',
+    'group_communication' => 'Communication',
+    'group_account' => 'Account',
+    'change_planet' => 'Switch Planet',
+    'notifications' => 'Notifications',
 ];
