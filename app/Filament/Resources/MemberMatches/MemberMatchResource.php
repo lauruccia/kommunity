@@ -54,7 +54,12 @@ class MemberMatchResource extends Resource
                         default => 'warning',
                     }),
                 TextColumn::make('source')->label('Origine')->badge()
-                    ->formatStateUsing(fn (string $state) => $state === 'concierge' ? 'Concierge' : 'Automatico'),
+                    ->formatStateUsing(fn (string $state) => match ($state) {
+                        'concierge' => 'Concierge',
+                        'mutual' => 'Interesse reciproco',
+                        'intro' => 'Presentazione',
+                        default => 'Automatico',
+                    }),
                 TextColumn::make('decline_reason')->label('Motivo rifiuto')
                     ->formatStateUsing(fn (?string $state) => $state ? __('kmatch.reason_' . $state) : null)
                     ->toggleable(isToggledHiddenByDefault: true),
@@ -69,7 +74,7 @@ class MemberMatchResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')->label('Stato')->options(self::statusOptions()),
-                SelectFilter::make('source')->label('Origine')->options(['auto' => 'Automatico', 'concierge' => 'Concierge']),
+                SelectFilter::make('source')->label('Origine')->options(['auto' => 'Automatico', 'concierge' => 'Concierge', 'mutual' => 'Interesse reciproco', 'intro' => 'Presentazione']),
             ]);
     }
 

@@ -48,4 +48,6 @@ return [
     'kmatch_pause'       => 'Pause until (optional)',
     'kmatch_pause_help'  => 'For example during holidays: until that date you get no new matches. Leave empty for no pause.',
     'kmatch_paused_until'=> 'K-Match is paused until :date. Clear the field to resume right away.',
+    'cat_recap'          => 'Your month',
+    'cat_recap_help'     => 'Monthly summary: One-to-Ones, referrals, matches and reliability.',
 ];

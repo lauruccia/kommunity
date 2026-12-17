@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'title'  => 'Introductions',
+    'intro'  => 'An introduction from a mutual contact works better than a cold message. Here you find who asks you to introduce them and the introductions you asked for.',
+    'todo_section' => 'They ask you for an introduction',
+    'todo_empty'   => 'No pending requests.',
+    'todo_line'    => ':requester would like to meet :target and thought of you, because you know both.',
+    'note_label'   => 'A couple of lines for :target (optional, they go into the introduction)',
+    'note_placeholder' => 'E.g. I know you both: you work with the same companies and could help each other.',
+    'accept'   => 'Introduce them',
+    'decline'  => 'I can\'t',
+    'accepted_done' => 'Thanks! We created the K-Match between them, with your introduction.',
+    'declined_done' => 'OK, we let the requester know.',
+    'sent_section' => 'Introductions you asked for',
+    'sent_empty'   => 'You have not asked for introductions yet. Ask from a member\'s profile, if you have a mutual contact.',
+    'sent_line'    => ':introducer → :target',
+    'done_section' => 'Introductions you handled',
+    'status_pending'  => 'Pending',
+    'status_accepted' => 'Done',
+    'status_declined' => 'Not possible',
+    'requested'    => 'Request sent to :name. We will let you know when they reply.',
+
+    'box_title'   => 'Ask for an introduction',
+    'box_help'    => 'You have mutual contacts: ask one of them to introduce you to :name. If they accept, a K-Match starts between you right away.',
+    'box_who'     => 'Who introduces you',
+    'box_message' => 'Message for the introducer',
+    'box_default' => 'Hi! I see you know :name: would you introduce us? I think we could work together.',
+    'box_submit'  => 'Ask for the introduction',
+
+    'mail_request_subject'  => ':requester asks you to introduce them to :target',
+    'mail_request_line'     => ':requester would like to meet :target and thought of you, because you know both. With one click you introduce them: a K-Match starts between them with your note.',
+    'mail_request_cta'      => 'See the request',
+    'mail_declined_subject' => ':introducer cannot introduce you to :target',
+    'mail_declined_line'    => ':introducer cannot introduce you to :target right now. You can ask another mutual contact or write to them directly.',
+    'mail_declined_cta'     => 'Your introductions',
+];

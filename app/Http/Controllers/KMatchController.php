@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\AvailabilitySlot;
+use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
+use App\Models\MemberMatchInterest;
+use App\Models\User;
 use App\Services\KMatch\KMatchProfileCoach;
 use App\Services\KMatch\KMatchReliability;
 use App\Services\KMatch\KMatchService;
@@ -28,7 +31,116 @@ class KMatchController extends Controller
             'open'    => $matches->filter(fn (MemberMatch $m) => $m->isOpen()),
             'past'    => $matches->reject(fn (MemberMatch $m) => $m->isOpen()),
             'enabled' => KMatchService::enabled(),
+            'introsToDo' => MemberIntroduction::query()->where('introducer_id', $request->user()->id)
+                ->where('status', MemberIntroduction::PENDING)->count(),
         ]);
+    }
+
+    /** Massimo di "Mi interessa / Salta" al giorno. */
+    public const DAILY_DECISIONS = 20;
+
+    /** "Scopri": profili suggeriti con "Mi interessa / Salta". */
+    public function discover(Request $request): View
+    {
+        abort_unless(KMatchService::enabled(), 404);
+        $viewer = $request->user();
+
+        $decidedToday = MemberMatchInterest::query()
+            ->where('user_id', $viewer->id)->where('updated_at', '>=', now()->startOfDay())->count();
+        $limitReached = $decidedToday >= self::DAILY_DECISIONS;
+
+        $suggestions = $limitReached ? [] : $this->kmatch->discover($viewer->id, 6);
+        $users = collect();
+        if ($suggestions) {
+            $users = User::query()
+                ->whereIn('id', array_column($suggestions, 'user_id'))
+                ->with(['memberProfile.professions', 'memberProfile.city', 'memberOnepage'])
+                ->get()->keyBy('id');
+        }
+
+        return view('kmatch.discover', [
+            'eligible'     => $suggestions !== null,
+            'suggestions'  => $suggestions ?? [],
+            'users'        => $users,
+            'limitReached' => $limitReached,
+        ]);
+    }
+
+    public function decide(Request $request, User $user): RedirectResponse
+    {
+        abort_unless(KMatchService::enabled(), 404);
+        abort_if($user->id === $request->user()->id, 422);
+
+        $data = $request->validate([
+            'decision' => ['required', Rule::in([MemberMatchInterest::LIKE, MemberMatchInterest::SKIP])],
+        ]);
+
+        $match = $this->kmatch->decide($request->user()->id, $user->id, $data['decision']);
+
+        if ($match) {
+            return redirect()->route('kmatch.show', $match)->with('success', __('kmatch_discover.mutual_done', ['name' => $user->name]));
+        }
+
+        return redirect()->route('kmatch.discover')->with('success', $data['decision'] === MemberMatchInterest::LIKE
+            ? __('kmatch_discover.like_done', ['name' => explode(' ', trim($user->name))[0]])
+            : __('kmatch_discover.skip_done'));
+    }
+
+    /** Presentazioni: quelle chieste a me (da fare) e quelle che ho chiesto io. */
+    public function introductions(Request $request): View
+    {
+        abort_unless(KMatchService::enabled(), 404);
+        $uid = $request->user()->id;
+        $with = ['requester.memberProfile.professions', 'target.memberProfile.professions', 'introducer'];
+
+        return view('kmatch.introductions', [
+            'toDo' => MemberIntroduction::query()->where('introducer_id', $uid)->where('status', MemberIntroduction::PENDING)->with($with)->latest()->get(),
+            'done' => MemberIntroduction::query()->where('introducer_id', $uid)->where('status', '!=', MemberIntroduction::PENDING)->with($with)->latest()->limit(20)->get(),
+            'sent' => MemberIntroduction::query()->where('requester_id', $uid)->with($with)->latest()->limit(20)->get(),
+        ]);
+    }
+
+    public function requestIntroduction(Request $request): RedirectResponse
+    {
+        abort_unless(KMatchService::enabled(), 404);
+        $uid = $request->user()->id;
+
+        $data = $request->validate([
+            'target_id'     => ['required', 'integer', 'exists:users,id'],
+            'introducer_id' => ['required', 'integer', 'exists:users,id'],
+            'message'       => ['nullable', 'string', 'max:1000'],
+        ]);
+        $target = (int) $data['target_id'];
+        $introducer = (int) $data['introducer_id'];
+
+        abort_unless($this->kmatch->canRequestIntroduction($uid, $target), 422);
+        abort_unless($this->kmatch->mutualConnections($uid, $target, 50)->contains('id', $introducer), 422);
+
+        $this->kmatch->requestIntroduction($uid, $target, $introducer, $data['message'] ?? null);
+
+        return back()->with('success', __('kmatch_intro.requested', ['name' => User::find($introducer)?->name]));
+    }
+
+    public function respondIntroduction(Request $request, MemberIntroduction $memberIntroduction): RedirectResponse
+    {
+        abort_unless(KMatchService::enabled(), 404);
+        abort_unless($memberIntroduction->introducer_id === $request->user()->id, 403);
+        abort_unless($memberIntroduction->status === MemberIntroduction::PENDING, 422);
+
+        $data = $request->validate([
+            'action' => ['required', Rule::in(['accept', 'decline'])],
+            'note'   => ['nullable', 'string', 'max:300'],
+        ]);
+
+        if ($data['action'] === 'accept') {
+            $this->kmatch->acceptIntroduction($memberIntroduction, $data['note'] ?? null);
+
+            return back()->with('success', __('kmatch_intro.accepted_done'));
+        }
+
+        $this->kmatch->declineIntroduction($memberIntroduction);
+
+        return back()->with('success', __('kmatch_intro.declined_done'));
     }
 
     /** Guida "Come ottenere il massimo da K-Match" con controllo del profilo. */

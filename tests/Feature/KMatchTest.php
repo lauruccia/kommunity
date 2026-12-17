@@ -521,4 +521,97 @@ class KMatchTest extends TestCase
         ]);
         $this->assertNull((new \App\Services\KMatch\KMatchReliability)->publicLevel($b->id));
     }
+
+    public function test_discover_like_skip_and_mutual_match(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $c = $this->member('Bianca Legale', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $this->actingAs($a)->get(route('kmatch.discover'))->assertOk()->assertSee('Bruno Leggi')->assertSee('Bianca Legale');
+
+        // Anna salta Bianca: sparisce dai suggerimenti e dai match automatici
+        $this->actingAs($a)->post(route('kmatch.decide', $c), ['decision' => 'skip'])->assertRedirect(route('kmatch.discover'));
+        $this->actingAs($a)->get(route('kmatch.discover'))->assertDontSee('Bianca Legale');
+
+        // Anna sceglie Bruno: nessun match finché Bruno non sceglie lei
+        $this->actingAs($a)->post(route('kmatch.decide', $b), ['decision' => 'like']);
+        $this->assertSame(0, MemberMatch::query()->count());
+
+        $match = null;
+        $this->actingAs($b)->post(route('kmatch.decide', $a), ['decision' => 'like'])->assertRedirect();
+        $this->assertSame(2, MemberMatch::query()->where('source', 'mutual')->count());
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+        $this->assertSame('mutual', $match->reasons[0]['key']);
+        Notification::assertSentTo([$a, $b], KMatchProposedNotification::class);
+
+        app(KMatchService::class)->run();
+        $this->assertDatabaseMissing('member_matches', ['user_id' => $a->id, 'matched_user_id' => $c->id]);
+    }
+
+    public function test_warm_introduction_through_a_mutual_contact(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $friend = $this->member('Franco Amico', $this->designer);
+        $stranger = $this->member('Sara Estranea', $this->designer);
+        foreach ([$a, $b] as $u) {
+            OneToOneRequest::query()->create([
+                'requester_id' => $u->id, 'recipient_id' => $friend->id, 'goal' => 'x',
+                'meeting_mode' => 'online', 'status' => OneToOneStatus::Completed,
+            ]);
+        }
+
+        // Solo un contatto in comune può presentare
+        $this->actingAs($a)->post(route('kmatch.introductions.store'), [
+            'target_id' => $b->id, 'introducer_id' => $stranger->id, 'message' => 'Ciao',
+        ])->assertStatus(422);
+
+        $this->actingAs($a)->post(route('kmatch.introductions.store'), [
+            'target_id' => $b->id, 'introducer_id' => $friend->id, 'message' => 'Mi presenti Bruno?',
+        ])->assertRedirect();
+        Notification::assertSentTo($friend, \App\Notifications\KMatchIntroductionNotification::class, fn ($n) => $n->kind === 'request');
+
+        $intro = \App\Models\MemberIntroduction::query()->firstOrFail();
+        $this->actingAs($b)->post(route('kmatch.introductions.respond', $intro), ['action' => 'accept'])->assertForbidden();
+
+        $this->actingAs($friend)->get(route('kmatch.introductions'))->assertOk()->assertSee('Mi presenti Bruno?');
+        $this->actingAs($friend)->post(route('kmatch.introductions.respond', $intro), [
+            'action' => 'accept', 'note' => 'Lavorate con le stesse PMI.',
+        ])->assertRedirect();
+
+        $match = MemberMatch::query()->where('user_id', $b->id)->where('matched_user_id', $a->id)->firstOrFail();
+        $this->assertSame('intro', $match->source);
+        $this->actingAs($b)->get(route('kmatch.show', $match))->assertOk()
+            ->assertSee('Franco Amico vi ha presentati')->assertSee('Lavorate con le stesse PMI.');
+
+        // Già abbinati: niente nuova richiesta
+        $this->assertFalse(app(KMatchService::class)->canRequestIntroduction($a->id, $b->id));
+    }
+
+    public function test_monthly_recap_is_sent_once_per_month(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer);
+        OneToOneRequest::query()->create([
+            'requester_id' => $a->id, 'recipient_id' => $b->id, 'goal' => 'x', 'meeting_mode' => 'online',
+            'status' => OneToOneStatus::Completed, 'requested_at' => now()->subMonthNoOverflow()->startOfMonth()->addDays(3),
+        ]);
+
+        $this->artisan('kommunity:monthly-recap')->assertSuccessful();
+        Notification::assertSentTo($a, \App\Notifications\MonthlyRecapNotification::class,
+            fn ($n) => $n->stats['one_to_ones'] === 1 && $n->stats['reliability'] !== null);
+
+        $mail = (new \App\Notifications\MonthlyRecapNotification(['one_to_ones' => 1, 'referrals_given' => 0, 'referrals_recv' => 0,
+            'matches' => 2, 'open_matches' => 0, 'reliability' => 65, 'to_answer' => 0], 'novembre 2026', 'tip_referral'))->toMail($a);
+        $this->assertStringContainsString('novembre 2026', $mail->subject);
+        $this->assertContains('• 1 One-to-One fatto', $mail->introLines);
+
+        Notification::fake();
+        $this->artisan('kommunity:monthly-recap')->assertSuccessful();
+        Notification::assertNotSentTo($a, \App\Notifications\MonthlyRecapNotification::class);
+    }
 }

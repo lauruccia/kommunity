@@ -40,6 +40,12 @@ Schedule::command('kommunity:kmatch-maintenance')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── "Il tuo mese": il primo del mese alle 9:30, riepilogo del mese passato ──
+Schedule::command('kommunity:monthly-recap')
+    ->monthlyOn(1, '09:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Chat Pianeta temporanea: ogni notte cancella i messaggi oltre 30 giorni ──
 Schedule::command('kommunity:planet-chat-prune --days=30')
     ->dailyAt('03:40')

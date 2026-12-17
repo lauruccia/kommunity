@@ -6,6 +6,9 @@ use App\Enums\MemberProfileStatus;
 use App\Enums\OneToOneStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\MemberMatch;
+use App\Models\MemberIntroduction;
+use App\Models\MemberMatchInterest;
+use App\Notifications\KMatchIntroductionNotification;
 use App\Models\MemberMatchRun;
 use App\Models\MemberProfile;
 use App\Models\User;
@@ -93,6 +96,7 @@ class KMatchService
         uasort($seekers, fn ($x, $y) => ($openCount[$x['user_id']] ?? 0) <=> ($openCount[$y['user_id']] ?? 0));
 
         $history = $this->recentHistory(array_keys($seekers));
+        $interests = $this->interestMap();
 
         foreach ($seekers as $a) {
             $aId = $a['user_id'];
@@ -120,7 +124,17 @@ class KMatchService
                     continue; // stessa professione principale = concorrenti
                 }
 
+                // "Salta" da una delle due parti = non proporre questa coppia
+                if (($interests[$aId][$bId] ?? null) === MemberMatchInterest::SKIP
+                    || ($interests[$bId][$aId] ?? null) === MemberMatchInterest::SKIP) {
+                    continue;
+                }
+
                 $result = $this->scorer->score($a, $b);
+                // "Mi interessa" insegna all'algoritmo: +10 a chi è stato scelto
+                if (($interests[$aId][$bId] ?? null) === MemberMatchInterest::LIKE) {
+                    $result['score'] = min(100, $result['score'] + 10);
+                }
                 if ($result['score'] < $settings['min_score']) {
                     continue;
                 }
@@ -703,6 +717,184 @@ class KMatchService
         }
 
         return User::query()->whereIn('id', $common)->with('memberProfile')->orderBy('name')->limit($limit)->get();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  "Mi interessa / Salta": match a richiesta con doppio consenso
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** @return array<int,array<int,string>> user_id => [target_id => like|skip] */
+    private function interestMap(): array
+    {
+        if (! Schema::hasTable('member_match_interests')) {
+            return [];
+        }
+        $map = [];
+        foreach (MemberMatchInterest::query()->get(['user_id', 'target_user_id', 'decision']) as $i) {
+            $map[(int) $i->user_id][(int) $i->target_user_id] = $i->decision;
+        }
+
+        return $map;
+    }
+
+    /**
+     * Profili da proporre in "Scopri": compatibili, non ancora valutati né abbinati.
+     * Prima chi ha già detto "Mi interessa" a te, poi per affinità.
+     *
+     * @return array<int,array{user_id:int, score:int, reasons:array, likes_you:bool}>|null  null = utente non idoneo
+     */
+    public function discover(int $viewerId, int $limit = 6): ?array
+    {
+        $settings = $this->settings();
+        $snapshots = $this->snapshots($settings);
+        if (! isset($snapshots[$viewerId])) {
+            return null;
+        }
+
+        $a = $snapshots[$viewerId];
+        $excluded = $this->excludedPairs($settings);
+        $interests = $this->interestMap();
+        $minScore = max(30, $settings['min_score'] - 10);
+        $out = [];
+
+        foreach ($snapshots as $bId => $b) {
+            if ($bId === $viewerId || isset($excluded[MemberMatch::pairKey($viewerId, $bId)])
+                || isset($interests[$viewerId][$bId])
+                || ($interests[$bId][$viewerId] ?? null) === MemberMatchInterest::SKIP) {
+                continue;
+            }
+            if (! $this->compatibleScope($a, $b) || ! $this->compatibleScope($b, $a)) {
+                continue;
+            }
+            if ($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) {
+                continue;
+            }
+            $result = $this->scorer->score($a, $b);
+            if ($result['score'] < $minScore) {
+                continue;
+            }
+            $out[] = [
+                'user_id'   => $bId,
+                'score'     => $result['score'],
+                'reasons'   => $result['reasons_a'],
+                'likes_you' => ($interests[$bId][$viewerId] ?? null) === MemberMatchInterest::LIKE,
+            ];
+        }
+
+        usort($out, fn ($x, $y) => [(int) $y['likes_you'], $y['score']] <=> [(int) $x['likes_you'], $x['score']]);
+
+        return array_slice($out, 0, $limit);
+    }
+
+    /**
+     * Salva la scelta. Se è "Mi interessa" e l'altra persona aveva già scelto te,
+     * nasce subito il match (per entrambi, con notifica). Restituisce il match di $viewerId.
+     */
+    public function decide(int $viewerId, int $targetId, string $decision): ?MemberMatch
+    {
+        MemberMatchInterest::query()->updateOrCreate(
+            ['user_id' => $viewerId, 'target_user_id' => $targetId],
+            ['decision' => $decision]
+        );
+
+        if ($decision !== MemberMatchInterest::LIKE) {
+            return null;
+        }
+
+        $mutual = MemberMatchInterest::query()
+            ->where('user_id', $targetId)->where('target_user_id', $viewerId)
+            ->where('decision', MemberMatchInterest::LIKE)->exists();
+        if (! $mutual || MemberMatch::query()->where('pair_key', MemberMatch::pairKey($viewerId, $targetId))->exists()) {
+            return null;
+        }
+
+        return $this->createReasonedPair($viewerId, $targetId, 'mutual', ['key' => 'mutual', 'params' => []]);
+    }
+
+    /**
+     * Crea una coppia calcolando punteggio e motivi, con un motivo speciale in testa
+     * (match reciproco, presentazione di un contatto).
+     */
+    public function createReasonedPair(int $aId, int $bId, string $source, array $leadReason): MemberMatch
+    {
+        $snaps = $this->snapshots($this->settings(), [$aId, $bId], ignoreEligibility: true);
+        $result = isset($snaps[$aId], $snaps[$bId])
+            ? $this->scorer->score($snaps[$aId], $snaps[$bId])
+            : ['score' => 0, 'breakdown' => [], 'reasons_a' => [], 'reasons_b' => []];
+        array_unshift($result['reasons_a'], $leadReason);
+        array_unshift($result['reasons_b'], $leadReason);
+
+        return $this->createPair($aId, $bId, $result, $source)[0];
+    }
+
+    // ─────────────────────────────────────────────────────────────────────
+    //  Presentazione calda tramite un contatto in comune
+    // ─────────────────────────────────────────────────────────────────────
+
+    /** Si può chiedere: esiste un contatto in comune, non siete già abbinati, nessuna richiesta in corso. */
+    public function canRequestIntroduction(int $requesterId, int $targetId): bool
+    {
+        if ($requesterId === $targetId
+            || MemberMatch::query()->where('pair_key', MemberMatch::pairKey($requesterId, $targetId))->exists()
+            || MemberIntroduction::query()->where('requester_id', $requesterId)->where('target_id', $targetId)
+                ->where('status', MemberIntroduction::PENDING)->exists()) {
+            return false;
+        }
+
+        return true;
+    }
+
+    public function requestIntroduction(int $requesterId, int $targetId, int $introducerId, ?string $message): MemberIntroduction
+    {
+        $intro = MemberIntroduction::query()->create([
+            'requester_id'  => $requesterId,
+            'target_id'     => $targetId,
+            'introducer_id' => $introducerId,
+            'message'       => $message,
+            'status'        => MemberIntroduction::PENDING,
+        ]);
+
+        $this->notifyUser($introducerId, new KMatchIntroductionNotification($intro, 'request'));
+
+        return $intro;
+    }
+
+    /** L'intermediario accetta: nasce il match tra le due persone, con la sua nota. */
+    public function acceptIntroduction(MemberIntroduction $intro, ?string $note): ?MemberMatch
+    {
+        $intro->update(['status' => MemberIntroduction::ACCEPTED, 'introducer_note' => $note, 'responded_at' => now()]);
+
+        if (MemberMatch::query()->where('pair_key', MemberMatch::pairKey($intro->requester_id, $intro->target_id))->exists()) {
+            return null;
+        }
+
+        $introducer = User::find($intro->introducer_id);
+        $reason = $note
+            ? ['key' => 'intro_note', 'params' => ['introducer' => $introducer?->name, 'note' => $note]]
+            : ['key' => 'intro', 'params' => ['introducer' => $introducer?->name]];
+
+        return $this->createReasonedPair($intro->requester_id, $intro->target_id, 'intro', $reason);
+    }
+
+    public function declineIntroduction(MemberIntroduction $intro): void
+    {
+        $intro->update(['status' => MemberIntroduction::DECLINED, 'responded_at' => now()]);
+        $this->notifyUser($intro->requester_id, new KMatchIntroductionNotification($intro, 'declined'));
+    }
+
+    private function notifyUser(int $userId, $notification): void
+    {
+        try {
+            $user = User::find($userId);
+            if ($user) {
+                if ($user->locale) {
+                    $notification->locale($user->locale);
+                }
+                $user->notify($notification);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('K-Match: notifica non inviata', ['user' => $userId, 'error' => $e->getMessage()]);
+        }
     }
 
     /** Coppie da non riproporre: già abbinate o con un 1:1 recente. */

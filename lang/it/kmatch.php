@@ -147,4 +147,7 @@ return [
     'no_response_subject'  => ':name aspetta una tua risposta',
     'no_response_line'     => ':name ci dice di non aver ricevuto risposta al vostro K-Match. Hai :days giorni per rispondere: dopo, il match si chiude e la tua affidabilità scende.',
     'no_response_cta'      => 'Rispondi ora',
+    'reason_mutual'     => 'Vi siete scelti a vicenda con "Mi interessa".',
+    'reason_intro'      => ':introducer vi ha presentati: vi conosce entrambi.',
+    'reason_intro_note' => ':introducer vi ha presentati: «:note»',
 ];

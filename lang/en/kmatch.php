@@ -144,4 +144,7 @@ return [
     'no_response_subject'  => ':name is waiting for your reply',
     'no_response_line'     => ':name tells us they got no reply about your K-Match. You have :days days to reply: after that the match closes and your reliability drops.',
     'no_response_cta'      => 'Reply now',
+    'reason_mutual'     => 'You chose each other with "I\'m interested".',
+    'reason_intro'      => ':introducer introduced you: they know you both.',
+    'reason_intro_note' => ':introducer introduced you: “:note”',
 ];

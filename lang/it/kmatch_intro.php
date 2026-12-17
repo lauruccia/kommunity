@@ -1,0 +1,37 @@
+<?php
+
+return [
+    'title'  => 'Presentazioni',
+    'intro'  => 'Una presentazione da un contatto comune funziona meglio di un messaggio a freddo. Qui trovi chi ti chiede di presentarlo e le presentazioni che hai chiesto tu.',
+    'todo_section' => 'Ti chiedono di presentarli',
+    'todo_empty'   => 'Nessuna richiesta in attesa.',
+    'todo_line'    => ':requester vorrebbe conoscere :target e ha pensato a te, perché conosci entrambi.',
+    'note_label'   => 'Due righe per :target (facoltativo, finiscono nella presentazione)',
+    'note_placeholder' => 'Es. Vi conosco entrambi: lavorate con le stesse aziende e potreste aiutarvi.',
+    'accept'   => 'Presentali',
+    'decline'  => 'Non posso',
+    'accepted_done' => 'Grazie! Abbiamo creato il K-Match tra loro, con la tua presentazione.',
+    'declined_done' => 'Ok, abbiamo avvisato chi te l\'ha chiesto.',
+    'sent_section' => 'Presentazioni che hai chiesto',
+    'sent_empty'   => 'Non hai ancora chiesto presentazioni. Le chiedi dal profilo di un membro, se avete un contatto in comune.',
+    'sent_line'    => ':introducer → :target',
+    'done_section' => 'Presentazioni che hai gestito',
+    'status_pending'  => 'In attesa',
+    'status_accepted' => 'Fatta',
+    'status_declined' => 'Non possibile',
+    'requested'    => 'Richiesta inviata a :name. Ti avvisiamo appena risponde.',
+
+    'box_title'   => 'Chiedi una presentazione',
+    'box_help'    => 'Avete contatti in comune: chiedi a uno di loro di presentarti a :name. Se accetta, nasce subito un K-Match tra voi.',
+    'box_who'     => 'Chi ti presenta',
+    'box_message' => 'Messaggio per chi ti presenta',
+    'box_default' => 'Ciao! Vedo che conosci :name: ti va di presentarci? Credo che potremmo collaborare.',
+    'box_submit'  => 'Chiedi la presentazione',
+
+    'mail_request_subject'  => ':requester ti chiede di presentarlo a :target',
+    'mail_request_line'     => ':requester vorrebbe conoscere :target e ha pensato a te, perché li conosci entrambi. Con un clic li presenti: nasce un K-Match tra loro con le tue due righe.',
+    'mail_request_cta'      => 'Vedi la richiesta',
+    'mail_declined_subject' => ':introducer non può presentarti a :target',
+    'mail_declined_line'    => ':introducer al momento non può presentarti a :target. Puoi chiederlo a un altro contatto in comune o scrivergli direttamente.',
+    'mail_declined_cta'     => 'Le tue presentazioni',
+];

@@ -24,6 +24,7 @@ class EmailPreferences
         'referrals',
         'events',
         'matches',
+        'recap',
     ];
 
     /** Notifica → categoria. Le classi non elencate sono email di servizio. */
@@ -44,6 +45,8 @@ class EmailPreferences
         Notifications\EventCancelledNotification::class          => 'events',
         Notifications\KMatchProposedNotification::class          => 'matches',
         Notifications\KMatchReminderNotification::class          => 'matches',
+        Notifications\KMatchIntroductionNotification::class      => 'matches',
+        Notifications\MonthlyRecapNotification::class            => 'recap',
     ];
 
     public static function categoryFor(object $notification): ?string

@@ -393,4 +393,5 @@
 {{-- Interazioni con questo membro (solo per utenti autenticati non-proprietari) --}}
 @if (auth()->check() && auth()->id() !== $user->id)
     @include('members._interactions')
+    @include('kmatch._intro_request')
 @endif

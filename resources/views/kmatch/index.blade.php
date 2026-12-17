@@ -6,6 +6,17 @@
             <p class="km-eyebrow">{{ __('kmatch.eyebrow') }}</p>
             <h1>{{ __('kmatch.index_title') }}</h1>
             <p>{{ __('kmatch.index_intro') }}</p>
+            @if ($enabled)
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0;">
+                    <a href="{{ route('kmatch.discover') }}" class="km-cta-primary">{{ __('kmatch_discover.cta') }}</a>
+                    <a href="{{ route('kmatch.introductions') }}" class="km-cta-secondary">
+                        {{ __('kmatch_intro.title') }}
+                        @if ($introsToDo > 0)
+                            <span style="display:inline-grid;place-items:center;min-width:1.3rem;height:1.3rem;border-radius:999px;background:#f59e0b;color:#1c1917;font-size:.75rem;font-weight:700;margin-left:.35rem;">{{ $introsToDo }}</span>
+                        @endif
+                    </a>
+                </div>
+            @endif
             <p class="km-page-links">
                 <a href="{{ route('kmatch.guide') }}">{{ __('kmatch_guide.link') }}</a>
                 · <a href="{{ route('profile.notifications.edit') }}">{{ __('kmatch.prefs_link') }}</a>

@@ -51,4 +51,6 @@ return [
     'kmatch_pause'       => 'Pausa fino al (facoltativo)',
     'kmatch_pause_help'  => 'Per esempio durante le vacanze: fino a quella data non ricevi nuovi match. Lascia vuoto per nessuna pausa.',
     'kmatch_paused_until'=> 'K-Match è in pausa fino al :date. Svuota il campo per riprendere subito.',
+    'cat_recap'          => 'Il tuo mese',
+    'cat_recap_help'     => 'Riepilogo mensile: One-to-One, referenze, match e affidabilità.',
 ];

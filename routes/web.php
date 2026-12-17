@@ -190,6 +190,11 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     // ── K-Match ──────────────────────────────────────────────────────────────
     Route::get('/k-match', [KMatchController::class, 'index'])->name('kmatch.index');
     Route::get('/k-match/guida', [KMatchController::class, 'guide'])->name('kmatch.guide');
+    Route::get('/k-match/scopri', [KMatchController::class, 'discover'])->name('kmatch.discover');
+    Route::post('/k-match/scopri/{user}', [KMatchController::class, 'decide'])->middleware('throttle:30,1')->name('kmatch.decide');
+    Route::get('/k-match/presentazioni', [KMatchController::class, 'introductions'])->name('kmatch.introductions');
+    Route::post('/k-match/presentazioni', [KMatchController::class, 'requestIntroduction'])->middleware('throttle:5,1')->name('kmatch.introductions.store');
+    Route::post('/k-match/presentazioni/{memberIntroduction}/rispondi', [KMatchController::class, 'respondIntroduction'])->middleware('throttle:10,1')->name('kmatch.introductions.respond');
     Route::post('/k-match/guida/consigli-ai', [KMatchController::class, 'coach'])->middleware('throttle:3,1')->name('kmatch.coach');
     Route::get('/k-match/{memberMatch}', [KMatchController::class, 'show'])->whereNumber('memberMatch')->name('kmatch.show');
     Route::post('/k-match/{memberMatch}/rifiuta', [KMatchController::class, 'decline'])->middleware('throttle:10,1')->name('kmatch.decline');
