@@ -758,4 +758,19 @@ class KMatchTest extends TestCase
         $this->artisan('kommunity:planet-star')->assertSuccessful();
         $this->assertSame(1, \App\Models\PlanetStar::query()->count());
     }
+
+    public function test_members_without_subscription_are_eligible_by_default(): void
+    {
+        $this->flag('ai_matching', true, ['min_score' => '40', 'per_run' => '1']);
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $service = app(KMatchService::class);
+        $this->assertNotContains('subscription', $service->eligibilityIssues($a));
+        $service->run($a->id);
+        $this->assertTrue(MemberMatch::query()->where('user_id', $a->id)->where('matched_user_id', $b->id)->exists());
+
+        $this->flag('ai_matching', true, ['min_score' => '40', 'require_subscription' => '1']);
+        $this->assertContains('subscription', app(KMatchService::class)->eligibilityIssues($a));
+    }
 }

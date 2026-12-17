@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Schema;
  *
  * Impostazioni dal feature flag `ai_matching` (Admin › Feature flags):
  *   min_score, per_run, max_open, expire_days, reminder_days ("7,14"),
- *   require_subscription (1/0), exclude_recent_days.
+ *   require_subscription (1/0, default 0 = K-Match per tutti i membri), exclude_recent_days.
  */
 class KMatchService
 {
@@ -64,7 +64,7 @@ class KMatchService
             'max_open'             => max(1, (int) ($s['max_open'] ?? 3)),
             'expire_days'          => max(1, (int) ($s['expire_days'] ?? 21)),
             'reminder_days'        => array_values(array_filter(array_map('intval', explode(',', (string) ($s['reminder_days'] ?? '7,14'))))),
-            'require_subscription' => (bool) (int) ($s['require_subscription'] ?? 1),
+            'require_subscription' => (bool) (int) ($s['require_subscription'] ?? 0),
             'exclude_recent_days'  => (int) ($s['exclude_recent_days'] ?? 180),
             'contact_nudge_hours'  => max(1, (int) ($s['contact_nudge_hours'] ?? 48)),
             'penalty_days'         => max(1, (int) ($s['penalty_days'] ?? 180)),

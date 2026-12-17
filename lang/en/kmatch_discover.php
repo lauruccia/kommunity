@@ -15,7 +15,7 @@ return [
     'limit_title' => 'That\'s enough for today',
     'limit_body'  => 'You made 20 choices today. Come back tomorrow for new profiles.',
     'not_eligible_title' => 'K-Match is not active for you yet',
-    'not_eligible_body'  => 'To see suggestions you need a complete, visible profile, K-Match on in your preferences (not paused) and an active subscription.',
+    'not_eligible_body'  => 'To see suggestions you need a complete, visible profile, K-Match on in your preferences (not paused) and a verified email.',
     'issues_intro' => "Here is what your account is missing:",
     'issue_fix' => "Fix it",
     'issue_no_profile' => "You don't have a member profile yet.",

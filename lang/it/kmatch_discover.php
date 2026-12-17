@@ -15,7 +15,7 @@ return [
     'limit_title' => 'Basta per oggi',
     'limit_body'  => 'Hai fatto 20 scelte oggi. Torna domani per nuovi profili.',
     'not_eligible_title' => 'K-Match non è ancora attivo per te',
-    'not_eligible_body'  => 'Per vedere i suggerimenti servono profilo completo e visibile, K-Match attivo nelle preferenze (non in pausa) e un abbonamento attivo.',
+    'not_eligible_body'  => "Per vedere i suggerimenti servono profilo completo e visibile, K-Match attivo nelle preferenze (non in pausa) e l'email verificata.",
     'issues_intro' => "Ecco cosa manca sul tuo account:",
     'issue_fix' => "Sistema",
     'issue_no_profile' => "Non hai ancora un profilo membro.",
