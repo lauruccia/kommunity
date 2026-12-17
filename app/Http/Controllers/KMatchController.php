@@ -155,6 +155,7 @@ class KMatchController extends Controller
 
         return view('kmatch.discover', [
             'eligible'     => $suggestions !== null,
+            'issues'       => $suggestions === null ? $this->kmatch->eligibilityIssues($viewer) : [],
             'suggestions'  => $suggestions ?? [],
             'users'        => $users,
             'limitReached' => $limitReached,

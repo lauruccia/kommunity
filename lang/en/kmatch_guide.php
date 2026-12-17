@@ -69,4 +69,5 @@ return [
     'mutual_help'       => 'People you have both had a One-to-One with: you can ask them what working with :name is like.',
     'badge_title'       => 'K-Match reliability',
     'clients_cta'    => 'Add your typical clients',
+    'ai_link'        => 'AI tips on your profile',
 ];

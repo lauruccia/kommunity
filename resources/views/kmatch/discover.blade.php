@@ -24,7 +24,29 @@
             <div class="km-dark-panel km-empty">
                 <div class="km-empty-icon">✨</div>
                 <h2>{{ __('kmatch_discover.not_eligible_title') }}</h2>
-                <p>{{ __('kmatch_discover.not_eligible_body') }}</p>
+                @if (! empty($issues))
+                    <p>{{ __('kmatch_discover.issues_intro') }}</p>
+                    <ul style="list-style:none;padding:0;margin:.8rem auto 1.2rem;max-width:36rem;text-align:left;display:grid;gap:.5rem;">
+                        @foreach ($issues as $issue)
+                            @php
+                                $fix = match ($issue) {
+                                    'disabled', 'paused' => route('profile.notifications.edit'),
+                                    'subscription' => route('subscriptions.index'),
+                                    'onboarding', 'no_profile' => route('profile.edit'),
+                                    default => null,
+                                };
+                            @endphp
+                            <li style="display:flex;gap:.6rem;align-items:flex-start;">
+                                <span style="color:#f59e0b;font-weight:800;">!</span>
+                                <span>{{ __('kmatch_discover.issue_' . $issue) }}
+                                    @if ($fix) <a href="{{ $fix }}" style="text-decoration:underline;">{{ __('kmatch_discover.issue_fix') }}</a> @endif
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p>{{ __('kmatch_discover.not_eligible_body') }}</p>
+                @endif
                 <a href="{{ route('kmatch.guide') }}" class="km-cta-primary">{{ __('kmatch_guide.link') }}</a>
             </div>
         @elseif ($limitReached)

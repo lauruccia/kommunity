@@ -22,6 +22,7 @@
             @endif
             <p class="km-page-links">
                 <a href="{{ route('kmatch.guide') }}">{{ __('kmatch_guide.link') }}</a>
+                · <a href="{{ route('kmatch.guide') }}#ai">✨ {{ __('kmatch_guide.ai_link') }}</a>
                 · <a href="{{ route('profile.notifications.edit') }}">{{ __('kmatch.prefs_link') }}</a>
             </p>
         </div>

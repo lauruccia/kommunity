@@ -509,6 +509,52 @@ class KMatchService
     // ─────────────────────────────────────────────────────────────────────
 
     /**
+     * Perché un utente non entra in K-Match: stesse condizioni di snapshots().
+     * Restituisce le chiavi delle condizioni non soddisfatte (vuoto = idoneo).
+     *
+     * @return array<int,string>
+     */
+    public function eligibilityIssues(User $user): array
+    {
+        $p = $user->memberProfile;
+        if (! $p) {
+            return ['no_profile'];
+        }
+
+        $issues = [];
+        if (! $user->email_verified_at) {
+            $issues[] = 'email';
+        }
+        if (! $p->onboarding_completed) {
+            $issues[] = 'onboarding';
+        }
+        $status = $p->status instanceof \BackedEnum ? $p->status->value : $p->status;
+        if (! $p->is_active || ($status !== null && $status !== MemberProfileStatus::Active->value)) {
+            $issues[] = 'inactive';
+        }
+        if (! $p->is_visible_in_directory) {
+            $issues[] = 'hidden';
+        }
+        if (! $p->match_enabled) {
+            $issues[] = 'disabled';
+        }
+        if ($p->match_paused_until && Carbon::parse($p->match_paused_until)->toDateString() >= now()->toDateString()) {
+            $issues[] = 'paused';
+        }
+        if ($this->settings()['require_subscription']) {
+            $hasSub = $user->subscriptions()
+                ->whereIn('status', [SubscriptionStatus::Active->value, SubscriptionStatus::Trial->value])
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now()))
+                ->exists();
+            if (! $hasSub) {
+                $issues[] = 'subscription';
+            }
+        }
+
+        return $issues;
+    }
+
+    /**
      * Snapshot dei profili idonei, indicizzati per user_id.
      *
      * @param  array<int>|null  $onlyUserIds

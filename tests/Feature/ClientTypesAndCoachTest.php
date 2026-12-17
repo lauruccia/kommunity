@@ -89,4 +89,22 @@ class ClientTypesAndCoachTest extends TestCase
         Log::shouldHaveReceived('warning')->withArgs(fn ($msg, $ctx) => str_contains($msg, 'K-Match coach')
             && $ctx['status'] === 400 && str_contains($ctx['body'], 'API key not valid'));
     }
+
+    public function test_discover_explains_why_kmatch_is_not_active(): void
+    {
+        \App\Models\FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], ['is_enabled' => true]);
+        \Illuminate\Support\Facades\Cache::flush();
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $user->memberProfile()->update(['onboarding_completed' => true, 'is_active' => true, 'status' => 'active', 'is_visible_in_directory' => false, 'match_enabled' => true]);
+
+        $issues = app(\App\Services\KMatch\KMatchService::class)->eligibilityIssues($user->fresh());
+        $this->assertContains('hidden', $issues);
+        $this->assertContains('subscription', $issues);
+        $this->assertNotContains('disabled', $issues);
+
+        if (\App\Services\KMatch\KMatchService::enabled()) {
+            $this->actingAs($user)->get(route('kmatch.discover'))->assertOk()
+                ->assertSee(__('kmatch_discover.issue_subscription'));
+        }
+    }
 }

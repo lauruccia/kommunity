@@ -31,15 +31,6 @@
 
         <div class="kg-grid">
             <div style="display:grid;gap:1rem;align-content:start;">
-                <section class="km-dark-card km-box">
-                    <h2>{{ __('kmatch_guide.how_title') }}</h2>
-                    <ol class="kg-steps">
-                        @foreach (['weekly', 'criteria', 'contact', 'deadline', 'stars', 'no_reply', 'reliability'] as $i => $step)
-                            <li><span class="kg-num">{{ $i + 1 }}</span><span>{!! __('kmatch_guide.how_' . $step) !!}</span></li>
-                        @endforeach
-                    </ol>
-                </section>
-
                 <section class="km-dark-card km-box" id="ai">
                     <h2>{{ __('kmatch_guide.ai_title') }}</h2>
                     <p class="km-muted">{{ __('kmatch_guide.ai_intro') }}</p>
@@ -64,6 +55,15 @@
                         <p class="km-help">{{ __('kmatch_guide.ai_unavailable') }}</p>
                     @endif
                 </section>
+                <section class="km-dark-card km-box">
+                    <h2>{{ __('kmatch_guide.how_title') }}</h2>
+                    <ol class="kg-steps">
+                        @foreach (['weekly', 'criteria', 'contact', 'deadline', 'stars', 'no_reply', 'reliability'] as $i => $step)
+                            <li><span class="kg-num">{{ $i + 1 }}</span><span>{!! __('kmatch_guide.how_' . $step) !!}</span></li>
+                        @endforeach
+                    </ol>
+                </section>
+
             </div>
 
             <div style="display:grid;gap:1rem;align-content:start;">
