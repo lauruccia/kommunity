@@ -31,6 +31,17 @@ class ListMemberMatches extends ListRecords
         $opportunities = MemberMatch::query()->where('feedback_opportunity', true)->count();
         $avg = MemberMatch::query()->whereNotNull('feedback_rating')->avg('feedback_rating');
 
+        $valueLine = '';
+        if (\App\Services\Features::enabled('kmatch_value')) {
+            $v = app(\App\Services\KMatch\KMatchValue::class)->global();
+            $valueLine = sprintf(' · Valore generato: € %s da %d referenze', number_format($v['value'], 0, ',', '.'), $v['count']);
+        }
+
+        return $this->statsLine($total, $engaged, $booked, $opportunities, $avg) . $valueLine;
+    }
+
+    private function statsLine(int $total, int $engaged, int $booked, int $opportunities, $avg): string
+    {
         return sprintf(
             'Match proposti: %d · Contattati o incontrati: %d%% · Con One-to-One: %d%% · Opportunità nate: %d · Voto medio: %s',
             $total,

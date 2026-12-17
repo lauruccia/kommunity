@@ -50,6 +50,7 @@ class MemberMatch extends Model
         'one_to_one_request_id', 'created_by', 'notified_at', 'seen_at', 'responded_at',
         'reminded_at', 'reminder_count', 'feedback_at', 'expires_at',
         'contact_nudged_at', 'postponed_weeks', 'no_response_at', 'penalty_at',
+        'value_asked_count', 'value_asked_at',
     ];
 
     protected function casts(): array
@@ -71,6 +72,8 @@ class MemberMatch extends Model
             'postponed_weeks'      => 'integer',
             'no_response_at'       => 'datetime',
             'penalty_at'           => 'datetime',
+            'value_asked_count'    => 'integer',
+            'value_asked_at'       => 'datetime',
         ];
     }
 

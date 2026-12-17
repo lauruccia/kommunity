@@ -375,6 +375,12 @@
                             <p style="margin:0;font-size:.85rem;color:rgba(226,232,240,.7);">{{ __('dashboard.kmatch_next') }}</p>
                             <a href="{{ route('profile.notifications.edit') }}" class="kd-link" style="display:inline-block;margin-top:.7rem;">{{ __('dashboard.kmatch_prefs') }} →</a>
                         @endif
+                        @if (\App\Services\Features::enabled('kmatch_value'))
+                            @php $kmValue = app(\App\Services\KMatch\KMatchValue::class)->forUser(auth()->id()); @endphp
+                            <p class="kd-note" style="margin-top:.9rem;">💶 {{ $kmValue['count'] > 0
+                                ? __('kmatch_extra.value_dashboard', ['value' => number_format($kmValue['value'], 0, ',', '.'), 'count' => $kmValue['count']])
+                                : __('kmatch_extra.value_dashboard_none') }}</p>
+                        @endif
                     </section>
                 @endif
 
@@ -387,6 +393,9 @@
                             @endif
                         </div>
                     </div>
+                    @if ($planet && \App\Services\PlanetStars::enabled() && ($kmStar = app(\App\Services\PlanetStars::class)->latestForChapter((int) $planet['id'])))
+                        <p class="kd-note" style="margin:0 0 .8rem;">⭐ {{ __('kmatch_extra.star_dashboard', ['name' => __('kmatch_extra.star_name'), 'month' => $kmStar->monthLabel(), 'user' => $kmStar->user?->name]) }}</p>
+                    @endif
                     @if ($planet)
                         <div class="kd-chat">
                             @forelse ($planet['messages'] as $msg)

@@ -147,4 +147,8 @@ return [
     'reason_mutual'     => 'You chose each other with "I\'m interested".',
     'reason_intro'      => ':introducer introduced you: they know you both.',
     'reason_intro_note' => ':introducer introduced you: “:note”',
+    'reason_weekly_goal' => 'It fits your goal for this week: “:goal”.',
+    'value_subject'      => 'Did a referral come from your match with :name?',
+    'value_line'         => 'Some time ago K-Match introduced you to :name. If a referral or deal came out of it, record it: you will see the value your network generates.',
+    'value_cta'          => 'Record the referral',
 ];

@@ -237,6 +237,9 @@
                                     && in_array($kmLevel = app(\App\Services\KMatch\KMatchReliability::class)->publicLevel($user->id), ['good', 'high'], true))
                                     <div style="margin-top:.3rem;">@include('kmatch._badge', ['level' => $kmLevel])</div>
                                 @endif
+                                @if (\App\Services\PlanetStars::enabled() && ($kmStar = app(\App\Services\PlanetStars::class)->recentFor($user->id)))
+                                    <div style="margin-top:.3rem;"><span style="display:inline-flex;align-items:center;gap:.3rem;padding:.15rem .6rem;border-radius:999px;border:1px solid #eab308;color:#a16207;font-size:.75rem;font-weight:600;">⭐ {{ __('kmatch_extra.star_name') }} · {{ $kmStar->chapter?->name }} · {{ $kmStar->monthLabel() }}</span></div>
+                                @endif
 
                                 @php $heroSub = $onepage->hero_subtitle ?: $profile->company_name; @endphp
                                 @if ($heroSub)

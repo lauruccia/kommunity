@@ -23,6 +23,12 @@ class SendMonthlyRecap extends Command
 
     public function handle(MonthlyRecap $recap): int
     {
+        if (! \App\Services\Features::enabled('monthly_recap', true)) {
+            $this->info('Email "Il tuo mese" spenta (feature flag monthly_recap).');
+
+            return self::SUCCESS;
+        }
+
         $from = now()->subMonthNoOverflow()->startOfMonth();
         $to = $from->copy()->endOfMonth();
         $key = $from->format('Y-m');

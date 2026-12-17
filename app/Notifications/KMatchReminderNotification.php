@@ -13,6 +13,7 @@ use Illuminate\Notifications\Notification;
  *       | 'feedback' (One-to-One completato: com'è andata?)
  *       | 'contact' (48 ore e nessuno ha scritto: scrivigli)
  *       | 'no_response' (l'altra persona dice di non aver ricevuto risposta)
+ *       | 'value' (30/60/90 giorni dopo: è nata una referenza?)
  */
 class KMatchReminderNotification extends Notification implements ShouldQueue
 {
@@ -36,8 +37,13 @@ class KMatchReminderNotification extends Notification implements ShouldQueue
             ->subject(__("kmatch.{$this->kind}_subject", ['name' => $name]))
             ->greeting(__('kmatch.mail_greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
             ->line(__("kmatch.{$this->kind}_line", ['name' => $name, 'days' => $days, 'score' => $this->match->score]))
-            ->action(__("kmatch.{$this->kind}_cta"), route('kmatch.show', $this->match))
+            ->action(__("kmatch.{$this->kind}_cta"), $this->url())
             ->salutation(__('kmatch.mail_salutation'));
+    }
+
+    private function url(): string
+    {
+        return $this->kind === 'value' ? route('referrals.index') : route('kmatch.show', $this->match);
     }
 
     public function toArray(object $notifiable): array
@@ -46,11 +52,12 @@ class KMatchReminderNotification extends Notification implements ShouldQueue
             'type'  => 'kmatch_' . $this->kind,
             'title' => __("kmatch.{$this->kind}_subject", ['name' => $this->match->matchedUser?->name]),
             'body'  => '',
-            'url'   => route('kmatch.show', $this->match),
+            'url'   => $this->url(),
             'icon'  => match ($this->kind) {
                 'feedback' => '⭐',
                 'contact' => '✉️',
                 'no_response' => '⚠️',
+                'value' => '💶',
                 default => '⏳',
             },
         ];

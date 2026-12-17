@@ -9,6 +9,9 @@
             @if ($enabled)
                 <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin:.6rem 0;">
                     <a href="{{ route('kmatch.discover') }}" class="km-cta-primary">{{ __('kmatch_discover.cta') }}</a>
+                    @if (\App\Services\KMatch\KMatchTables::enabled())
+                        <a href="{{ route('kmatch.tables') }}" class="km-cta-secondary">{{ __('kmatch_extra.tables_title') }}</a>
+                    @endif
                     <a href="{{ route('kmatch.introductions') }}" class="km-cta-secondary">
                         {{ __('kmatch_intro.title') }}
                         @if ($introsToDo > 0)
@@ -22,6 +25,50 @@
                 · <a href="{{ route('profile.notifications.edit') }}">{{ __('kmatch.prefs_link') }}</a>
             </p>
         </div>
+
+        @if ($enabled && $goalOn && $profile)
+            @php
+                $goalActive = $profile->match_goal_set_at && $profile->match_goal_set_at->gte(now()->subDays(\App\Services\KMatch\KMatchService::GOAL_DAYS));
+                $skipping = $profile->match_paused_until && $profile->match_paused_until->gte(today());
+            @endphp
+            <section class="km-dark-card km-box" style="margin-bottom:1.2rem;border:1px solid rgba(139,197,63,.35);">
+                <h2>🎯 {{ __('kmatch_extra.goal_title') }}</h2>
+                <p class="km-muted" style="margin-top:0;">{{ __('kmatch_extra.goal_help') }}</p>
+                @if ($skipping)
+                    <p class="km-help">{{ __('kmatch_extra.goal_skipping', ['date' => $profile->match_paused_until->translatedFormat('j F')]) }}</p>
+                @endif
+                <form method="POST" action="{{ route('kmatch.goal') }}" style="display:grid;gap:.6rem;">
+                    @csrf
+                    <div style="display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));">
+                        <div class="km-form-row" style="margin:0;">
+                            <label for="km-goal-text">{{ __('kmatch_extra.goal_text') }}</label>
+                            <input id="km-goal-text" type="text" name="goal" maxlength="200" class="km-dark-input" value="{{ $goalActive ? $profile->match_goal : '' }}" placeholder="{{ __('kmatch_extra.goal_placeholder') }}">
+                        </div>
+                        <div class="km-form-row" style="margin:0;">
+                            <label for="km-goal-prof">{{ __('kmatch_extra.goal_profession') }}</label>
+                            <select id="km-goal-prof" name="profession_id" class="km-dark-input">
+                                <option value="">—</option>
+                                @foreach ($professions as $prof)
+                                    <option value="{{ $prof->id }}" @selected($goalActive && (int) $profile->match_goal_profession_id === $prof->id)>{{ $prof->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+                        <button type="submit" name="action" value="save" class="km-cta-primary">{{ __('kmatch_extra.goal_save') }}</button>
+                        @if ($goalActive)
+                            <button type="submit" name="action" value="clear" class="km-cta-secondary">{{ __('kmatch_extra.goal_clear') }}</button>
+                        @endif
+                        @unless ($skipping)
+                            <button type="submit" name="action" value="skip" class="km-cta-secondary">{{ __('kmatch_extra.goal_skip') }}</button>
+                        @endunless
+                    </div>
+                    @if ($goalActive)
+                        <p class="km-help" style="margin:0;">{{ __('kmatch_extra.goal_active_until', ['date' => $profile->match_goal_set_at->copy()->addDays(\App\Services\KMatch\KMatchService::GOAL_DAYS)->translatedFormat('j F')]) }}</p>
+                    @endif
+                </form>
+            </section>
+        @endif
 
         @if ($open->isEmpty() && $past->isEmpty())
             <div class="km-dark-panel km-empty">

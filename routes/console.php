@@ -46,6 +46,18 @@ Schedule::command('kommunity:monthly-recap')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Stella del Pianeta (1° del mese 8:00) e Tavolo da 4 (1° del mese 10:00) ──
+// Entrambi gated dai feature flag planet_star e kmatch_tables.
+Schedule::command('kommunity:planet-star')
+    ->monthlyOn(1, '08:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
+Schedule::command('kommunity:kmatch-tables')
+    ->monthlyOn(1, '10:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Chat Pianeta temporanea: ogni notte cancella i messaggi oltre 30 giorni ──
 Schedule::command('kommunity:planet-chat-prune --days=30')
     ->dailyAt('03:40')

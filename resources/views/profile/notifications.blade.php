@@ -63,6 +63,13 @@
                             @endif
                         </span>
                     </div>
+                    @if (\App\Services\KMatch\KMatchTables::enabled())
+                        <label class="km-toggle-row">
+                            <input type="hidden" name="match_tables" value="0">
+                            <input type="checkbox" name="match_tables" value="1" @checked($profile->match_tables ?? true)>
+                            <div><strong>{{ __('kmatch_extra.pref_tables') }}</strong><span>{{ __('kmatch_extra.pref_tables_help') }}</span></div>
+                        </label>
+                    @endif
                     <div class="km-form-row">
                         <label for="match_scope">{{ __('email_prefs.kmatch_scope') }}</label>
                         <select id="match_scope" name="match_scope" class="km-dark-input">

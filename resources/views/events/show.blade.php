@@ -173,6 +173,8 @@
                     @endif
                 </div>
 
+                @include('kmatch._event_meet')
+
                 {{-- Gestione evento (solo manager) --}}
                 @if ($canManageEvent)
                 <div class="km-portal-panel p-6">

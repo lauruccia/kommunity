@@ -150,4 +150,8 @@ return [
     'reason_mutual'     => 'Vi siete scelti a vicenda con "Mi interessa".',
     'reason_intro'      => ':introducer vi ha presentati: vi conosce entrambi.',
     'reason_intro_note' => ':introducer vi ha presentati: «:note»',
+    'reason_weekly_goal' => 'Risponde al tuo obiettivo della settimana: «:goal».',
+    'value_subject'      => 'Dal match con :name è nata una referenza?',
+    'value_line'         => 'Un po\' di tempo fa K-Match ti ha presentato :name. Se tra voi è nata una referenza o un affare, registralo: così vedi il valore che genera la tua rete.',
+    'value_cta'          => 'Registra la referenza',
 ];

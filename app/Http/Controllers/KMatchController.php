@@ -31,9 +31,104 @@ class KMatchController extends Controller
             'open'    => $matches->filter(fn (MemberMatch $m) => $m->isOpen()),
             'past'    => $matches->reject(fn (MemberMatch $m) => $m->isOpen()),
             'enabled' => KMatchService::enabled(),
+            'goalOn'     => \App\Services\Features::enabled('kmatch_weekly_goal'),
+            'profile'    => $request->user()->memberProfile,
+            'professions' => \App\Services\Features::enabled('kmatch_weekly_goal')
+                ? \App\Models\Profession::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect(),
             'introsToDo' => MemberIntroduction::query()->where('introducer_id', $request->user()->id)
                 ->where('status', MemberIntroduction::PENDING)->count(),
         ]);
+    }
+
+    /** Obiettivo della settimana: salva, cancella o salta questa settimana. */
+    public function goal(Request $request): RedirectResponse
+    {
+        abort_unless(\App\Services\Features::enabled('kmatch_weekly_goal'), 404);
+        $profile = $request->user()->memberProfile;
+        abort_unless($profile, 422);
+
+        $data = $request->validate([
+            'action'        => ['required', Rule::in(['save', 'clear', 'skip'])],
+            'goal'          => ['nullable', 'string', 'max:200'],
+            'profession_id' => ['nullable', 'integer', 'exists:professions,id'],
+        ]);
+
+        if ($data['action'] === 'skip') {
+            // Nessun match lunedì prossimo: pausa fino al lunedì successivo compreso.
+            $profile->update(['match_paused_until' => now()->next(\Carbon\CarbonInterface::MONDAY)->toDateString()]);
+
+            return back()->with('success', __('kmatch_extra.goal_skipped'));
+        }
+
+        if ($data['action'] === 'clear' || (blank($data['goal'] ?? null) && empty($data['profession_id']))) {
+            $profile->update(['match_goal' => null, 'match_goal_profession_id' => null, 'match_goal_set_at' => null]);
+
+            return back()->with('success', __('kmatch_extra.goal_cleared'));
+        }
+
+        $profile->update([
+            'match_goal'               => $data['goal'] ?? null,
+            'match_goal_profession_id' => $data['profession_id'] ?? null,
+            'match_goal_set_at'        => now(),
+        ]);
+
+        return back()->with('success', __('kmatch_extra.goal_saved'));
+    }
+
+    /** "Chi incontrare all'evento": prenota 15 minuti con un altro iscritto. */
+    public function eventMeet(Request $request, \App\Models\Event $event, User $user, \App\Services\KMatch\EventMatchmaking $em): RedirectResponse
+    {
+        abort_unless(\App\Services\KMatch\EventMatchmaking::enabled(), 404);
+        $me = $request->user();
+        abort_if($user->id === $me->id, 422);
+        abort_unless($event->starts_at && $event->starts_at->isFuture(), 422);
+        abort_unless($em->isAttending($event, $me->id) && $em->isAttending($event, $user->id), 403);
+
+        $allowed = collect($em->slots($event))->map(fn ($t) => $t->format('Y-m-d H:i'))->all();
+        $data = $request->validate(['at' => ['required', 'string', Rule::in($allowed)]]);
+        abort_if($em->alreadyBooked($event, $me->id, $user->id), 422);
+
+        $oto = \App\Models\OneToOneRequest::query()->create([
+            'requester_id'     => $me->id,
+            'recipient_id'     => $user->id,
+            'requested_at'     => \Illuminate\Support\Carbon::createFromFormat('Y-m-d H:i', $data['at'], $event->starts_at->getTimezone()),
+            'meeting_mode'     => 'in_person',
+            'meeting_location' => \Illuminate\Support\Str::limit((string) ($event->location ?: $event->title), 250, ''),
+            'goal'             => __('kmatch_extra.event_goal', ['event' => $event->title, 'minutes' => \App\Services\KMatch\EventMatchmaking::SLOT_MINUTES]),
+            'status'           => \App\Enums\OneToOneStatus::Pending,
+        ]);
+        $oto->load('requester');
+        $user->notify(new \App\Notifications\OneToOneReceivedNotification($oto));
+
+        return back()->with('success', __('kmatch_extra.event_booked_done', ['name' => $user->name]));
+    }
+
+    /** Tavolo da 4: i miei tavoli (prossimi e passati). */
+    public function tables(Request $request): View
+    {
+        abort_unless(\App\Services\KMatch\KMatchTables::enabled(), 404);
+        $uid = $request->user()->id;
+
+        $tables = \App\Models\KMatchTable::query()
+            ->whereHas('members', fn ($q) => $q->where('user_id', $uid))
+            ->with(['members.user.memberProfile.professions'])
+            ->orderByDesc('scheduled_at')->limit(12)->get();
+
+        return view('kmatch.tables', [
+            'upcoming' => $tables->filter(fn ($t) => $t->scheduled_at->gte(now()->subHours(2)))->sortBy('scheduled_at'),
+            'past'     => $tables->filter(fn ($t) => $t->scheduled_at->lt(now()->subHours(2))),
+            'uid'      => $uid,
+        ]);
+    }
+
+    public function tableRespond(Request $request, \App\Models\KMatchTable $table): RedirectResponse
+    {
+        abort_unless(\App\Services\KMatch\KMatchTables::enabled(), 404);
+        $member = $table->members()->where('user_id', $request->user()->id)->firstOrFail();
+        $data = $request->validate(['status' => ['required', Rule::in([\App\Models\KMatchTableMember::CONFIRMED, \App\Models\KMatchTableMember::DECLINED])]]);
+        $member->update(['status' => $data['status']]);
+
+        return back()->with('success', __('kmatch_extra.table_' . $data['status'] . '_done'));
     }
 
     /** Massimo di "Mi interessa / Salta" al giorno. */

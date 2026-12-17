@@ -614,4 +614,148 @@ class KMatchTest extends TestCase
         $this->artisan('kommunity:monthly-recap')->assertSuccessful();
         Notification::assertNotSentTo($a, \App\Notifications\MonthlyRecapNotification::class);
     }
+
+    protected function flag(string $key, bool $on = true, array $settings = []): void
+    {
+        FeatureFlag::query()->updateOrCreate(['key' => $key], ['name' => $key, 'is_enabled' => $on, 'settings' => $settings ?: null]);
+        Cache::flush();
+    }
+
+    public function test_weekly_goal_guides_the_next_match_and_skip_week(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer, $this->designer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $d = $this->member('Dora Design', $this->designer, [$this->accountant], [$this->smallBiz]);
+
+        $this->actingAs($a)->post(route('kmatch.goal'), ['action' => 'save', 'goal' => 'Un designer'])->assertNotFound();
+
+        $this->flag('kmatch_weekly_goal');
+        $this->actingAs($a)->get(route('kmatch.index'))->assertOk()->assertSee('Il tuo obiettivo della settimana');
+        $this->actingAs($a)->post(route('kmatch.goal'), [
+            'action' => 'save', 'goal' => 'Un designer per il nuovo sito', 'profession_id' => $this->designer,
+        ])->assertRedirect();
+
+        app(KMatchService::class)->run($a->id);
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+        $this->assertSame($d->id, $match->matched_user_id);
+        $this->assertSame('weekly_goal', $match->reasons[0]['key']);
+
+        $this->actingAs($a)->post(route('kmatch.goal'), ['action' => 'skip'])->assertRedirect();
+        $this->assertTrue($a->memberProfile->fresh()->match_paused_until->isMonday());
+    }
+
+    public function test_value_question_at_30_days_and_value_totals(): void
+    {
+        Notification::fake();
+        $this->flag('kmatch_value');
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        app(KMatchService::class)->run();
+        $match = MemberMatch::query()->where('user_id', $a->id)->firstOrFail();
+        $match->update(['status' => MemberMatch::STATUS_CONTACTED]);
+
+        $this->travel(31)->days();
+        app(KMatchService::class)->maintenance();
+        Notification::assertSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'value');
+        $this->assertSame(1, $match->fresh()->value_asked_count);
+
+        \App\Models\Referral::query()->create([
+            'sender_id' => $b->id, 'recipient_id' => $a->id, 'title' => 'Cliente PMI',
+            'status' => \App\Enums\ReferralStatus::Confirmed, 'estimated_value' => 1000, 'approved_value' => 2500,
+        ]);
+        $v = app(\App\Services\KMatch\KMatchValue::class)->forUser($a->id);
+        $this->assertSame(1, $v['count']);
+        $this->assertEquals(2500.0, $v['value']);
+        $this->assertEquals(2500.0, app(\App\Services\KMatch\KMatchValue::class)->global()['value']);
+
+        // Referenza registrata → niente altre domande
+        $this->travel(30)->days();
+        app(KMatchService::class)->maintenance();
+        $this->assertSame(3, $match->fresh()->value_asked_count);
+
+        $this->actingAs($a)->get(route('dashboard'))->assertOk()->assertSee('Valore generato dai tuoi K-Match');
+    }
+
+    public function test_event_matchmaking_suggests_and_books_15_minutes(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $event = \App\Models\Event::query()->create([
+            'title' => 'Aperitivo', 'slug' => 'aperitivo-km', 'type' => \App\Enums\EventType::Networking,
+            'starts_at' => now()->addDays(3)->setTime(18, 0), 'ends_at' => now()->addDays(3)->setTime(20, 0),
+            'status' => 'published', 'is_published' => true, 'location' => 'Milano',
+        ]);
+        foreach ([$a, $b] as $u) {
+            \App\Models\EventRegistration::query()->create(['event_id' => $event->id, 'user_id' => $u->id, 'status' => 'attending', 'registered_at' => now()]);
+        }
+        $em = app(\App\Services\KMatch\EventMatchmaking::class);
+        $this->assertSame($b->id, $em->suggestions($event, $a)[0]['user']->id);
+
+        $at = now()->addDays(3)->setTime(18, 30)->format('Y-m-d H:i');
+        $this->actingAs($a)->post(route('kmatch.event-meet', [$event, $b]), ['at' => $at])->assertNotFound();
+
+        $this->flag('event_matchmaking');
+        $this->actingAs($a)->get(route('events.show', $event))->assertOk()->assertSee('Chi incontrare all')->assertSee('Bruno Leggi');
+        $this->actingAs($a)->post(route('kmatch.event-meet', [$event, $b]), ['at' => $at])->assertRedirect();
+        $oto = OneToOneRequest::query()->firstOrFail();
+        $this->assertSame($b->id, $oto->recipient_id);
+        $this->assertSame('18:30', $oto->requested_at->format('H:i'));
+        $this->assertTrue($em->suggestions($event, $a)[0]['booked']);
+        $this->actingAs($a)->post(route('kmatch.event-meet', [$event, $b]), ['at' => $at])->assertStatus(422);
+    }
+
+    public function test_tables_for_four_are_planned_once_a_month(): void
+    {
+        Notification::fake();
+        $this->flag('kmatch_tables', true, ['week' => '2', 'weekday' => '4', 'time' => '18:30']);
+        $this->travelTo(now()->startOfMonth()->setTime(10, 0));
+        $people = [
+            $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]),
+            $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]),
+            $this->member('Dora Design', $this->designer, [$this->accountant], [$this->smallBiz]),
+            $this->member('Carla Conti', $this->accountant, [$this->designer], [$this->smallBiz]),
+            $this->member('Luca Legge', $this->lawyer, [$this->designer], [$this->smallBiz]),
+        ];
+
+        $this->artisan('kommunity:kmatch-tables')->assertSuccessful();
+        $this->assertSame(1, \App\Models\KMatchTable::query()->count());
+        $table = \App\Models\KMatchTable::query()->firstOrFail();
+        $this->assertSame(5, $table->members()->count());
+        $this->assertSame(4, $table->scheduled_at->dayOfWeekIso);
+        Notification::assertSentTo($people[0], \App\Notifications\KMatchTableNotification::class);
+
+        $this->artisan('kommunity:kmatch-tables')->assertSuccessful();
+        $this->assertSame(1, \App\Models\KMatchTable::query()->count());
+
+        $this->actingAs($people[0])->get(route('kmatch.tables'))->assertOk()->assertSee('Bruno Leggi');
+        $this->actingAs($people[0])->post(route('kmatch.tables.respond', $table), ['status' => 'confirmed'])->assertRedirect();
+        $this->assertSame('confirmed', $table->members()->where('user_id', $people[0]->id)->value('status'));
+    }
+
+    public function test_planet_star_awards_the_most_valuable_member(): void
+    {
+        Notification::fake();
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+        $chapter = \App\Models\Chapter::query()->create(['name' => 'Milano Nord', 'slug' => 'milano-nord', 'leader_id' => $a->id, 'is_active' => true]);
+        foreach ([$a, $b] as $u) {
+            DB::table('chapter_members')->insert(['chapter_id' => $chapter->id, 'user_id' => $u->id, 'status' => 'active', 'created_at' => now(), 'updated_at' => now()]);
+        }
+        $last = now()->subMonthNoOverflow()->startOfMonth()->addDays(5);
+        \App\Models\Referral::query()->create(['sender_id' => $b->id, 'recipient_id' => $a->id, 'title' => 'x', 'status' => \App\Enums\ReferralStatus::Sent])
+            ->forceFill(['created_at' => $last])->save();
+
+        $this->artisan('kommunity:planet-star')->assertSuccessful();
+        $this->assertSame(0, \App\Models\PlanetStar::query()->count()); // flag spento
+
+        $this->flag('planet_star');
+        $this->artisan('kommunity:planet-star')->assertSuccessful();
+        $star = \App\Models\PlanetStar::query()->firstOrFail();
+        $this->assertSame($b->id, $star->user_id);
+        Notification::assertSentTo($b, \App\Notifications\PlanetStarNotification::class);
+        $this->artisan('kommunity:planet-star')->assertSuccessful();
+        $this->assertSame(1, \App\Models\PlanetStar::query()->count());
+    }
 }

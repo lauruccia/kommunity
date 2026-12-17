@@ -191,6 +191,10 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/k-match', [KMatchController::class, 'index'])->name('kmatch.index');
     Route::get('/k-match/guida', [KMatchController::class, 'guide'])->name('kmatch.guide');
     Route::get('/k-match/scopri', [KMatchController::class, 'discover'])->name('kmatch.discover');
+    Route::get('/k-match/tavoli', [KMatchController::class, 'tables'])->name('kmatch.tables');
+    Route::post('/k-match/tavoli/{table}', [KMatchController::class, 'tableRespond'])->middleware('throttle:10,1')->name('kmatch.tables.respond');
+    Route::post('/k-match/obiettivo', [KMatchController::class, 'goal'])->middleware('throttle:10,1')->name('kmatch.goal');
+    Route::post('/events/{event}/incontra/{user}', [KMatchController::class, 'eventMeet'])->middleware('throttle:10,1')->name('kmatch.event-meet');
     Route::post('/k-match/scopri/{user}', [KMatchController::class, 'decide'])->middleware('throttle:30,1')->name('kmatch.decide');
     Route::get('/k-match/presentazioni', [KMatchController::class, 'introductions'])->name('kmatch.introductions');
     Route::post('/k-match/presentazioni', [KMatchController::class, 'requestIntroduction'])->middleware('throttle:5,1')->name('kmatch.introductions.store');

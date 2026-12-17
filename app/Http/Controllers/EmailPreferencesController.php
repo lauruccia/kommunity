@@ -52,7 +52,7 @@ class EmailPreferencesController extends Controller
                 'match_scope'     => $data['match_scope'] ?? 'italy',
                 'match_per_week'  => (int) ($data['match_per_week'] ?? 1),
                 'match_paused_until' => $data['match_paused_until'] ?? null,
-            ]);
+            ] + ($request->has('match_tables') ? ['match_tables' => $request->boolean('match_tables')] : []));
         }
 
         return back()->with('success', __('email_prefs.saved'));

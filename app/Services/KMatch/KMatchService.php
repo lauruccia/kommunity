@@ -40,6 +40,9 @@ class KMatchService
      */
     public const CRITERIA = ['top', 'variety', 'active'];
 
+    /** L'obiettivo della settimana vale per 8 giorni (copre il lunedì successivo). */
+    public const GOAL_DAYS = 8;
+
     /** Match a settimana che l'utente può chiedere. */
     public const MAX_PER_WEEK = 3;
 
@@ -130,7 +133,7 @@ class KMatchService
                     continue;
                 }
 
-                $result = $this->scorer->score($a, $b);
+                $result = $this->applyGoal($a, $b, $this->scorer->score($a, $b));
                 // "Mi interessa" insegna all'algoritmo: +10 a chi è stato scelto
                 if (($interests[$aId][$bId] ?? null) === MemberMatchInterest::LIKE) {
                     $result['score'] = min(100, $result['score'] + 10);
@@ -233,7 +236,31 @@ class KMatchService
     public function maintenance(): array
     {
         $settings = $this->settings();
-        $stats = ['reminded' => 0, 'expired' => 0, 'completed' => 0, 'replaced' => 0, 'nudged' => 0, 'penalties' => 0];
+        $stats = ['reminded' => 0, 'expired' => 0, 'completed' => 0, 'replaced' => 0, 'nudged' => 0, 'penalties' => 0, 'value_asked' => 0];
+
+        // 0. Valore generato: a 30, 60 e 90 giorni chiede "è nata una referenza?"
+        if (Features::enabled('kmatch_value')) {
+            $value = app(KMatchValue::class);
+            MemberMatch::query()
+                ->whereIn('status', MemberMatch::ENGAGED_STATUSES)
+                ->where('value_asked_count', '<', 3)
+                ->with('matchedUser')
+                ->get()
+                ->each(function (MemberMatch $m) use (&$stats, $value): void {
+                    $step = (int) $m->value_asked_count + 1; // 1, 2, 3 → 30, 60, 90 giorni
+                    if ($m->created_at->gt(now()->subDays(30 * $step))) {
+                        return;
+                    }
+                    if ($value->hasReferral((int) $m->user_id, (int) $m->matched_user_id, $m->created_at)) {
+                        $m->forceFill(['value_asked_count' => 3, 'value_asked_at' => now()])->save();
+
+                        return;
+                    }
+                    $m->forceFill(['value_asked_count' => $step, 'value_asked_at' => now()])->save();
+                    $this->notify($m, new KMatchReminderNotification($m, 'value'));
+                    $stats['value_asked']++;
+                });
+        }
 
         // 1. 1:1 collegati e completati → match completato + richiesta feedback
         MemberMatch::query()
@@ -555,6 +582,7 @@ class KMatchService
             ->selectRaw('matched_user_id, COUNT(*) as c')->groupBy('matched_user_id')
             ->pluck('c', 'matched_user_id')->map(fn ($v) => (int) $v)->all();
 
+        $goalOn = Features::enabled('kmatch_weekly_goal');
         $out = [];
         foreach ($profiles as $p) {
             $uid = (int) $p->user_id;
@@ -582,6 +610,9 @@ class KMatchService
                 'scope'                => $p->match_scope ?: 'italy',
                 'frequency'            => $p->match_frequency ?: 'weekly',
                 'per_week'             => max(1, (int) ($p->match_per_week ?: 1)),
+                'tables'               => $p->match_tables === null ? true : (bool) $p->match_tables,
+                'goal_text'            => $goalOn && $p->match_goal_set_at && $p->match_goal_set_at->gte(now()->subDays(self::GOAL_DAYS)) ? (string) $p->match_goal : '',
+                'goal_profession_id'   => $goalOn && $p->match_goal_set_at && $p->match_goal_set_at->gte(now()->subDays(self::GOAL_DAYS)) && $p->match_goal_profession_id ? (int) $p->match_goal_profession_id : null,
                 'goals'                => (string) $p->networking_goals,
                 'offer'                => trim(implode(' ', [(string) $p->services, (string) $p->skills, (string) $p->short_bio, (string) $p->company_name])),
                 'completeness'         => count($filled) / 6,
@@ -644,6 +675,32 @@ class KMatchService
         usort($candidates, $byScore);
 
         return [$candidates[0], 'top'];
+    }
+
+    /**
+     * Obiettivo della settimana di $a: +15 se $b ha la professione cercata,
+     * +10 se le parole dell'obiettivo compaiono in quello che $b offre.
+     */
+    public function applyGoal(array $a, array $b, array $result): array
+    {
+        $goal = trim((string) ($a['goal_text'] ?? ''));
+        $bonus = 0;
+
+        if (! empty($a['goal_profession_id']) && in_array($a['goal_profession_id'], $b['profession_ids'] ?? [], true)) {
+            $bonus = 15;
+        } elseif ($goal !== '') {
+            $hits = array_intersect($this->scorer->tokens($goal), $this->scorer->tokens(($b['offer'] ?? '') . ' ' . implode(' ', $b['profession_names'] ?? []) . ' ' . implode(' ', $b['client_type_names'] ?? [])));
+            $bonus = $hits ? 10 : 0;
+        }
+
+        if ($bonus > 0) {
+            $result['score'] = min(100, $result['score'] + $bonus);
+            $result['breakdown']['goal'] = $bonus;
+            array_unshift($result['reasons_a'], ['key' => 'weekly_goal', 'params' => ['goal' => $goal !== '' ? $goal : ($b['profession_names'][$a['goal_profession_id']] ?? '')]]);
+            $result['reasons_a'] = array_slice($result['reasons_a'], 0, 4);
+        }
+
+        return $result;
     }
 
     /** Match a settimana: il massimo tra l'impostazione admin e la scelta dell'utente. */
@@ -769,7 +826,7 @@ class KMatchService
             if ($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) {
                 continue;
             }
-            $result = $this->scorer->score($a, $b);
+            $result = $this->applyGoal($a, $b, $this->scorer->score($a, $b));
             if ($result['score'] < $minScore) {
                 continue;
             }
