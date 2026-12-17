@@ -73,6 +73,9 @@ class DashboardController extends Controller
                 ->with('matchedUser.memberProfile')->latest()->first()
             : null;
 
+        // Scadenza delle richieste senza risposta (anche senza cron)
+        app(\App\Services\OneToOne\OneToOneExpiry::class)->run($user->id);
+
         // ── Da fare: richieste 1:1 a cui devo rispondere ──────────────────────
         $toAnswer = OneToOneRequest::query()
             ->with('requester.memberProfile')

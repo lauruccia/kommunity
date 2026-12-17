@@ -27,6 +27,9 @@ class OneToOneController extends Controller
 
     public function index(Request $request): View
     {
+        // Scadenza delle richieste senza risposta (anche senza cron)
+        app(\App\Services\OneToOne\OneToOneExpiry::class)->run($request->user()->id);
+
         $filters = $request->validate([
             'member'       => ['nullable', 'exists:users,id'],
             'request'      => ['nullable', 'exists:one_to_one_requests,id'],

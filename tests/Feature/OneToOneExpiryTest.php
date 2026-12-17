@@ -51,4 +51,18 @@ class OneToOneExpiryTest extends TestCase
         Notification::assertSentToTimes($a, OneToOneExpiredNotification::class, 1);
         Notification::assertNothingSentTo($b);
     }
+
+    public function test_dashboard_expires_old_requests_without_cron(): void
+    {
+        Notification::fake();
+        $this->withoutVite();
+        $a = User::factory()->create(['name' => 'Anna Conti']);
+        $b = User::factory()->create(['name' => 'Bruno Leggi', 'email_verified_at' => now()]);
+        $b->memberProfile->forceFill(['onboarding_completed' => true, 'is_active' => true])->saveQuietly();
+        $old = $this->req($a, $b, ['requested_at' => now()->subMonths(7), 'goal' => 'Richiesta di aprile']);
+
+        $this->actingAs($b)->get(route('dashboard'))->assertOk()->assertDontSee('ti ha chiesto un One-to-One')->assertSee('Scaduta');
+        $this->assertSame(OneToOneStatus::Expired, $old->fresh()->status);
+        Notification::assertNothingSent();
+    }
 }
