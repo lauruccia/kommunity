@@ -7,7 +7,6 @@ use App\Models\ChapterMember;
 use App\Models\Conversation;
 use App\Models\PlanetChatMessage;
 use App\Models\Event;
-use App\Models\ForumThread;
 use App\Models\OneToOneRequest;
 use App\Models\Referral;
 use App\Services\Features;
@@ -142,12 +141,7 @@ class DashboardController extends Controller
             'needsOnboarding'   => $needsOnboarding,
             'profileCompletion' => $profileCompletion,
             'analytics'         => $analytics,
-            'upcomingEvents' => Event::query()
-                ->where('is_published', true)
-                ->where('starts_at', '>=', now())
-                ->orderBy('starts_at')
-                ->limit(3)
-                ->get(),
+            'upcomingEvents' => $this->upcomingEventsFor($user),
             'receivedOneToOnes' => OneToOneRequest::query()
                 ->with(['requester.memberProfile.city', 'recipient.memberProfile'])
                 ->where('recipient_id', $user->id)
@@ -160,17 +154,30 @@ class DashboardController extends Controller
                 ->latest()
                 ->limit(4)
                 ->get(),
-            'latestThreads' => ForumThread::query()
-                ->with(['category', 'user'])
-                ->latest()
-                ->limit(4)
-                ->get(),
-            'recentMessages' => \App\Models\Message::query()
-                ->with('user')
-                ->whereIn('conversation_id', $conversationIds)
-                ->latest()
-                ->limit(5)
-                ->get(),
         ]);
+    }
+
+    /**
+     * Prossimi eventi che l'utente può davvero vedere: pubblicati, non annullati
+     * e rivolti al suo Pianeta / professione / ruolo (stessa regola della pagina Eventi).
+     */
+    private function upcomingEventsFor($user)
+    {
+        $isAdmin = $user->hasAnyRole(['super-admin', 'admin-community']);
+        $planetId = $user->memberProfile?->active_chapter_id ? (int) $user->memberProfile->active_chapter_id : null;
+        $professionIds = $isAdmin ? [] : ($user->memberProfile?->professions->pluck('id')->all() ?? []);
+        $roleIds = $isAdmin ? [] : $user->roles()->pluck('roles.id')->all();
+
+        return Event::query()
+            ->with(['targetPlanets', 'targetProfessions', 'targetRoles'])
+            ->where('is_published', true)
+            ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'cancelled'))
+            ->where('starts_at', '>=', now())
+            ->orderBy('starts_at')
+            ->limit(30)
+            ->get()
+            ->filter(fn (Event $e) => $isAdmin || $e->isVisibleTo($user, $planetId, $professionIds, $roleIds))
+            ->take(3)
+            ->values();
     }
 }

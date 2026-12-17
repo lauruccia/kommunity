@@ -41,6 +41,7 @@ class EmailPreferences
         Notifications\ReferralValueDeclaredNotification::class   => 'referrals',
         Notifications\EventInvitationNotification::class         => 'events',
         Notifications\EventReminderNotification::class           => 'events',
+        Notifications\EventCancelledNotification::class          => 'events',
         Notifications\KMatchProposedNotification::class          => 'matches',
         Notifications\KMatchReminderNotification::class          => 'matches',
     ];

@@ -94,13 +94,11 @@
                             <span class="text-xs font-bold text-stone-700">{{ $stars }}/5</span>
                         </div>
 
-                        {{-- Titolo --}}
-                        <p class="mt-2 text-base font-semibold text-stone-900">{{ $referral->title }}</p>
-
-                        {{-- Descrizione --}}
-                        @if ($referral->description)
-                            <p class="mt-1.5 text-sm leading-relaxed text-stone-600">{{ $referral->description }}</p>
-                        @endif
+                        {{-- Titolo (contiene il nome del cliente): solo ai membri collegati.
+                             La descrizione del bisogno del cliente non si pubblica mai. --}}
+                        @auth
+                            <p class="mt-2 text-base font-semibold text-stone-900">{{ $referral->title }}</p>
+                        @endauth
 
                         {{-- Azienda + data --}}
                         <div class="mt-3 flex flex-wrap items-center gap-3 text-xs text-stone-400">

@@ -2,13 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EventType;
 use App\Enums\MemberProfileStatus;
 use App\Enums\OneToOneStatus;
+use App\Enums\ReferralStatus;
 use App\Models\AvailabilitySlot;
+use App\Models\Event;
 use App\Models\OneToOneRequest;
+use App\Models\Referral;
 use App\Models\User;
+use App\Notifications\EventCancelledNotification;
+use App\Notifications\EventReminderNotification;
 use App\Notifications\OneToOneStatusChangedNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -36,6 +43,19 @@ class BugFixesDicembreTest extends TestCase
         $u->assignRole(Role::findOrCreate($role));
 
         return $u;
+    }
+
+    private function event(array $attrs = []): Event
+    {
+        return Event::query()->create(array_merge([
+            'title' => 'Aperitivo di rete',
+            'slug' => 'aperitivo-'.Str::random(6),
+            'type' => EventType::Networking,
+            'starts_at' => now()->addDays(3)->setTime(18, 0),
+            'ends_at' => now()->addDays(3)->setTime(20, 0),
+            'status' => 'published',
+            'is_published' => true,
+        ], $attrs));
     }
 
     // ── Admin ────────────────────────────────────────────────────────────────
@@ -171,5 +191,73 @@ class BugFixesDicembreTest extends TestCase
         $profile = $u->fresh()->memberProfile;
         $this->assertSame(MemberProfileStatus::Suspended, $profile->status);
         $this->assertFalse((bool) $profile->is_active);
+    }
+
+    // ── Eventi annullati ─────────────────────────────────────────────────────
+
+    public function test_cancelling_an_event_warns_attendees_and_closes_it(): void
+    {
+        Notification::fake();
+        $this->withoutVite();
+        $admin = $this->admin('super-admin');
+        $guest = $this->member();
+        $event = $this->event(['organizer_id' => $admin->id]);
+        $event->attendees()->attach($guest->id, ['status' => 'attending', 'registered_at' => now()]);
+
+        $this->actingAs($admin)->patch(route('events.cancel', $event))->assertRedirect();
+        Notification::assertSentTo($guest, EventCancelledNotification::class);
+
+        // Niente nuove iscrizioni
+        $late = $this->member();
+        $this->actingAs($late)->post(route('events.register', $event), ['status' => 'attending'])
+            ->assertSessionHas('error');
+        $this->assertFalse($event->attendees()->whereKey($late->id)->exists());
+
+        // Niente in dashboard
+        $this->actingAs($guest)->get(route('dashboard'))->assertOk()->assertDontSee('Aperitivo di rete');
+    }
+
+    public function test_no_reminder_for_cancelled_events(): void
+    {
+        Notification::fake();
+        $guest = $this->member();
+        $event = $this->event(['starts_at' => now()->addDay(), 'ends_at' => now()->addDay()->addHours(2), 'status' => 'cancelled']);
+        $event->attendees()->attach($guest->id, ['status' => 'attending', 'registered_at' => now()]);
+
+        $this->artisan('kommunity:send-event-reminders')->assertSuccessful();
+        Notification::assertNothingSent();
+    }
+
+    public function test_dashboard_hides_events_for_other_planets(): void
+    {
+        $this->withoutVite();
+        $u = $this->member();
+        $other = \App\Models\Chapter::query()->create(['name' => 'Altro', 'slug' => 'altro', 'is_active' => true]);
+        $e = $this->event(['title' => 'Cena riservata', 'audience_type' => 'by_planet']);
+        $e->targetPlanets()->attach($other->id);
+
+        $this->actingAs($u)->get(route('dashboard'))->assertOk()->assertDontSee('Cena riservata');
+    }
+
+    // ── Referenze pubbliche ──────────────────────────────────────────────────
+
+    public function test_public_referrals_show_only_confirmed_ones_without_client_details(): void
+    {
+        $this->withoutVite();
+        $sender = $this->member('Sara Invia');
+        $pro = $this->member('Paolo Pro');
+        $client = $this->member('Carla Cliente');
+        $base = ['sender_id' => $sender->id, 'recipient_id' => $pro->id, 'client_user_id' => $client->id, 'priority' => '3', 'is_public' => true];
+
+        Referral::query()->create($base + ['title' => 'Segnalazione per Carla Cliente', 'description' => 'Bisogno riservato del cliente', 'status' => ReferralStatus::Confirmed]);
+        Referral::query()->create($base + ['title' => 'Referenza annullata', 'description' => 'Altro', 'status' => ReferralStatus::Cancelled]);
+
+        $slug = $pro->memberOnepage->slug;
+
+        $this->get(route('members.referrals', $slug))->assertOk()
+            ->assertSee('Sara Invia')
+            ->assertDontSee('Bisogno riservato del cliente')
+            ->assertDontSee('Segnalazione per Carla Cliente')
+            ->assertDontSee('Referenza annullata');
     }
 }

@@ -508,6 +508,10 @@ class EventController extends Controller
             $lockedEvent = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             abort_unless($lockedEvent->is_published, 404);
 
+            if ($lockedEvent->status === 'cancelled') {
+                return 'event-cancelled-closed';
+            }
+
             $existing = $lockedEvent->registrations()
                 ->where('user_id', $request->user()->id)
                 ->lockForUpdate()->first();
@@ -536,6 +540,10 @@ class EventController extends Controller
             return 'event-response-updated';
         });
 
+        if ($flashStatus === 'event-cancelled-closed') {
+            return back()->with('error', __('events.error_cancelled'));
+        }
+
         return back()->with('status', $flashStatus);
     }
 
@@ -554,7 +562,23 @@ class EventController extends Controller
     {
         $this->authorize('cancel', $event);
 
+        $wasCancelled = $event->status === 'cancelled';
+
         $event->update(['status' => 'cancelled']);
+
+        // Avvisa gli iscritti (una sola volta, solo per eventi non ancora passati)
+        if (! $wasCancelled && $event->starts_at?->isFuture()) {
+            $event->attendingRegistrations()->with('user')->get()
+                ->pluck('user')->filter()
+                ->reject(fn ($u) => $u->id === $request->user()->id)
+                ->each(function ($u) use ($event): void {
+                    try {
+                        $u->notify(new \App\Notifications\EventCancelledNotification($event));
+                    } catch (\Throwable $e) {
+                        report($e);
+                    }
+                });
+        }
 
         return back()->with('status', 'event-cancelled');
     }

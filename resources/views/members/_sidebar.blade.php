@@ -368,7 +368,7 @@
                             @endfor
                         </span>
                     </div>
-                    <p class="mt-0.5 text-xs font-medium text-stone-600 line-clamp-2">{{ $ref->title }}</p>
+                    @auth<p class="mt-0.5 text-xs font-medium text-stone-600 line-clamp-2">{{ $ref->title }}</p>@endauth
                 </div>
             </div>
         </div>

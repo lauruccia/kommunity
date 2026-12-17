@@ -25,8 +25,11 @@ class SendEventReminders extends Command
             ->whereHas('event', function ($query) use ($from, $to): void {
                 $query
                     ->where('is_published', true)
+                    ->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'cancelled'))
                     ->whereBetween('starts_at', [$from, $to]);
             })
+            // Solo chi partecipa davvero (non chi ha risposto "non vengo")
+            ->whereIn('status', \App\Enums\EventAttendanceStatus::attendingValues())
             ->get();
 
         if ($registrations->isEmpty()) {

@@ -6,7 +6,10 @@ use App\Enums\SubscriptionStatus;
 use App\Models\ChapterJoinRequest;
 use App\Models\MemberSubscription;
 use App\Models\User;
+use App\Notifications\SubscriptionApprovedNotification;
 use Filament\Actions\Action;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Notifications\Notification;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget as BaseWidget;
@@ -72,15 +75,27 @@ class PendingApprovalsWidget extends BaseWidget
                     ->label('Approva')
                     ->icon('heroicon-o-check-badge')
                     ->color('success')
-                    ->requiresConfirmation()
                     ->modalHeading('Approvare questo abbonamento?')
-                    ->action(function (MemberSubscription $record): void {
+                    ->form([
+                        DateTimePicker::make('starts_at')
+                            ->label('Data inizio')
+                            ->default(now())
+                            ->required(),
+                        DateTimePicker::make('ends_at')
+                            ->label('Scadenza (vuoto = nessuna)')
+                            ->nullable(),
+                    ])
+                    ->action(function (MemberSubscription $record, array $data): void {
                         $record->update([
                             'status'      => SubscriptionStatus::Active,
+                            'starts_at'   => $data['starts_at'],
+                            'ends_at'     => $data['ends_at'] ?? null,
                             'approved_by' => auth()->id(),
                             'approved_at' => now(),
-                            'starts_at'   => now(),
                         ]);
+                        $record->refresh();
+                        $record->user?->notify(new SubscriptionApprovedNotification($record));
+                        Notification::make()->title('Abbonamento approvato')->success()->send();
                     }),
                 Action::make('rifiuta')
                     ->label('Rifiuta')
@@ -90,8 +105,11 @@ class PendingApprovalsWidget extends BaseWidget
                     ->modalHeading('Rifiutare questo abbonamento?')
                     ->action(function (MemberSubscription $record): void {
                         $record->update([
-                            'status' => SubscriptionStatus::Rejected,
+                            'status'      => SubscriptionStatus::Rejected,
+                            'approved_by' => auth()->id(),
+                            'approved_at' => now(),
                         ]);
+                        Notification::make()->title('Abbonamento rifiutato')->warning()->send();
                     }),
                 Action::make('apri')
                     ->label('Scheda completa')
