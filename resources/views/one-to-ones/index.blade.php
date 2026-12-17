@@ -789,21 +789,6 @@
                                 <p class="km-muted" style="margin-top:.25rem;font-size:.75rem;">Prossima azione concordata dopo il contatto.</p>
                             </div>
                             <textarea name="follow_up_notes" rows="2" class="km-dark-input" placeholder="Es. invio proposta entro venerdi, richiamo lunedi" style="resize:vertical;">{{ $sharedFollowUp }}</textarea>
-                            @if (!in_array($selectedRequest->status->value, ['completed','cancelled']) && ! $completionStarted)
-                                {{-- Annulla in form separato: evita che il salvataggio delle note avvenga insieme all'annullamento --}}
-                                <div style="background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.2);border-radius:1.2rem;padding:.8rem;">
-                                    <p style="font-size:.7rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#FDA4AF;">Annulla richiesta</p>
-                                    <p style="margin-top:.25rem;font-size:.75rem;color:rgba(253,164,175,.7);line-height:1.5;">Puoi annullare finche' non e' completata.</p>
-                                    <form method="POST" action="{{ route('one-to-ones.status', $selectedRequest) }}" style="margin:0;display:inline;">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="hidden" name="status" value="cancelled">
-                                        <button type="submit" onclick="return confirm('Sei sicuro di voler annullare questa richiesta?')" style="margin-top:.65rem;display:inline-block;padding:.35rem .9rem;border-radius:999px;border:1px solid rgba(244,63,94,.35);background:transparent;color:#FDA4AF;font-size:.73rem;font-weight:700;cursor:pointer;">
-                                            Annulla richiesta
-                                        </button>
-                                    </form>
-                                </div>
-                            @endif
                         @endif
                         <div>
                             <p class="km-eyebrow">Nota privata</p>
@@ -812,6 +797,21 @@
                         <textarea name="private_note" rows="2" class="km-dark-input" placeholder="Nota privata solo per te" style="resize:vertical;">{{ $privateNote }}</textarea>
                         <button type="submit" class="km-button-primary" style="width:100%;">Aggiorna</button>
                     </form>
+                    @if ($selectedRequest->canBeCancelledBy(auth()->id()))
+                        {{-- Annulla: form separato e FUORI dal form delle note (i form annidati non funzionano) --}}
+                        <div class="km-dark-card" style="background:rgba(244,63,94,.08);border:1px solid rgba(244,63,94,.2);border-radius:1.2rem;padding:.8rem;">
+                            <p style="font-size:.7rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:#FDA4AF;">{{ __('one_to_one.cancel_title') }}</p>
+                            <p style="margin-top:.25rem;font-size:.75rem;color:rgba(253,164,175,.7);line-height:1.5;">{{ __('one_to_one.cancel_hint') }}</p>
+                            <form method="POST" action="{{ route('one-to-ones.status', $selectedRequest) }}" style="margin:0;display:inline;">
+                                @csrf
+                                @method('PATCH')
+                                <input type="hidden" name="status" value="cancelled">
+                                <button type="submit" onclick="return confirm(@js(__('one_to_one.cancel_title').'?'))" style="margin-top:.65rem;display:inline-block;padding:.35rem .9rem;border-radius:999px;border:1px solid rgba(244,63,94,.35);background:transparent;color:#FDA4AF;font-size:.73rem;font-weight:700;cursor:pointer;">
+                                    {{ __('one_to_one.cancel_title') }}
+                                </button>
+                            </form>
+                        </div>
+                    @endif
 
                     {{-- ══════════════════════════════════════════════════════════ --}}
                     {{-- ── RECENSIONE (solo status=completed) ─────────────────── --}}

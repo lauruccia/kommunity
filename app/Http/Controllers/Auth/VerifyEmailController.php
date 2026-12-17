@@ -84,7 +84,14 @@ class VerifyEmailController extends Controller
             // Dopo la verifica email il membro diventa automaticamente attivo
             // e visibile in directory senza attendere l'approvazione manuale.
             try {
-                $user->memberProfile()->update([
+                // Solo profili nuovi: un profilo sospeso (o già attivo) che
+                // riverifica l'email dopo un cambio indirizzo resta com'è.
+                $user->memberProfile()
+                    ->where(fn ($q) => $q->whereNull('status')->orWhereIn('status', [
+                        MemberProfileStatus::Draft->value,
+                        MemberProfileStatus::PendingApproval->value,
+                    ]))
+                    ->update([
                     'is_active'               => true,
                     'is_visible_in_directory' => true,
                     'status'                  => MemberProfileStatus::Active,

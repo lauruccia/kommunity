@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Referrals;
 
+use App\Filament\Concerns\RestrictedToAdmins;
 use App\Enums\ReferralStatus;
 use App\Filament\Resources\Referrals\Pages\CreateReferral;
 use App\Filament\Resources\Referrals\Pages\EditReferral;
@@ -28,6 +29,8 @@ use Filament\Tables\Table;
 
 class ReferralResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = Referral::class;
     protected static ?string $navigationLabel = 'Referenze';
     protected static ?string $modelLabel = 'referenza';

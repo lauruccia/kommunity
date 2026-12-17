@@ -24,4 +24,5 @@ return [
     'send_reset_link'     => 'Invia link di reimpostazione',
     'back_to_login'       => 'Torna al login',
     'session_expired'     => 'La sessione è scaduta o hai inviato un form aperto da troppo tempo. Ricarica la pagina e accedi di nuovo.',
+    'account_suspended'   => 'Il tuo account è sospeso. Per informazioni scrivi allo staff di Kommunity.',
 ];

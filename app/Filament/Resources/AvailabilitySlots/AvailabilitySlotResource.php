@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\AvailabilitySlots;
 
+use App\Filament\Concerns\RestrictedToAdmins;
 use App\Filament\Resources\AvailabilitySlots\Pages\CreateAvailabilitySlot;
 use App\Filament\Resources\AvailabilitySlots\Pages\EditAvailabilitySlot;
 use App\Filament\Resources\AvailabilitySlots\Pages\ListAvailabilitySlots;
@@ -23,6 +24,8 @@ use Filament\Tables\Table;
 
 class AvailabilitySlotResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = AvailabilitySlot::class;
     protected static ?string $navigationLabel = 'Disponibilita';
     protected static ?string $modelLabel = 'slot disponibilita';

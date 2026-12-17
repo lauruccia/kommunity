@@ -80,6 +80,29 @@ class OneToOneRequest extends Model
     }
 
     /**
+     * L'utente può annullare l'incontro?
+     * - il richiedente: finché è in attesa, riprogrammato o accettato;
+     * - il destinatario: quando è accettato o riprogrammato (in attesa lo rifiuta);
+     * - mai dopo che qualcuno ha confermato il completamento.
+     */
+    public function canBeCancelledBy(int $userId): bool
+    {
+        if ($this->completionStarted()) {
+            return false;
+        }
+
+        if ((int) $this->requester_id === $userId) {
+            return in_array($this->status, [OneToOneStatus::Pending, OneToOneStatus::Rescheduled, OneToOneStatus::Accepted], true);
+        }
+
+        if ((int) $this->recipient_id === $userId) {
+            return in_array($this->status, [OneToOneStatus::Rescheduled, OneToOneStatus::Accepted], true);
+        }
+
+        return false;
+    }
+
+    /**
      * L'utente può accettare/rifiutare la richiesta?
      * - status Pending      → solo il destinatario
      * - status Rescheduled  → la parte che NON ha proposto la riprogrammazione

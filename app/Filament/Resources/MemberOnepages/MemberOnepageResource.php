@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\MemberOnepages;
 
+use App\Filament\Concerns\RestrictedToAdmins;
 use App\Enums\OnepageVisibility;
 use App\Filament\Resources\MemberOnepages\Pages\CreateMemberOnepage;
 use App\Filament\Resources\MemberOnepages\Pages\EditMemberOnepage;
@@ -25,6 +26,13 @@ use Filament\Tables\Table;
 
 class MemberOnepageResource extends Resource
 {
+    use RestrictedToAdmins;
+
+    protected static function adminPermission(): ?string
+    {
+        return 'gestire-utenti';
+    }
+
     protected static ?string $model = MemberOnepage::class;
     protected static ?string $navigationLabel = 'Pagine personali';
     protected static ?string $modelLabel = 'pagina personale';

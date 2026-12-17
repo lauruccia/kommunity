@@ -163,6 +163,12 @@ class OneToOneController extends Controller
 
         // FIX #3: data/ora facoltativa — null è valido, non sostituire con now()+2d
         $requestedAt  = filled($data['requested_at'] ?? null) ? Carbon::parse($data['requested_at']) : null;
+
+        // Niente appuntamenti nel passato (con uno slot verrebbero "confermati" subito)
+        if ($requestedAt && $requestedAt->isPast()) {
+            return back()->withInput()->with('error', __('one_to_one.error_past_date'));
+        }
+
         $matchingSlot = null;
         $isBookable   = false;
 
@@ -184,10 +190,23 @@ class OneToOneController extends Controller
                     ->orWhere('recipient_id', $request->user()->id)
                     ->orWhere('requester_id', $request->user()->id))
                 ->whereIn('status', [OneToOneStatus::Accepted->value, OneToOneStatus::Rescheduled->value])
-                ->where('requested_at', $requestedAt)
+                // Gli slot durano un'ora: conflitto se gli incontri si sovrappongono
+                ->where('requested_at', '>', $requestedAt->copy()->subHour())
+                ->where('requested_at', '<', $requestedAt->copy()->addHour())
                 ->exists();
 
             $isBookable = $matchingSlot !== null && ! $hasConflict;
+        }
+
+        // Una sola richiesta in attesa per volta verso la stessa persona
+        // (la prenotazione diretta su uno slot libero resta sempre possibile)
+        $alreadyPending = OneToOneRequest::query()
+            ->where('requester_id', $request->user()->id)
+            ->where('recipient_id', $data['recipient_id'])
+            ->whereIn('status', [OneToOneStatus::Pending->value, OneToOneStatus::Rescheduled->value])
+            ->exists();
+        if (! $isBookable && $alreadyPending) {
+            return back()->withInput()->with('error', __('one_to_one.error_duplicate'));
         }
 
         $oneToOneRequest = OneToOneRequest::query()->create([
@@ -223,13 +242,13 @@ class OneToOneController extends Controller
         // Redirect directory
         if ($request->input('redirect_to') === 'directory') {
             return redirect()->route('directory.index')->with('success',
-                $isBookable ? 'One-to-one prenotato! Trovala in Agenda relazionale.' : 'Richiesta inviata! Trovala in Agenda relazionale.');
+                $isBookable ? __('one_to_one.booked_directory') : __('one_to_one.sent_directory'));
         }
 
         // Redirect alla lista: il modale si chiude, il toast mostra il messaggio di conferma.
         $successMessage = $isBookable
-            ? 'One-to-one prenotato! Lo slot è disponibile e senza conflitti.'
-            : 'Richiesta inviata. Il destinatario riceverà una notifica.';
+            ? __('one_to_one.booked')
+            : __('one_to_one.sent');
 
         return redirect()
             ->route('one-to-ones.index')
@@ -323,13 +342,21 @@ class OneToOneController extends Controller
         }
 
         // ── Il mittente annulla ───────────────────────────────────────────────
-        if ($isRequester && ($data['status'] ?? null) === OneToOneStatus::Cancelled->value) {
+        // Annullamento: lo possono fare entrambi (anche chi riceve un incontro
+        // confermato in automatico su uno slot); la richiesta ancora in attesa
+        // il destinatario la rifiuta invece di annullarla.
+        if (($data['status'] ?? null) === OneToOneStatus::Cancelled->value) {
             if ($oneToOneRequest->status === OneToOneStatus::Completed) {
-                return back()->with('error', 'Non puoi annullare un incontro già completato.');
+                return back()->with('error', __('one_to_one.error_completed'));
+            }
+            if (! $oneToOneRequest->canBeCancelledBy($user->id)) {
+                return back()->with('error', __('one_to_one.error_cannot_cancel'));
             }
             $oneToOneRequest->fill(['status' => OneToOneStatus::Cancelled])->save();
-            $recipient = User::find($oneToOneRequest->recipient_id);
-            $recipient?->notify(new OneToOneStatusChangedNotification($oneToOneRequest, OneToOneStatus::Cancelled, $user->name));
+            $otherUser = User::find($isRequester ? $oneToOneRequest->recipient_id : $oneToOneRequest->requester_id);
+            $otherUser?->notify(new OneToOneStatusChangedNotification($oneToOneRequest, OneToOneStatus::Cancelled, $user->name));
+
+            return back()->with('status', 'one-to-one-cancelled')->with('success', __('one_to_one.cancelled'));
         }
 
         // ── Aggiorna link/luogo meeting (mittente) ───────────────────────────
@@ -347,6 +374,10 @@ class OneToOneController extends Controller
         // ── FIX #6: proposta variazione orario (entrambe le parti) ──────────
         // Chiunque dei due può proporre un nuovo datetime → stato diventa Rescheduled
         // e l'altro riceve notifica per confermare/rifiutare.
+        if (filled($data['propose_new_datetime'] ?? null) && Carbon::parse($data['propose_new_datetime'])->isPast()) {
+            return back()->with('error', __('one_to_one.error_past_date'));
+        }
+
         if (filled($data['propose_new_datetime'] ?? null)
             && ! in_array($oneToOneRequest->status, [OneToOneStatus::Completed, OneToOneStatus::Cancelled], true)
             && ! $oneToOneRequest->completionStarted()

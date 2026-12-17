@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\OneToOneRequests;
 
+use App\Filament\Concerns\RestrictedToAdmins;
 use App\Enums\OneToOneStatus;
 use App\Filament\Resources\OneToOneRequests\Pages\CreateOneToOneRequest;
 use App\Filament\Resources\OneToOneRequests\Pages\EditOneToOneRequest;
@@ -26,6 +27,8 @@ use Filament\Tables\Table;
 
 class OneToOneRequestResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = OneToOneRequest::class;
     protected static ?string $navigationLabel = 'Incontri one-to-one';
     protected static ?string $modelLabel = 'incontro one-to-one';

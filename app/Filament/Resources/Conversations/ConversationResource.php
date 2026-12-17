@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Conversations;
 
+use App\Filament\Concerns\RestrictedToAdmins;
 use App\Filament\Resources\Conversations\Pages\CreateConversation;
 use App\Filament\Resources\Conversations\Pages\EditConversation;
 use App\Filament\Resources\Conversations\Pages\ListConversations;
@@ -21,6 +22,8 @@ use Filament\Tables\Table;
 
 class ConversationResource extends Resource
 {
+    use RestrictedToAdmins;
+
     protected static ?string $model = Conversation::class;
     protected static ?string $navigationLabel = 'Conversazioni';
     protected static ?string $modelLabel = 'conversazione';

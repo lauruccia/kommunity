@@ -6,7 +6,7 @@ use App\Filament\Resources\MemberSubscriptions\MemberSubscriptionResource;
 use App\Enums\SubscriptionStatus;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
-use Filament\Resources\Components\Tab;
+use Filament\Schemas\Components\Tabs\Tab;
 
 class ListMemberSubscriptions extends ListRecords
 {

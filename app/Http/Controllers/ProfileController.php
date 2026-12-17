@@ -108,11 +108,21 @@ class ProfileController extends Controller
             'show_read_receipts' => $request->boolean('show_read_receipts'),
         ]);
 
-        if ($request->user()->isDirty('email')) {
+        $emailChanged = $request->user()->isDirty('email');
+        if ($emailChanged) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        // Nuova email: parte subito il link di verifica (senza, l'utente resta bloccato)
+        if ($emailChanged) {
+            try {
+                $request->user()->sendEmailVerificationNotification();
+            } catch (\Throwable $e) {
+                Log::warning('Invio verifica dopo cambio email fallito', ['user' => $request->user()->id, 'error' => $e->getMessage()]);
+            }
+        }
 
         foreach (['website', 'linkedin_url', 'facebook_url', 'instagram_url'] as $urlField) {
             if (!empty($validated[$urlField])) {
