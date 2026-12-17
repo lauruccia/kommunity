@@ -166,7 +166,12 @@
                             {{ app()->getLocale() === 'it' ? 'Nessun messaggio ancora' : 'No messages yet' }}
                         </div>
                     </template>
-                    <template x-for="msg in messages" :key="msg.id">
+                    <template x-for="(msg, i) in messages" :key="msg.id">
+                        <div>
+                        <div x-show="i === 0 || messages[i - 1].date !== msg.date"
+                             style="display:flex;justify-content:center;margin:.6rem 0 .3rem;">
+                            <span x-text="dayLabel(msg.date)" style="font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:rgba(203,213,225,.7);background:rgba(255,255,255,.06);padding:.2rem .65rem;border-radius:999px;"></span>
+                        </div>
                         <div class="km-chat-popup-row" :class="msg.user_id == currentUserId ? 'mine' : ''">
                             <template x-if="msg.user_id != currentUserId && msg.avatar">
                                 <img :src="msg.avatar" :alt="msg.author" class="km-chat-popup-avatar">
@@ -181,6 +186,7 @@
                                 <div class="km-chat-popup-bubble" x-text="msg.body"></div>
                                 <div class="km-chat-popup-time" x-text="msg.created_at"></div>
                             </div>
+                        </div>
                         </div>
                     </template>
                 </div>
@@ -229,6 +235,16 @@
                 pollTimer:     null,
 
                 toggle() { this.open ? this.close() : this.openPopup(); },
+
+                // Etichetta del giorno per i separatori: Oggi / Ieri / data
+                dayLabel(d) {
+                    const pad = n => String(n).padStart(2, '0');
+                    const fmt = dt => pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + '/' + dt.getFullYear();
+                    const now = new Date(), y = new Date(); y.setDate(now.getDate() - 1);
+                    if (d === fmt(now)) return @js(__('planet_chat.today'));
+                    if (d === fmt(y)) return @js(__('planet_chat.yesterday'));
+                    return d;
+                },
 
                 async openPopup() {
                     this.open    = true;

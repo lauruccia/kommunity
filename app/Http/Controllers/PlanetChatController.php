@@ -25,6 +25,8 @@ class PlanetChatController extends Controller
             abort(403, __('planet_chat.not_member'));
         }
 
+        $this->pruneOld($chapter);
+
         $messages = PlanetChatMessage::query()
             ->where('chapter_id', $chapter->id)
             ->with('user:id,name', 'user.memberProfile:user_id,avatar')
@@ -90,6 +92,10 @@ class PlanetChatController extends Controller
         $sinceId = (int) $request->query('since', 0);
         $limit   = min((int) $request->query('limit', 50), 50);
 
+        if ($sinceId === 0) {
+            $this->pruneOld($chapter);
+        }
+
         $query = PlanetChatMessage::query()
             ->where('chapter_id', $chapter->id)
             ->where('id', '>', $sinceId)
@@ -136,6 +142,18 @@ class PlanetChatController extends Controller
     }
 
     // ────────────────────────────────────────────────────────────────────────
+
+    /**
+     * Chat temporanea: oltre al comando notturno, i messaggi più vecchi di 30 giorni
+     * si cancellano anche quando qualcuno apre la chat (funziona anche senza cron).
+     */
+    private function pruneOld(Chapter $chapter): void
+    {
+        PlanetChatMessage::query()
+            ->where('chapter_id', $chapter->id)
+            ->where('created_at', '<', now()->subDays(\App\Console\Commands\PrunePlanetChat::DEFAULT_DAYS))
+            ->delete();
+    }
 
     private function isActiveMember(Chapter $chapter): bool
     {
