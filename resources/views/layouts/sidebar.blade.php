@@ -46,10 +46,24 @@
     .km-side-brand-mark img { width: 26px; height: 26px; object-fit: contain; }
     .km-side-brand-name { font-weight: 700; font-size: 1.08rem; color: #f8fafc; letter-spacing: -.01em; line-height: 1.1; }
     .km-side-brand-kicker { font-size: .55rem; letter-spacing: .07em; text-transform: uppercase; color: #8bc53f; margin-top: .15rem; white-space: nowrap; }
-    .km-side-scroll { flex: 1; overflow-y: auto; padding: .4rem .75rem 1rem; scrollbar-width: thin; }
-    .km-side-group { margin-top: 1rem; }
+    /* Scorre solo su schermi molto bassi, senza barra visibile */
+    .km-side-scroll { flex: 1; overflow-y: auto; padding: .3rem .75rem .8rem; scrollbar-width: none; -ms-overflow-style: none; }
+    .km-side-scroll::-webkit-scrollbar { display: none; }
+    .km-side-group { margin-top: .55rem; }
     .km-side-group-title { padding: 0 .75rem .4rem; font-size: .64rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgba(203,213,225,.45); white-space: nowrap; }
-    .km-side-link { position: relative; display: flex; align-items: center; gap: .8rem; min-height: 42px; padding: .55rem .75rem; margin-bottom: 2px;
+    /* Sezioni a fisarmonica: clic sul titolo per aprire/chiudere */
+    .km-side-group-head { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: .45rem .75rem; border: 0; border-radius: 10px;
+        background: none; cursor: pointer; font: inherit; font-size: .64rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+        color: rgba(203,213,225,.5); white-space: nowrap; transition: background .2s, color .2s; }
+    .km-side-group-head:hover { background: rgba(255,255,255,.04); color: rgba(226,232,240,.85); }
+    .km-side-group-head .km-side-group-dot { display: none; width: 6px; height: 6px; border-radius: 50%; background: #8bc53f; margin-left: .45rem; }
+    .km-side-group.is-collapsed.has-active .km-side-group-dot { display: inline-block; }
+    .km-side-group-chev { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s; flex-shrink: 0; }
+    .km-side-group.is-collapsed .km-side-group-chev { transform: rotate(-90deg); }
+    .km-side-group-links { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .22s cubic-bezier(.4,0,.2,1); }
+    .km-side-group-links > div { overflow: hidden; min-height: 0; }
+    .km-side-group.is-collapsed .km-side-group-links { grid-template-rows: 0fr; }
+    .km-side-link { position: relative; display: flex; align-items: center; gap: .8rem; min-height: 40px; padding: .5rem .75rem; margin-bottom: 2px;
         border-radius: 12px; font-size: .92rem; font-weight: 500; color: #cbd5e1; text-decoration: none; white-space: nowrap;
         transition: background .22s cubic-bezier(.4,0,.2,1), color .22s cubic-bezier(.4,0,.2,1); }
     .km-side-link svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
@@ -99,8 +113,11 @@
         .km-rail .km-side:not(:hover) .km-side-acc, .km-rail.km-side-nohover .km-side .km-side-acc { padding: .6rem .6rem .9rem; }
         .km-rail .km-side:not(:hover) .km-side-me, .km-rail.km-side-nohover .km-side .km-side-me { justify-content: center; padding: .5rem 0; }
         .km-rail .km-side:not(:hover) .km-side-scroll, .km-rail.km-side-nohover .km-side .km-side-scroll { padding: .4rem .6rem 1rem; }
-        .km-rail .km-side:not(:hover) .km-side-group, .km-rail.km-side-nohover .km-side .km-side-group { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.07); }
-        .km-rail .km-side:not(:hover) .km-side-link, .km-rail.km-side-nohover .km-side .km-side-link { justify-content: center; padding: .55rem 0; }
+        .km-rail .km-side:not(:hover) .km-side-group, .km-rail.km-side-nohover .km-side .km-side-group { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid rgba(255,255,255,.07); }
+        .km-rail .km-side:not(:hover) .km-side-group-head, .km-rail.km-side-nohover .km-side .km-side-group-head { display: none; }
+        .km-rail .km-side:not(:hover) .km-side-group-links, .km-rail.km-side-nohover .km-side .km-side-group-links { grid-template-rows: 1fr; }
+        .km-rail .km-side:not(:hover) .km-side-link, .km-rail.km-side-nohover .km-side .km-side-link { justify-content: center; padding: .4rem 0; min-height: 36px; margin-bottom: 1px; }
+        .km-rail .km-side:not(:hover) .km-side-brand, .km-rail.km-side-nohover .km-side .km-side-brand { padding: .9rem 0 .6rem; }
         .km-rail .km-side:not(:hover) .km-side-link.is-active::before, .km-rail.km-side-nohover .km-side .km-side-link.is-active::before { left: -.6rem; }
         .km-rail:not(.km-side-nohover) .km-side:hover { width: 248px; box-shadow: 12px 0 40px rgba(0,0,0,.45); transition-delay: .12s; }
     }
@@ -183,10 +200,18 @@
         @foreach ($kmSideGroups as $groupLabel => $keys)
             @php $groupItems = array_filter(array_map(fn ($k) => isset($memberNavigationItems[$k]) ? [$k, $memberNavigationItems[$k]] : null, $keys)); @endphp
             @continue(empty($groupItems))
-            <div class="{{ $groupLabel ? 'km-side-group' : '' }}">
+            @php
+                $groupHasActive = collect($groupItems)->contains(fn ($gi) => request()->routeIs($gi[1]['active']));
+                $groupId = $groupLabel ? \Illuminate\Support\Str::after($groupLabel, 'nav.group_') : null;
+            @endphp
+            <div class="{{ $groupLabel ? 'km-side-group' : '' }} {{ $groupHasActive ? 'has-active' : '' }}" @if ($groupId) data-km-group="{{ $groupId }}" @endif>
                 @if ($groupLabel)
-                    <div class="km-side-group-title">{{ __($groupLabel) }}</div>
+                    <button type="button" class="km-side-group-head" aria-expanded="true" onclick="kmSideGroups.toggle(this.parentElement)">
+                        <span>{{ __($groupLabel) }}<span class="km-side-group-dot" aria-hidden="true"></span></span>
+                        <svg class="km-side-group-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                    </button>
                 @endif
+                <div class="km-side-group-links"><div>
                 @foreach ($groupItems as [$key, $item])
                     @php $isActive = request()->routeIs($item['active']); @endphp
                     <a href="{{ route($item['route']) }}" class="km-side-link {{ $isActive ? 'is-active' : '' }}"
@@ -195,9 +220,35 @@
                         <span>{{ __($item['label']) }}</span>
                     </a>
                 @endforeach
+                </div></div>
             </div>
         @endforeach
     </div>
+    <script>
+        // Sezioni a fisarmonica: stato ricordato nel browser (km-side-groups).
+        // Senza preferenza: aperta solo la sezione della pagina in cui sei.
+        // La sezione con la pagina attiva si riapre sempre.
+        window.kmSideGroups = {
+            load: function () { try { return JSON.parse(localStorage.getItem('km-side-groups') || '{}'); } catch (e) { return {}; } },
+            save: function (s) { try { localStorage.setItem('km-side-groups', JSON.stringify(s)); } catch (e) {} },
+            set: function (el, open) {
+                el.classList.toggle('is-collapsed', ! open);
+                var b = el.querySelector('.km-side-group-head'); if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+            },
+            toggle: function (el) {
+                var open = el.classList.contains('is-collapsed'), s = this.load();
+                s[el.dataset.kmGroup] = open; this.save(s); this.set(el, open);
+            },
+            init: function () {
+                var s = this.load(), self = this;
+                document.querySelectorAll('.km-side [data-km-group]').forEach(function (el) {
+                    var id = el.dataset.kmGroup, active = el.classList.contains('has-active');
+                    self.set(el, active || (id in s ? !! s[id] : false));
+                });
+            }
+        };
+        kmSideGroups.init();
+    </script>
 
 
     {{-- Account: in fondo al menu. Clic sul nome → si aprono le voci. --}}
