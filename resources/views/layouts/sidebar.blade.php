@@ -72,18 +72,33 @@
     .km-topbar-title { display: none; }
     @media (min-width: 1024px) { .km-topbar-title { display: block; } }
 
-    /* Portatili: solo icone */
-    @media (max-width: 1279px) and (min-width: 1024px) {
-        .km-side { width: 76px; }
-        .km-with-sidebar { padding-left: 76px; }
-        .km-side-brand { justify-content: center; padding: 1.2rem 0 1rem; }
-        .km-side-brand-text, .km-side-link span { display: none; }
-        .km-side-scroll { padding: .4rem .6rem 1rem; }
-        .km-side-group { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.07); }
-        .km-side-group-title { display: none; }
-        .km-side-link { justify-content: center; padding: .55rem 0; }
-        .km-side-link.is-active::before { left: -.6rem; }
+    /* Menu ridotto a icone (classe km-rail su <html>, decisa dallo script sotto):
+       automatico tra 1024 e 1279px, a scelta dell'utente sopra i 1280px.
+       Passando col mouse si riapre sopra la pagina, senza spostarla. */
+    @media (min-width: 1024px) {
+        .km-rail .km-with-sidebar { padding-left: 76px; }
+        .km-rail .km-side { width: 76px; overflow: hidden; }
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-brand { justify-content: center; padding: 1.2rem 0 1rem; }
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-brand-text,
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-link span,
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-group-title { display: none; }
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-scroll { padding: .4rem .6rem 1rem; }
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-group { margin-top: .7rem; padding-top: .7rem; border-top: 1px solid rgba(255,255,255,.07); }
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-link { justify-content: center; padding: .55rem 0; }
+        .km-rail .km-side:not(:hover):not(:focus-within) .km-side-link.is-active::before { left: -.6rem; }
+        .km-rail .km-side:hover, .km-rail .km-side:focus-within { width: 248px; box-shadow: 12px 0 40px rgba(0,0,0,.45); transition-delay: .12s; }
     }
+    .km-side-toggle { display: none; align-items: center; gap: .8rem; width: calc(100% - 1.5rem); margin: 0 .75rem 1rem; min-height: 40px; padding: .5rem .75rem;
+        border: 1px solid rgba(255,255,255,.08); border-radius: 12px; background: rgba(255,255,255,.03); color: rgba(203,213,225,.75);
+        font: inherit; font-size: .82rem; cursor: pointer; white-space: nowrap; transition: background .22s, color .22s; }
+    .km-side-toggle:hover { background: rgba(255,255,255,.07); color: #fff; }
+    .km-side-toggle svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .22s; }
+    .km-side-toggle kbd { margin-left: auto; font: inherit; font-size: .7rem; padding: .05rem .4rem; border-radius: 6px; border: 1px solid rgba(255,255,255,.15); color: rgba(203,213,225,.6); }
+    @media (min-width: 1280px) { .km-side-toggle { display: flex; } }
+    .km-side-collapsed .km-side-toggle svg { transform: rotate(180deg); }
+    .km-side-collapsed .km-side:not(:hover):not(:focus-within) .km-side-toggle { width: auto; margin: 0 .6rem 1rem; justify-content: center; padding: .5rem 0; }
+    .km-side-collapsed .km-side:not(:hover):not(:focus-within) .km-side-toggle span,
+    .km-side-collapsed .km-side:not(:hover):not(:focus-within) .km-side-toggle kbd { display: none; }
 
     /* Tablet e telefono: cassetto */
     @media (max-width: 1023px) {
@@ -102,6 +117,35 @@
         .km-side-scroll { flex: none; overflow: visible; }
     }
 </style>
+
+<script>
+    // Menu ridotto: preferenza salvata nel browser. Senza preferenza, si riduce da solo
+    // nelle pagine con tabelle larghe (One-to-one, Messaggi).
+    (function () {
+        var html = document.documentElement;
+        var wide = {{ request()->routeIs('one-to-ones.*', 'conversations.*') ? 'true' : 'false' }};
+        window.kmSide = {
+            pref: function () { try { return localStorage.getItem('km-side'); } catch (e) { return null; } },
+            collapsed: function () { var p = this.pref(); return p ? p === 'collapsed' : wide; },
+            apply: function () {
+                var w = window.innerWidth, c = this.collapsed();
+                html.classList.toggle('km-side-collapsed', c);
+                html.classList.toggle('km-rail', w >= 1024 && (w < 1280 || c));
+            },
+            toggle: function () {
+                try { localStorage.setItem('km-side', this.collapsed() ? 'open' : 'collapsed'); } catch (e) {}
+                this.apply();
+            }
+        };
+        kmSide.apply();
+        window.addEventListener('resize', function () { kmSide.apply(); });
+        document.addEventListener('keydown', function (e) {
+            var t = e.target, tag = (t && t.tagName) || '';
+            if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(tag) || (t && t.isContentEditable)) return;
+            if (window.innerWidth >= 1280) { e.preventDefault(); kmSide.toggle(); }
+        });
+    })();
+</script>
 
 <div class="km-side-backdrop" x-show="open" x-cloak x-transition.opacity @click="open = false"></div>
 
@@ -133,6 +177,12 @@
             </div>
         @endforeach
     </div>
+
+    <button type="button" class="km-side-toggle" onclick="kmSide.toggle(); this.blur();" title="{{ __('nav.sidebar_toggle') }} ( [ )">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 17l-5-5 5-5"/><path d="M18 17l-5-5 5-5"/></svg>
+        <span>{{ __('nav.sidebar_toggle') }}</span>
+        <kbd>[</kbd>
+    </button>
 
     {{-- Telefono: account dentro il cassetto (in alto non c'è spazio per il menu utente) --}}
     <div class="km-side-account">

@@ -314,12 +314,12 @@
                         <table class="km-oto-table">
                             <colgroup>
                                 <col style="width:8%">
+                                <col style="width:21%">
+                                <col style="width:22%">
+                                <col style="width:11%">
+                                <col style="width:9%">
                                 <col style="width:13%">
-                                <col style="width:27%">
-                                <col style="width:12%">
-                                <col style="width:10%">
-                                <col style="width:13%">
-                                <col style="width:17%">
+                                <col style="width:16%">
                             </colgroup>
                             <thead>
                                 <tr>
@@ -369,7 +369,7 @@
                                                     @endif
                                                 </div>
                                                 <div class="min-w-0">
-                                                    <p class="truncate text-sm font-black text-white">{{ $counterpartName }}</p>
+                                                    <p class="text-sm font-black leading-tight text-white" style="overflow-wrap:anywhere;">{{ $counterpartName }}</p>
                                                     <p class="mt-0.5 text-xs text-white/45">
                                                         @php
                                                             $subtitleLabel = match($requestItem->status->value) {

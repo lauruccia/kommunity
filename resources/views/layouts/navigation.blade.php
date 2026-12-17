@@ -104,7 +104,7 @@
                          x-transition:enter-start="opacity-0 scale-95 translate-y-1"
                          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
                          class="absolute right-0 top-full mt-2 origin-top-right rounded-2xl border border-stone-200 bg-white shadow-xl flex flex-col"
-                         style="z-index:9999; width: min(22rem, calc(100vw - 1rem)); max-height: calc(100vh - 5rem); right: max(0px, env(safe-area-inset-right, 0px));">
+                         style="z-index:9999; top: calc(100% + .5rem); bottom: auto; margin-top: 0; width: min(22rem, calc(100vw - 1rem)); max-height: calc(100vh - 7rem); right: max(0px, env(safe-area-inset-right, 0px));">
 
                         <div class="flex shrink-0 items-center justify-between border-b border-stone-100 px-4 py-3 rounded-t-2xl">
                             <span class="text-sm font-semibold text-stone-900">Notifiche</span>
@@ -179,7 +179,7 @@
                          x-transition:enter-start="opacity-0 scale-95 translate-y-1"
                          x-transition:enter-end="opacity-100 scale-100 translate-y-0"
                          class="absolute right-0 top-full mt-2 origin-top-right rounded-2xl border border-stone-200 bg-white shadow-xl flex flex-col"
-                         style="z-index:9999; min-width:220px; max-width:320px;">
+                         style="z-index:9999; top: calc(100% + .5rem); bottom: auto; margin-top: 0; min-width:220px; max-width:320px;">
                         <div class="shrink-0 bg-white px-4 py-2.5 border-b border-stone-100 rounded-t-2xl">
                             <p class="text-[10px] font-semibold uppercase tracking-widest text-stone-400">I tuoi Pianeti</p>
                         </div>

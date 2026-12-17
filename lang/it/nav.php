@@ -27,4 +27,5 @@ return [
     'group_account' => 'Account',
     'change_planet' => 'Cambia Pianeta',
     'notifications' => 'Notifiche',
+    'sidebar_toggle' => 'Riduci / espandi menu',
 ];

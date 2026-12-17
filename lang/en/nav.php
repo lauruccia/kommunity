@@ -27,4 +27,5 @@ return [
     'group_account' => 'Account',
     'change_planet' => 'Switch Planet',
     'notifications' => 'Notifications',
+    'sidebar_toggle' => 'Collapse / expand menu',
 ];
