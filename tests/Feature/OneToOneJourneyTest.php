@@ -316,4 +316,45 @@ class OneToOneJourneyTest extends TestCase
         $this->actingAs($c)->get(route('referrals.index', ['da_1to1' => $oto->id]))
             ->assertOk()->assertViewHas('prefill', fn ($p) => empty($p));
     }
+
+    // ── Grafica: Agenda a schede, colori di stato, scheda persona ───────────
+
+    public function test_agenda_tabs_split_todo_upcoming_and_archive(): void
+    {
+        [$a, $b, $c] = [$this->member('Anna Rossi'), $this->member('Bruno Verdi'), $this->member('Carla Neri')];
+        $this->oto($c, $a, ['status' => OneToOneStatus::Pending, 'requested_at' => null, 'goal' => 'Da rispondere X']);
+        $this->oto($a, $b, ['goal' => 'Feedback Y']); // passato, senza feedback
+        $this->oto($a, $c, ['requested_at' => now()->addDays(3), 'goal' => 'Futuro Z']);
+        $this->oto($b, $a, ['status' => OneToOneStatus::Declined, 'goal' => 'Chiuso W']);
+
+        $res = $this->actingAs($a)->get(route('one-to-ones.index'))->assertOk();
+        $res->assertViewHas('tab', 'todo')->assertViewHas('counts', ['todo' => 2, 'upcoming' => 1, 'archive' => 1]);
+        $res->assertSee('Da rispondere X')->assertSee('Feedback Y')->assertDontSee('Futuro Z')->assertDontSee('Chiuso W');
+
+        $this->actingAs($a)->get(route('one-to-ones.index', ['tab' => 'upcoming']))->assertSee('Futuro Z')->assertDontSee('Feedback Y');
+        $this->actingAs($a)->get(route('one-to-ones.index', ['tab' => 'archive']))->assertSee('Chiuso W')->assertDontSee('Futuro Z');
+    }
+
+    public function test_status_colours_are_the_same_everywhere(): void
+    {
+        $this->assertStringContainsString('#FCD34D', OneToOneStatus::Pending->pillStyle());
+        $this->assertSame(OneToOneStatus::Pending->tone(), OneToOneStatus::Rescheduled->tone());
+        $this->assertStringContainsString('#93C5FD', OneToOneStatus::Completed->pillStyle());
+        $this->assertSame(OneToOneStatus::Declined->tone(), OneToOneStatus::Expired->tone());
+    }
+
+    public function test_person_card_shows_next_free_time_and_relation_in_directory(): void
+    {
+        [$a, $b] = [$this->member('Anna Rossi'), $this->member('Bruno Verdi')];
+        $this->slot($b);
+        $this->oto($a, $b, ['status' => OneToOneStatus::Completed, 'requested_at' => now()->subDays(10)]);
+
+        $cards = app(\App\Services\PersonCards::class)->build($a, [$b], false);
+        $this->assertNotNull($cards[$b->id]['next_free']);
+        $this->assertSame('met', $cards[$b->id]['relation']['state']);
+
+        $this->actingAs($a)->get(route('directory.index'))->assertOk()
+            ->assertSee(route('one-to-ones.book', ['user' => $b->id, 'da' => 'directory']), false)
+            ->assertSee(__('person_card.book'));
+    }
 }

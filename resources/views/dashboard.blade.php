@@ -119,13 +119,8 @@
             return collect(preg_split('/\s+/', trim((string) $name)))->filter()->take(2)
                 ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('') ?: '?';
         };
-        $statusStyle = fn (string $v) => match ($v) {
-            'pending', 'rescheduled' => 'color:#fcd34d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.1);',
-            'accepted'  => 'color:#9ad84a;border-color:rgba(139,197,63,.35);background:rgba(139,197,63,.1);',
-            'declined'  => 'color:#fda4af;border-color:rgba(244,63,94,.35);background:rgba(244,63,94,.1);',
-            'completed' => 'color:#5eead4;border-color:rgba(45,212,191,.35);background:rgba(45,212,191,.1);',
-            default     => 'color:#94a3b8;border-color:rgba(148,163,184,.3);background:rgba(148,163,184,.08);',
-        };
+        // Colore di stato unico in tutto il sito (giallo attesa, verde confermato, blu fatto, grigio chiuso)
+        $statusStyle = fn (string $v) => (\App\Enums\OneToOneStatus::tryFrom($v) ?? \App\Enums\OneToOneStatus::Cancelled)->pillStyle();
 
         // Agenda: 1:1 confermati + eventi, in ordine di data
         $agenda = collect();

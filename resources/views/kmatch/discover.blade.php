@@ -75,38 +75,22 @@
                             ->reject(fn ($t) => str_starts_with($t, 'kmatch.'))
                             ->take(3);
                     @endphp
-                    <div class="km-dark-card km-box kdisc-card">
-                        <div class="kdisc-head">
-                            @include('kmatch._avatar', ['user' => $u])
-                            <div style="flex:1;min-width:0;">
-                                <div style="font-weight:700;color:var(--km-text);">{{ $u->name }}</div>
-                                <div class="km-muted" style="font-size:.85rem;">{{ $p?->professions->pluck('name')->take(2)->join(', ') }}{{ $p?->city ? ' · ' . $p->city->name : '' }}</div>
-                            </div>
-                            <div class="km-score-ring" style="--p: {{ $s['score'] }};"><span>{{ $s['score'] }}%</span></div>
-                        </div>
-                        @if ($reasons->isNotEmpty())
-                            <ul class="kdisc-reasons">
-                                @foreach ($reasons as $reason)
-                                    <li>{{ $reason }}</li>
-                                @endforeach
-                            </ul>
-                        @endif
-                        @if ($profileUrl)
-                            <a href="{{ $profileUrl }}" class="km-help" style="margin:0;">{{ __('kmatch.profile_link') }} →</a>
-                        @endif
-                        <div class="kdisc-actions">
-                            <form method="POST" action="{{ route('kmatch.decide', $u) }}">
+                    {{-- Scheda persona unica, con le scelte di "Scopri persone" --}}
+                    <x-person-card :user="$u" :card="$cards[$u->id] ?? []" :score="$s['score']" :min-score="0"
+                                   :reasons="$reasons->all()" source="kmatch">
+                        <x-slot:actions>
+                            <form method="POST" action="{{ route('kmatch.decide', $u) }}" style="margin:0;">
                                 @csrf
                                 <input type="hidden" name="decision" value="skip">
-                                <button type="submit" class="km-cta-secondary">{{ __('kmatch_discover.skip') }}</button>
+                                <button type="submit" class="pc-btn pc-btn-ghost">{{ __('kmatch_discover.skip') }}</button>
                             </form>
-                            <form method="POST" action="{{ route('kmatch.decide', $u) }}">
+                            <form method="POST" action="{{ route('kmatch.decide', $u) }}" style="margin:0;">
                                 @csrf
                                 <input type="hidden" name="decision" value="like">
-                                <button type="submit" class="km-cta-primary">{{ __('kmatch_discover.like') }}</button>
+                                <button type="submit" class="pc-btn pc-btn-primary">{{ __('kmatch_discover.like') }}</button>
                             </form>
-                        </div>
-                    </div>
+                        </x-slot:actions>
+                    </x-person-card>
                 @endforeach
             </div>
             <p class="km-help" style="margin-top:1rem;">{{ __('kmatch_discover.footer') }}</p>

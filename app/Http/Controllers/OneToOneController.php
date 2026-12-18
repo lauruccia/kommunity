@@ -52,77 +52,75 @@ class OneToOneController extends Controller
             return redirect()->route('one-to-ones.book', ['user' => (int) $filters['member'], 'da' => 'agenda']);
         }
 
+        $userId = (int) $request->user()->id;
         $selectedMemberId = $filters['member'] ?? null;
 
-        $requestsQuery = OneToOneRequest::query()
-            ->with([
-                'requester.memberProfile.city',
-                'recipient.memberProfile.city',
-                'recipient.availabilitySlots',
-                'notes'    => fn ($q) => $q->where('user_id', $request->user()->id)->where('type', 'private'),
-                'followUps'=> fn ($q) => $q->latest('id'),
-            ])
-            ->where(fn ($q) => $q
-                ->where('requester_id', $request->user()->id)
-                ->orWhere('recipient_id', $request->user()->id));
+        // Base: i miei 1:1 (+ filtri facoltativi)
+        $base = OneToOneRequest::query()
+            ->where(fn ($q) => $q->where('requester_id', $userId)->orWhere('recipient_id', $userId));
 
         if ($selectedMemberId) {
-            $requestsQuery->where(function ($q) use ($request, $selectedMemberId): void {
-                $q->where(fn ($n) => $n->where('requester_id', $request->user()->id)->where('recipient_id', $selectedMemberId))
-                  ->orWhere(fn ($n) => $n->where('requester_id', $selectedMemberId)->where('recipient_id', $request->user()->id));
+            $base->where(function ($q) use ($userId, $selectedMemberId): void {
+                $q->where(fn ($n) => $n->where('requester_id', $userId)->where('recipient_id', $selectedMemberId))
+                  ->orWhere(fn ($n) => $n->where('requester_id', $selectedMemberId)->where('recipient_id', $userId));
             });
         }
-
         if (! empty($filters['search'])) {
             $search = $filters['search'];
-            $requestsQuery->where(function ($q) use ($search): void {
-                $q->whereHas('requester', fn ($u) => $u->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%'))
-                  ->orWhereHas('recipient', fn ($u) => $u->where('name', 'like', '%'.$search.'%')->orWhere('email', 'like', '%'.$search.'%'))
+            $base->where(function ($q) use ($search): void {
+                $q->whereHas('requester', fn ($u) => $u->where('name', 'like', '%'.$search.'%'))
+                  ->orWhereHas('recipient', fn ($u) => $u->where('name', 'like', '%'.$search.'%'))
                   ->orWhere('goal', 'like', '%'.$search.'%');
             });
         }
+        if (($filters['type'] ?? null) === 'sent')     { $base->where('requester_id', $userId); }
+        if (($filters['type'] ?? null) === 'received') { $base->where('recipient_id', $userId); }
+        if (! empty($filters['status']))       { $base->where('status', $filters['status']); }
+        if (! empty($filters['meeting_mode'])) { $base->where('meeting_mode', $filters['meeting_mode']); }
+        if (! empty($filters['date_from']))    { $base->whereDate('requested_at', '>=', $filters['date_from']); }
+        if (! empty($filters['date_to']))      { $base->whereDate('requested_at', '<=', $filters['date_to']); }
 
-        if (($filters['type'] ?? null) === 'sent')     { $requestsQuery->where('requester_id', $request->user()->id); }
-        if (($filters['type'] ?? null) === 'received') { $requestsQuery->where('recipient_id', $request->user()->id); }
-        if (! empty($filters['status']))       { $requestsQuery->where('status', $filters['status']); }
-        if (! empty($filters['meeting_mode'])) { $requestsQuery->where('meeting_mode', $filters['meeting_mode']); }
-        if (! empty($filters['date_from']))    { $requestsQuery->whereDate('requested_at', '>=', $filters['date_from']); }
-        if (! empty($filters['date_to']))      { $requestsQuery->whereDate('requested_at', '<=', $filters['date_to']); }
+        // Le tre schede: Da fare · In programma · Archivio
+        $todoIds = $this->agendaTodoIds($userId, clone $base);
+        $upcomingIds = (clone $base)
+            ->whereNotIn('id', $todoIds ?: [0])
+            ->whereIn('status', [OneToOneStatus::Pending->value, OneToOneStatus::Rescheduled->value, OneToOneStatus::Accepted->value])
+            ->where(fn ($q) => $q->whereNull('requested_at')->orWhere('requested_at', '>', now()))
+            ->pluck('id')->all();
 
-        $statsQuery = clone $requestsQuery;
+        $counts = [
+            'todo'     => count($todoIds),
+            'upcoming' => count($upcomingIds),
+        ];
+        $counts['archive'] = (clone $base)->count() - $counts['todo'] - $counts['upcoming'];
 
-        $paginatedRequests = $requestsQuery->latest()->paginate(10)->withQueryString();
-
-        $selectedRequest = null;
-        if (! empty($filters['request'])) {
-            $selectedRequest = $paginatedRequests->getCollection()->firstWhere('id', (int) $filters['request']);
-            if (! $selectedRequest) {
-                $selectedRequest = OneToOneRequest::query()
-                    ->with([
-                        'requester.memberProfile.city',
-                        'recipient.memberProfile.city',
-                        'notes'    => fn ($q) => $q->where('user_id', $request->user()->id)->where('type', 'private'),
-                        'followUps'=> fn ($q) => $q->latest('id'),
-                        'references',
-                    ])
-                    ->whereKey($filters['request'])
-                    ->where(fn ($q) => $q->where('requester_id', $request->user()->id)->orWhere('recipient_id', $request->user()->id))
-                    ->first();
-            }
-            // Carica referenze se non già caricate
-            if ($selectedRequest && ! $selectedRequest->relationLoaded('references')) {
-                $selectedRequest->load('references');
-            }
+        $tab = $request->query('tab');
+        if (! in_array($tab, ['todo', 'upcoming', 'archive'], true)) {
+            $tab = $counts['todo'] > 0 ? 'todo' : ($counts['upcoming'] > 0 ? 'upcoming' : 'archive');
         }
 
-        // Membri con richieste esistenti — solo per il filtro dropdown (piccolo set, no slots)
-        $userId = $request->user()->id;
+        $listQuery = (clone $base)->with([
+            'requester.memberProfile.city', 'requester.memberProfile.profession',
+            'recipient.memberProfile.city', 'recipient.memberProfile.profession',
+            'references',
+        ]);
+        match ($tab) {
+            'todo'     => $listQuery->whereIn('id', $todoIds ?: [0])
+                ->orderByRaw('requested_at IS NULL')->orderBy('requested_at'),
+            'upcoming' => $listQuery->whereIn('id', $upcomingIds ?: [0])
+                ->orderByRaw('requested_at IS NULL')->orderBy('requested_at'),
+            default    => $listQuery->whereNotIn('id', array_merge($todoIds, $upcomingIds) ?: [0])
+                ->orderByDesc(\Illuminate\Support\Facades\DB::raw('COALESCE(requested_at, created_at)')),
+        };
+        $paginatedRequests = $listQuery->paginate(12)->withQueryString();
+
+        // Persone con cui ho dei 1:1 — solo per il filtro
         $relatedUserIds = OneToOneRequest::query()
             ->where(fn ($q) => $q->where('requester_id', $userId)->orWhere('recipient_id', $userId))
             ->get(['requester_id', 'recipient_id'])
             ->flatMap(fn ($r) => [$r->requester_id, $r->recipient_id])
             ->unique()
-            ->filter(fn ($id) => $id !== $userId)
+            ->filter(fn ($id) => (int) $id !== $userId)
             ->values();
 
         $filterMembers = User::query()
@@ -132,26 +130,49 @@ class OneToOneController extends Controller
             ->get();
 
         return view('one-to-ones.index', [
-            'requests'         => $paginatedRequests,
-            'selectedRequest'  => $selectedRequest,
-            'members'          => $filterMembers,
-            'selectedMember'   => $selectedMemberId ? User::query()->with('memberProfile.city')->find($selectedMemberId) : null,
-            'filters'          => $filters,
-            'summary'          => [
-                'total'    => (clone $statsQuery)->count(),
-                'received' => (clone $statsQuery)->where('recipient_id', $request->user()->id)->count(),
-                'sent'     => (clone $statsQuery)->where('requester_id', $request->user()->id)->count(),
-            ],
-            'statusOptions'    => OneToOneStatus::options(),
-            'typeOptions'      => ['sent' => 'Inviate da me', 'received' => 'Ricevute da me'],
-            'modeOptions'      => ['online' => 'Online', 'in_person' => 'In presenza'],
-            'availabilitySlots'=> AvailabilitySlot::query()
-                ->where('user_id', $request->user()->id)
+            'requests'          => $paginatedRequests,
+            'tab'               => $tab,
+            'counts'            => $counts,
+            'todoIds'           => $todoIds,
+            'members'           => $filterMembers,
+            'selectedMember'    => $selectedMemberId ? User::query()->find($selectedMemberId) : null,
+            'filters'           => $filters,
+            'hasFilters'        => (bool) collect($filters)->except(['compose'])->filter()->count(),
+            'statusOptions'     => OneToOneStatus::options(),
+            'availabilitySlots' => AvailabilitySlot::query()
+                ->where('user_id', $userId)
                 ->orderBy('weekday')->orderBy('starts_at')
                 ->get(),
-            'weekdayOptions'   => [1=>'Lunedi',2=>'Martedi',3=>'Mercoledi',4=>'Giovedi',5=>'Venerdi',6=>'Sabato',7=>'Domenica'],
-            'referenceTags'    => OneToOneReference::availableTags(),
+            'weekdayOptions'    => __('oto.weekdays'),
         ]);
+    }
+
+    /**
+     * Id dei 1:1 che aspettano una mia azione:
+     * - richieste a cui devo rispondere (o nuovo orario proposto dall'altra persona);
+     * - incontri passati (ultimi 30 giorni) su cui non ho ancora lasciato il feedback.
+     *
+     * @return array<int, int>
+     */
+    private function agendaTodoIds(int $userId, \Illuminate\Database\Eloquent\Builder $base): array
+    {
+        return $base
+            ->where(function ($q) use ($userId): void {
+                $q->where(fn ($q) => $q->where('status', OneToOneStatus::Pending->value)->where('recipient_id', $userId))
+                  ->orWhere(fn ($q) => $q->where('status', OneToOneStatus::Rescheduled->value)
+                      ->where(fn ($q) => $q
+                          ->where(fn ($q) => $q->whereNotNull('rescheduled_by')->where('rescheduled_by', '<>', $userId))
+                          ->orWhere(fn ($q) => $q->whereNull('rescheduled_by')->where('recipient_id', $userId))))
+                  ->orWhere(fn ($q) => $q
+                      ->whereIn('status', [OneToOneStatus::Accepted->value, OneToOneStatus::Completed->value])
+                      ->whereNotNull('requested_at')
+                      ->where('requested_at', '<=', now())
+                      ->where('requested_at', '>=', now()->subDays(30))
+                      ->whereDoesntHave('references', fn ($r) => $r->where('author_id', $userId)));
+            })
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     /**

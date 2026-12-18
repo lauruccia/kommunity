@@ -61,7 +61,7 @@ class OneToOneExpiryTest extends TestCase
         $b->memberProfile->forceFill(['onboarding_completed' => true, 'is_active' => true])->saveQuietly();
         $old = $this->req($a, $b, ['requested_at' => now()->subMonths(7), 'goal' => 'Richiesta di aprile']);
 
-        $this->actingAs($b)->get(route('dashboard'))->assertOk()->assertDontSee('ti ha chiesto un One-to-One')->assertSee('Scaduta');
+        $this->actingAs($b)->get(route('dashboard'))->assertOk()->assertDontSee('ti ha chiesto un One-to-One')->assertSee(OneToOneStatus::Expired->label());
         $this->assertSame(OneToOneStatus::Expired, $old->fresh()->status);
         Notification::assertNothingSent();
     }

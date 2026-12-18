@@ -1,556 +1,243 @@
+{{-- Agenda 1:1 a schede: Da fare · In programma · Archivio. Ogni riga apre la pagina del singolo 1:1. --}}
 <x-app-layout>
     @push('body-class') km-bg-dark @endpush
+    @include('one-to-ones._styles')
 
-    @push('styles')
-        <style>
-            .km-oto-hero::before{
-                content:"1:1";
-                position:absolute;
-                right:clamp(1rem,4vw,4rem);
-                top:-3.4rem;
-                color:rgba(255,255,255,.035);
-                font-size:clamp(5.5rem,13vw,12rem);
-                font-weight:900;
-                letter-spacing:-.08em;
-                pointer-events:none;
-            }
-            .km-oto-layout{
-                display:grid;
-                grid-template-columns:minmax(0,1fr) 23rem;
-                gap:1rem;
-                align-items:start;
-            }
-            .km-oto-status{
-                display:inline-flex;
-                align-items:center;
-                gap:.35rem;
-                border-radius:999px;
-                border:1px solid var(--status-border);
-                background:var(--status-bg);
-                color:var(--status-color);
-                padding:.28rem .68rem;
-                font-size:.66rem;
-                font-weight:900;
-                letter-spacing:.12em;
-                line-height:1;
-                text-transform:uppercase;
-                white-space:nowrap;
-            }
-            .km-oto-status::before{
-                content:"";
-                width:.38rem;
-                height:.38rem;
-                border-radius:999px;
-                background:currentColor;
-                box-shadow:0 0 12px currentColor;
-            }
-            .km-oto-table{
-                width:100%;
-                table-layout:fixed;
-                border-collapse:separate;
-                border-spacing:0 .55rem;
-            }
-            .km-oto-table th{
-                padding:.2rem 1rem .45rem;
-                color:rgba(255,255,255,.45);
-                font-size:.64rem;
-                font-weight:900;
-                letter-spacing:.18em;
-                text-align:left;
-                text-transform:uppercase;
-            }
-            .km-oto-table td{
-                padding:.9rem .8rem;
-                background:rgba(255,255,255,.035);
-                border-top:1px solid rgba(255,255,255,.07);
-                border-bottom:1px solid rgba(255,255,255,.07);
-                color:var(--km-text);
-                vertical-align:middle;
-            }
-            .km-oto-table td:first-child{
-                border-left:1px solid rgba(255,255,255,.07);
-                border-radius:1.05rem 0 0 1.05rem;
-            }
-            .km-oto-table td:last-child{
-                border-right:1px solid rgba(255,255,255,.07);
-                border-radius:0 1.05rem 1.05rem 0;
-            }
-            .km-oto-table tr:hover td{
-                background:rgba(255,255,255,.06);
-                border-color:rgba(139,197,63,.22);
-            }
-            .km-oto-goal{
-                display:-webkit-box;
-                -webkit-line-clamp:2;
-                -webkit-box-orient:vertical;
-                overflow:hidden;
-                white-space:normal;
-                word-break:break-word;
-                line-height:1.45;
-            }
-            .km-oto-avatar{
-                width:2.25rem;
-                height:2.25rem;
-                flex-shrink:0;
-                overflow:hidden;
-                border-radius:999px;
-                border:1px solid rgba(255,255,255,.18);
-                background:linear-gradient(145deg, rgba(139,197,63,.18), rgba(45,212,191,.10));
-                box-shadow:0 0 22px rgba(139,197,63,.10);
-            }
-            .km-oto-avatar img{
-                width:100%;
-                height:100%;
-                object-fit:cover;
-            }
-            .km-oto-avatar-fallback{
-                display:flex;
-                width:100%;
-                height:100%;
-                align-items:center;
-                justify-content:center;
-                color:var(--km-green-2);
-                font-size:.82rem;
-                font-weight:900;
-            }
-            .km-oto-filter-menu{
-                position:absolute;
-                right:0;
-                top:calc(100% + .65rem);
-                z-index:30;
-                width:min(58rem, calc(100vw - 2rem));
-                background:#061923;
-                border:1px solid rgba(139,197,63,.22);
-                box-shadow:0 28px 90px rgba(0,0,0,.72), 0 0 0 1px rgba(255,255,255,.04) inset;
-            }
-            .km-oto-filter-summary::-webkit-details-marker{display:none;}
-            .km-oto-filter-menu .km-dark-input{
-                background:#102832;
-                border-color:rgba(255,255,255,.16);
-            }
-            .km-oto-filter-menu .km-dark-input:focus{
-                border-color:rgba(139,197,63,.55);
-                box-shadow:0 0 0 3px rgba(139,197,63,.10);
-            }
-            .km-oto-filter-menu .km-dark-input option{
-                background:#102832;
-                color:var(--km-text);
-            }
-            .km-oto-filter-form{
-                display:grid;
-                grid-template-columns:repeat(6,minmax(0,1fr));
-                gap:.85rem;
-                align-items:end;
-            }
-            .km-oto-mobile-list{display:none;}
-            .km-dark-modal{
-                background:linear-gradient(135deg,#031822,#052532);
-                border:1px solid rgba(255,255,255,.12);
-                box-shadow:0 30px 80px rgba(0,0,0,.65);
-            }
-            .km-oto-detail-modal{
-                position:fixed;
-                inset:1rem;
-                z-index:50;
-                margin:auto;
-                width:min(980px, calc(100% - 2rem));
-                max-height:calc(100vh - 2rem);
-                overflow:hidden;
-                border-radius:1.5rem;
-                display:flex;
-                flex-direction:column;
-            }
-            .km-oto-detail-body{
-                padding:1rem;
-                overflow-y:auto;
-                display:flex;
-                flex-direction:column;
-                gap:.8rem;
-            }
-            .km-oto-detail-grid{
-                display:grid;
-                gap:.7rem;
-                grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
-            }
-            .km-oto-detail-form{
-                padding:1rem!important;
-                gap:.65rem!important;
-            }
-            @media (max-width:1180px){
-                .km-oto-layout{grid-template-columns:1fr;}
-                .km-oto-availability{position:static!important;}
-            }
-            @media (max-width:767px){
-                .km-oto-table-wrap{display:none;}
-                .km-oto-mobile-list{display:grid;gap:.75rem;}
-                .km-oto-hero::before{top:-1.8rem;right:.75rem;}
-                .km-oto-filter-menu{position:static;width:100%;margin-top:.75rem;}
-                .km-oto-filter-form{grid-template-columns:1fr;}
-            }
-            @media (max-width:640px){
-                .km-oto-modal-grid{grid-template-columns:1fr!important;}
-                .km-oto-modal-sidebar{border-right:0!important;border-bottom:1px solid var(--km-line-dark);}
-            }
-        </style>
-    @endpush
+    <style>
+        .ka-layout { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1.1rem; align-items: start; }
+        .ka-hero { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.1rem; }
+        .ka-hero h1 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-weight: 900; letter-spacing: -.03em; color: #fff; }
+        .ka-hero-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+        .ka-tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: .9rem; }
+        .ka-tab { display: inline-flex; align-items: center; gap: .5rem; padding: .55rem 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.12);
+                  background: rgba(255,255,255,.04); color: rgba(248,250,252,.78); font-weight: 800; font-size: .9rem; text-decoration: none; transition: border-color .15s, background .15s; }
+        .ka-tab:hover { border-color: rgba(139,197,63,.4); color: #fff; }
+        .ka-tab.is-active { background: rgba(139,197,63,.16); border-color: rgba(139,197,63,.55); color: #fff; }
+        .ka-count { min-width: 1.5rem; padding: .05rem .45rem; border-radius: 999px; background: rgba(255,255,255,.1); font-size: .76rem; text-align: center; }
+        .ka-count.is-hot { background: #fcd34d; color: #1f1300; }
+        .ka-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .8rem; }
+        .ka-filters summary { list-style: none; cursor: pointer; }
+        .ka-filters summary::-webkit-details-marker { display: none; }
+        .ka-filter-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; margin-top: .7rem; padding: .9rem; border-radius: 16px;
+                          border: 1px solid rgba(255,255,255,.1); background: rgba(2,11,18,.6); align-items: end; }
+        .ka-filter-form label span { display: block; margin-bottom: .3rem; font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(248,250,252,.5); }
+        .ka-list { display: grid; gap: .6rem; }
+        .ka-row { display: grid; grid-template-columns: auto minmax(0, 1.3fr) minmax(0, 1fr) auto; gap: .9rem; align-items: center; padding: .85rem 1rem;
+                  border-radius: 18px; border: 1px solid rgba(255,255,255,.09); background: rgba(255,255,255,.035); transition: border-color .15s, background .15s; }
+        .ka-row:hover { border-color: rgba(139,197,63,.35); background: rgba(255,255,255,.055); }
+        .ka-row.is-todo { border-left: 3px solid #fcd34d; }
+        .ka-who { min-width: 0; }
+        .ka-name { display: block; font-weight: 800; color: #fff; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ka-name:hover { text-decoration: underline; }
+        .ka-sub { font-size: .78rem; color: rgba(248,250,252,.55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ka-goal { font-size: .84rem; color: rgba(248,250,252,.7); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .ka-when { font-size: .82rem; font-weight: 700; color: #fff; }
+        .ka-side { display: flex; flex-direction: column; align-items: flex-end; gap: .4rem; }
+        .ka-status { display: inline-flex; align-items: center; gap: .35rem; padding: .22rem .65rem; border-radius: 999px; border: 1px solid; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+        .ka-status::before { content: ""; width: .42rem; height: .42rem; border-radius: 999px; background: currentColor; }
+        .ka-hint { font-size: .72rem; font-weight: 800; color: #fcd34d; text-transform: uppercase; letter-spacing: .08em; }
+        .ka-empty { padding: 2.2rem 1rem; text-align: center; border: 1px dashed rgba(255,255,255,.14); border-radius: 18px; color: rgba(248,250,252,.62); }
+        .ka-slot { display: flex; justify-content: space-between; gap: .6rem; padding: .7rem .85rem; border-radius: 14px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.035); }
+        .ka-input { width: 100%; padding: .6rem .8rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(2,11,18,.55); color: #f8fafc; font: inherit; font-size: .88rem; }
+        .ka-input:focus { outline: none; border-color: #8bc53f; }
+        .ka-pager { margin-top: .9rem; }
+        .km-dark-modal { background: linear-gradient(135deg, #031822, #052532); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 30px 80px rgba(0,0,0,.65); }
+        @media (max-width: 1100px) { .ka-layout { grid-template-columns: 1fr; } }
+        @media (max-width: 760px) {
+            .ka-row { grid-template-columns: auto minmax(0, 1fr); }
+            .ka-row .ka-goal-col { grid-column: 1 / -1; }
+            .ka-row .ka-side { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+            .ka-filter-form { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
 
-    {{-- $memberSearchItems rimosso: la ricerca avviene via AJAX /members/search --}}
+    @php
+        $me = (int) auth()->id();
+        $planetName = auth()->user()->memberProfile?->chapter?->name ?? 'Kommunity';
+        $tabUrl = fn (string $t) => route('one-to-ones.index', array_merge(collect($filters)->except(['compose', 'request'])->filter()->all(), ['tab' => $t]));
+    @endphp
 
-    <main class="km-shell-wide space-y-4 py-5 sm:py-6">
-        <section class="km-dark-panel km-oto-hero px-5 py-4 sm:px-6">
-            <div class="relative z-[1] flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-                <div class="min-w-0">
-                    <p class="km-eyebrow">One-to-one · {{ auth()->user()->memberProfile?->chapter?->name ?? 'Kommunity' }}</p>
-                    <h1 class="km-display mt-1 text-2xl text-white sm:text-3xl">Agenda relazionale</h1>
-                </div>
-
-                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
-                    <div class="grid grid-cols-3 gap-2 sm:min-w-[23rem]">
-                        <div class="rounded-2xl border border-white/[.08] bg-white/[.045] px-3 py-2">
-                            <p class="text-[9px] font-black uppercase tracking-[.16em] text-white/45">Totale</p>
-                            <p class="mt-0.5 text-xl font-black text-white">{{ $summary['total'] }}</p>
-                        </div>
-                        <div class="rounded-2xl border border-[rgba(139,197,63,.18)] bg-[rgba(139,197,63,.07)] px-3 py-2">
-                            <p class="text-[9px] font-black uppercase tracking-[.16em] text-white/45">Ricevuti</p>
-                            <p class="mt-0.5 text-xl font-black text-[color:var(--km-green-2)]">{{ $summary['received'] }}</p>
-                        </div>
-                        <div class="rounded-2xl border border-[rgba(45,212,191,.18)] bg-[rgba(45,212,191,.07)] px-3 py-2">
-                            <p class="text-[9px] font-black uppercase tracking-[.16em] text-white/45">Inviati</p>
-                            <p class="mt-0.5 text-xl font-black text-[#5EEAD4]">{{ $summary['sent'] }}</p>
-                        </div>
-                    </div>
-                    <button type="button" id="open-one-to-one-create-modal" class="km-cta-primary justify-center text-sm">
-                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-                        {{ __('oto.agenda_new_cta') }}
-                    </button>
-                </div>
+    <main class="km-shell-wide ko-page" style="padding-top:1.2rem;">
+        <div class="ka-hero">
+            <div>
+                <p class="ko-eyebrow">{{ __('oto.agenda_eyebrow', ['planet' => $planetName]) }}</p>
+                <h1>{{ __('oto.agenda_title') }}</h1>
             </div>
-        </section>
+            <div class="ka-hero-actions">
+                <a href="{{ route('directory.index') }}" class="ko-btn">{{ __('oto.find_people') }}</a>
+                <button type="button" id="open-one-to-one-create-modal" class="ko-btn ko-btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                    {{ __('oto.agenda_new_cta') }}
+                </button>
+            </div>
+        </div>
 
-        <div class="km-oto-layout">
-            <section class="min-w-0 space-y-4">
-                @if ($selectedMember)
-                    <div class="km-glass-box flex flex-col gap-2 px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-                        <span class="text-white/80">Vista filtrata tra te e <strong class="text-white">{{ $selectedMember->name }}</strong>.</span>
-                        <a href="{{ route('one-to-ones.index') }}" class="text-xs font-black uppercase tracking-[.14em] text-[color:var(--km-green-2)] hover:underline">Rimuovi filtro</a>
-                    </div>
-                @endif
+        <div class="ka-layout">
+            <section style="min-width:0;">
+                <nav class="ka-tabs" aria-label="{{ __('oto.agenda_title') }}">
+                    @foreach (['todo', 'upcoming', 'archive'] as $t)
+                        <a href="{{ $tabUrl($t) }}" class="ka-tab {{ $tab === $t ? 'is-active' : '' }}" @if ($tab === $t) aria-current="page" @endif>
+                            {{ __('oto.tab_' . $t) }}
+                            <span class="ka-count {{ $t === 'todo' && $counts['todo'] > 0 ? 'is-hot' : '' }}">{{ $counts[$t] }}</span>
+                        </a>
+                    @endforeach
+                </nav>
 
-                <section class="km-dark-card p-4 sm:p-5">
-                    <div class="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                        <div>
-                            <p class="km-eyebrow">Richieste one-to-one</p>
-                            <h2 class="mt-1 text-xl font-black tracking-tight text-white">Ricevute e inviate</h2>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2 sm:justify-end">
-                            <p class="text-xs text-white/45">Mostra {{ $requests->firstItem() ?? 0 }}-{{ $requests->lastItem() ?? 0 }} di {{ $requests->total() }}</p>
-                            <a href="{{ route('one-to-ones.index') }}" class="rounded-full border border-white/[.10] bg-white/[.04] px-3 py-2 text-xs font-bold text-white/70 transition hover:border-[rgba(139,197,63,.35)]">Reset</a>
-                            <details class="relative">
-                                <summary class="km-oto-filter-summary inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-[rgba(139,197,63,.28)] bg-[rgba(139,197,63,.09)] px-3 py-2 text-xs font-black text-[color:var(--km-green-2)] transition hover:border-[rgba(139,197,63,.46)]">
-                                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
-                                    Filtri
-                                </summary>
-                                <div class="km-oto-filter-menu rounded-2xl p-4">
-                                    <form method="GET" class="km-oto-filter-form">
-                                        <label class="col-span-6 md:col-span-3">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">Cerca</span>
-                                            <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" class="km-dark-input" placeholder="Utente o obiettivo">
-                                        </label>
-                                        <label class="col-span-6 md:col-span-3">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">Utente</span>
-                                            <select name="member" class="km-dark-input">
-                                                <option value="">Tutti</option>
-                                                @foreach ($members as $member)
-                                                    <option value="{{ $member->id }}" @selected((string)($filters['member'] ?? '') === (string)$member->id)>{{ $member->name }}</option>
-                                                @endforeach
-                                            </select>
-                                        </label>
-                                        <label class="col-span-6 md:col-span-2">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">Tipo</span>
-                                            <select name="type" class="km-dark-input">
-                                                <option value="">Tutti</option>
-                                                @foreach ($typeOptions as $value => $label)
-                                                    <option value="{{ $value }}" @selected(($filters['type'] ?? null) === $value)>{{ $label }}</option>
-                                                @endforeach
-                                            </select>
-                                        </label>
-                                        <label class="col-span-6 md:col-span-2">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">Stato</span>
-                                            <select name="status" class="km-dark-input">
-                                                <option value="">Tutti</option>
-                                                @foreach ($statusOptions as $value => $label)
-                                                    <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
-                                                @endforeach
-                                            </select>
-                                        </label>
-                                        <label class="col-span-6 md:col-span-2">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">Modalita'</span>
-                                            <select name="meeting_mode" class="km-dark-input">
-                                                <option value="">Tutte</option>
-                                                @foreach ($modeOptions as $value => $label)
-                                                    <option value="{{ $value }}" @selected(($filters['meeting_mode'] ?? null) === $value)>{{ $label }}</option>
-                                                @endforeach
-                                            </select>
-                                        </label>
-                                        <label class="col-span-6 md:col-span-2">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">Da</span>
-                                            <input type="date" name="date_from" value="{{ $filters['date_from'] ?? '' }}" class="km-dark-input">
-                                        </label>
-                                        <label class="col-span-6 md:col-span-2">
-                                            <span class="mb-1.5 block text-[10px] font-black uppercase tracking-[.16em] text-white/45">A</span>
-                                            <input type="date" name="date_to" value="{{ $filters['date_to'] ?? '' }}" class="km-dark-input">
-                                        </label>
-                                        <div class="col-span-6 flex items-end gap-2 md:col-span-2">
-                                            <button type="submit" class="km-button-primary flex-1">Applica filtri</button>
-                                            <a href="{{ route('one-to-ones.index') }}" class="km-button-secondary">Reset</a>
-                                        </div>
-                                    </form>
-                                </div>
-                            </details>
-                        </div>
-                    </div>
-
-                    <div class="km-oto-table-wrap">
-                        <table class="km-oto-table">
-                            <colgroup>
-                                <col style="width:8%">
-                                <col style="width:21%">
-                                <col style="width:22%">
-                                <col style="width:11%">
-                                <col style="width:9%">
-                                <col style="width:13%">
-                                <col style="width:16%">
-                            </colgroup>
-                            <thead>
-                                <tr>
-                                    <th>Tipo</th>
-                                    <th>Utente</th>
-                                    <th>Obiettivo</th>
-                                    <th>Data</th>
-                                    <th>Modalita'</th>
-                                    <th>Stato</th>
-                                    <th class="text-right">Azioni</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @forelse ($requests as $requestItem)
-                                    @php
-                                        $sv = $requestItem->status->value;
-                                        $statusVars = match($sv) {
-                                            'pending', 'rescheduled' => '--status-bg:rgba(245,158,11,.14);--status-color:#FCD34D;--status-border:rgba(245,158,11,.32);',
-                                            'accepted' => '--status-bg:rgba(139,197,63,.14);--status-color:#9AD84A;--status-border:rgba(139,197,63,.32);',
-                                            'declined' => '--status-bg:rgba(244,63,94,.14);--status-color:#FDA4AF;--status-border:rgba(244,63,94,.32);',
-                                            'cancelled', 'expired' => '--status-bg:rgba(148,163,184,.10);--status-color:#94A3B8;--status-border:rgba(148,163,184,.22);',
-                                            'completed' => '--status-bg:rgba(45,212,191,.14);--status-color:#5EEAD4;--status-border:rgba(45,212,191,.30);',
-                                            default => '--status-bg:rgba(96,165,250,.14);--status-color:#93C5FD;--status-border:rgba(96,165,250,.30);',
-                                        };
-                                        $isOpen = (int)($filters['request'] ?? 0) === $requestItem->id;
-                                        $isReceived = $requestItem->recipient_id === auth()->id();
-                                        $isPending  = in_array($requestItem->status->value, ['pending','rescheduled'], true);
-                                        $counterpartUser = $requestItem->requester_id === auth()->id()
-                                            ? $requestItem->recipient
-                                            : $requestItem->requester;
-                                        $counterpartName = $counterpartUser?->name ?? 'Utente eliminato';
-                                        $counterpartAvatar = $counterpartUser?->memberProfile?->avatarUrl();
-                                        $counterpartInitial = \Illuminate\Support\Str::of($counterpartName)->substr(0, 1)->upper();
-                                        $detailUrl = route('one-to-ones.show', $requestItem);
-                                    @endphp
-                                    <tr>
-                                        <td><span class="text-[10px] font-black uppercase tracking-[.16em] {{ $isReceived ? 'text-[color:var(--km-green-2)]' : 'text-[#5EEAD4]' }}">{{ $isReceived ? 'Ricevuta' : 'Inviata' }}</span></td>
-                                        <td>
-                                            <div class="flex items-center gap-3">
-                                                <div class="km-oto-avatar">
-                                                    @if ($counterpartAvatar)
-                                                        <img src="{{ $counterpartAvatar }}" alt="{{ $counterpartName }}">
-                                                    @else
-                                                        <span class="km-oto-avatar-fallback">{{ $counterpartInitial }}</span>
-                                                    @endif
-                                                </div>
-                                                <div class="min-w-0">
-                                                    <p class="text-sm font-black leading-tight text-white" style="overflow-wrap:anywhere;">{{ $counterpartName }}</p>
-                                                    <p class="mt-0.5 text-xs text-white/45">
-                                                        @php
-                                                            $subtitleLabel = match($requestItem->status->value) {
-                                                                'pending'     => $isReceived ? 'Da gestire'       : 'In attesa di risposta',
-                                                                'rescheduled' => $isReceived ? 'Nuova proposta'   : 'Riprogrammazione inviata',
-                                                                'accepted'    => 'Incontro confermato',
-                                                                'declined'    => $isReceived ? 'Hai rifiutato'    : 'Richiesta rifiutata',
-                                                                'cancelled'   => $isReceived ? 'Annullata dall\'altro' : 'Annullata da te',
-                                                                'completed'   => 'Completato',
-                                                                'expired'     => 'Scaduta senza risposta',
-                                                                default       => $isReceived ? 'Ricevuta'         : 'Inviata',
-                                                            };
-                                                        @endphp
-                                                        {{ $subtitleLabel }}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td><p class="km-oto-goal text-sm text-white/75">{{ $requestItem->goal ?: 'Obiettivo non indicato' }}</p></td>
-                                        <td><p class="text-sm text-white/65">{{ optional($requestItem->requested_at)->format('d/m/Y') ?: 'Da confermare' }}</p><p class="text-xs text-white/40">{{ optional($requestItem->requested_at)->format('H:i') }}</p></td>
-                                        <td><span class="rounded-full border border-white/[.10] bg-white/[.04] px-2.5 py-1 text-xs font-bold text-white/70">{{ $requestItem->meeting_mode === 'online' ? 'Online' : 'In presenza' }}</span></td>
-                                        <td><span class="km-oto-status" style="{{ $statusVars }}">{{ $requestItem->status->label() }}</span></td>
-                                        <td>
-                                            <div class="flex flex-wrap justify-end gap-1.5">
-                                                @if ($requestItem->canRespondTo(auth()->id()) && ! $requestItem->requested_at)
-                                        <a href="{{ route('one-to-ones.show', $requestItem) }}" class="rounded-full border border-[rgba(139,197,63,.42)] bg-[rgba(139,197,63,.12)] px-2.5 py-1.5 text-xs font-black text-[color:var(--km-green-2)]">{{ __('oto.choose_day') }}</a>
-                                    @elseif ($requestItem->canRespondTo(auth()->id()))
-                                                    <form method="POST" action="{{ route('one-to-ones.status', $requestItem) }}" class="m-0">
-                                                        @csrf
-                                                        @method('PATCH')
-                                                        <input type="hidden" name="status" value="accepted">
-                                                        <button type="submit" class="rounded-full border border-[rgba(139,197,63,.42)] bg-[rgba(139,197,63,.12)] px-2.5 py-1.5 text-xs font-black text-[color:var(--km-green-2)]">Accetta</button>
-                                                    </form>
-                                                @endif
-                                                <a href="{{ $detailUrl }}" class="rounded-full border px-2.5 py-1.5 text-xs font-black transition {{ $isOpen ? 'border-[rgba(139,197,63,.5)] bg-[rgba(139,197,63,.10)] text-[color:var(--km-green-2)]' : 'border-white/[.12] bg-white/[.04] text-white/80 hover:border-[rgba(139,197,63,.35)]' }}">
-                                                    {{ $isOpen ? 'Chiudi' : 'Dettagli' }}
-                                                </a>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="7" class="rounded-2xl border border-dashed border-white/[.10] bg-white/[.02] px-4 py-10 text-center text-sm text-white/55">
-                                            Nessuna richiesta trovata. Crea un nuovo one-to-one o rimuovi i filtri.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="km-oto-mobile-list">
-                        @forelse ($requests as $requestItem)
-                            @php
-                                $sv = $requestItem->status->value;
-                                $statusVars = match($sv) {
-                                    'pending', 'rescheduled' => '--status-bg:rgba(245,158,11,.14);--status-color:#FCD34D;--status-border:rgba(245,158,11,.32);',
-                                    'accepted' => '--status-bg:rgba(139,197,63,.14);--status-color:#9AD84A;--status-border:rgba(139,197,63,.32);',
-                                    'declined' => '--status-bg:rgba(244,63,94,.14);--status-color:#FDA4AF;--status-border:rgba(244,63,94,.32);',
-                                    'cancelled', 'expired' => '--status-bg:rgba(148,163,184,.10);--status-color:#94A3B8;--status-border:rgba(148,163,184,.22);',
-                                    'completed' => '--status-bg:rgba(45,212,191,.14);--status-color:#5EEAD4;--status-border:rgba(45,212,191,.30);',
-                                    default => '--status-bg:rgba(96,165,250,.14);--status-color:#93C5FD;--status-border:rgba(96,165,250,.30);',
-                                };
-                                $isOpen = (int)($filters['request'] ?? 0) === $requestItem->id;
-                                $isReceived = $requestItem->recipient_id === auth()->id();
-                                $isPending  = in_array($requestItem->status->value, ['pending','rescheduled'], true);
-                                $counterpartUser = $requestItem->requester_id === auth()->id()
-                                    ? $requestItem->recipient
-                                    : $requestItem->requester;
-                                $counterpartName = $counterpartUser?->name ?? 'Utente eliminato';
-                                $counterpartAvatar = $counterpartUser?->memberProfile?->avatarUrl();
-                                $counterpartInitial = \Illuminate\Support\Str::of($counterpartName)->substr(0, 1)->upper();
-                                $detailUrl = route('one-to-ones.show', $requestItem);
-                            @endphp
-                            <article class="rounded-2xl border border-white/[.08] bg-white/[.04] p-4">
-                                <div class="flex items-start justify-between gap-3">
-                                    <div class="flex min-w-0 items-center gap-3">
-                                        <div class="km-oto-avatar">
-                                            @if ($counterpartAvatar)
-                                                <img src="{{ $counterpartAvatar }}" alt="{{ $counterpartName }}">
-                                            @else
-                                                <span class="km-oto-avatar-fallback">{{ $counterpartInitial }}</span>
-                                            @endif
-                                        </div>
-                                        <div class="min-w-0">
-                                            <p class="text-[10px] font-black uppercase tracking-[.16em] {{ $isReceived ? 'text-[color:var(--km-green-2)]' : 'text-[#5EEAD4]' }}">{{ $isReceived ? 'Ricevuta' : 'Inviata' }}</p>
-                                            <h3 class="mt-1 truncate text-base font-black text-white">{{ $counterpartName }}</h3>
-                                        </div>
-                                    </div>
-                                    <span class="km-oto-status" style="{{ $statusVars }}">{{ $requestItem->status->label() }}</span>
-                                </div>
-                                <p class="mt-3 text-sm leading-6 text-white/70">{{ $requestItem->goal ?: 'Obiettivo non indicato' }}</p>
-                                <div class="mt-3 grid grid-cols-2 gap-2 text-xs text-white/50">
-                                    <span>{{ optional($requestItem->requested_at)->format('d/m/Y H:i') ?: 'Da confermare' }}</span>
-                                    <span class="text-right">{{ $requestItem->meeting_mode === 'online' ? 'Online' : 'In presenza' }}</span>
-                                </div>
-                                <div class="mt-4 flex flex-wrap justify-end gap-2">
-                                    @if ($requestItem->canRespondTo(auth()->id()) && ! $requestItem->requested_at)
-                                        <a href="{{ route('one-to-ones.show', $requestItem) }}" class="rounded-full border border-[rgba(139,197,63,.42)] bg-[rgba(139,197,63,.12)] px-2.5 py-1.5 text-xs font-black text-[color:var(--km-green-2)]">{{ __('oto.choose_day') }}</a>
-                                    @elseif ($requestItem->canRespondTo(auth()->id()))
-                                        <form method="POST" action="{{ route('one-to-ones.status', $requestItem) }}" class="m-0">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="status" value="accepted">
-                                            <button type="submit" class="rounded-full border border-[rgba(139,197,63,.42)] bg-[rgba(139,197,63,.12)] px-3 py-1.5 text-xs font-black text-[color:var(--km-green-2)]">Accetta</button>
-                                        </form>
-                                    @endif
-                                    <a href="{{ $detailUrl }}" class="rounded-full border px-3 py-1.5 text-xs font-black transition {{ $isOpen ? 'border-[rgba(139,197,63,.5)] bg-[rgba(139,197,63,.10)] text-[color:var(--km-green-2)]' : 'border-white/[.12] bg-white/[.04] text-white/80 hover:border-[rgba(139,197,63,.35)]' }}">
-                                        {{ $isOpen ? 'Chiudi' : 'Dettagli' }}
-                                    </a>
-                                </div>
-                            </article>
-                        @empty
-                            <div class="rounded-2xl border border-dashed border-white/[.10] bg-white/[.02] px-4 py-8 text-center text-sm text-white/55">
-                                Nessuna richiesta trovata.
-                            </div>
-                        @endforelse
-                    </div>
-
-                    @if ($requests->hasPages())
-                        <div class="mt-4 rounded-2xl border border-white/[.06] bg-white/[.025] px-4 py-3">
-                            {{ $requests->links() }}
-                        </div>
+                <div class="ka-toolbar">
+                    @if ($selectedMember)
+                        <span class="ko-small ko-muted">{{ __('oto.filtered_with', ['name' => $selectedMember->name]) }}
+                            <a href="{{ route('one-to-ones.index', ['tab' => $tab]) }}" class="ko-link">{{ __('oto.filter_remove') }}</a></span>
+                    @else
+                        <span class="ko-small ko-muted">@if ($requests->total()) {{ __('oto.shown_of', ['from' => $requests->firstItem(), 'to' => $requests->lastItem(), 'total' => $requests->total()]) }} @endif</span>
                     @endif
-                </section>
+                    <details class="ka-filters" style="width:100%;max-width:100%;" @if ($hasFilters) open @endif>
+                        <summary class="ko-btn ko-btn-sm" style="float:right;margin-top:-2.1rem;">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                            {{ __('oto.filters') }}
+                        </summary>
+                        <form method="GET" class="ka-filter-form">
+                            <input type="hidden" name="tab" value="{{ $tab }}">
+                            <label><span>{{ __('oto.filter_search') }}</span>
+                                <input type="text" name="search" value="{{ $filters['search'] ?? '' }}" class="ka-input" placeholder="{{ __('oto.filter_search_ph') }}"></label>
+                            <label><span>{{ __('oto.filter_member') }}</span>
+                                <select name="member" class="ka-input">
+                                    <option value="">{{ __('oto.filter_all') }}</option>
+                                    @foreach ($members as $member)
+                                        <option value="{{ $member->id }}" @selected((string) ($filters['member'] ?? '') === (string) $member->id)>{{ $member->name }}</option>
+                                    @endforeach
+                                </select></label>
+                            <label><span>{{ __('oto.filter_status') }}</span>
+                                <select name="status" class="ka-input">
+                                    <option value="">{{ __('oto.filter_all') }}</option>
+                                    @foreach ($statusOptions as $value => $label)
+                                        <option value="{{ $value }}" @selected(($filters['status'] ?? null) === $value)>{{ $label }}</option>
+                                    @endforeach
+                                </select></label>
+                            <div style="display:flex;gap:.4rem;">
+                                <button type="submit" class="ko-btn ko-btn-primary ko-btn-sm" style="flex:1;">{{ __('oto.filter_apply') }}</button>
+                                <a href="{{ route('one-to-ones.index', ['tab' => $tab]) }}" class="ko-btn ko-btn-sm">{{ __('oto.filter_reset') }}</a>
+                            </div>
+                        </form>
+                    </details>
+                </div>
+
+                <div class="ka-list">
+                    @forelse ($requests as $item)
+                        @php
+                            $isRequester = (int) $item->requester_id === $me;
+                            $other = $isRequester ? $item->recipient : $item->requester;
+                            $op = $other?->memberProfile;
+                            $otherName = $other?->name ?? __('oto.deleted_user');
+                            $otherAvatar = $op?->avatarUrl();
+                            $otherJob = $op?->profession?->name ?? $op?->profession_other ?? $op?->company_name;
+                            $isTodo = in_array((int) $item->id, $todoIds, true);
+                            $canRespond = $item->canRespondTo($me);
+                            $url = route('one-to-ones.show', $item);
+                            if ($isTodo && $canRespond) {
+                                $hint = $item->status === \App\Enums\OneToOneStatus::Rescheduled ? __('oto.todo_new_time') : __('oto.todo_respond');
+                                [$actLabel, $actUrl] = [__('oto.act_respond'), $url];
+                            } elseif ($isTodo) {
+                                $hint = __('oto.todo_feedback');
+                                [$actLabel, $actUrl] = [__('oto.act_feedback'), $url . '#feedback'];
+                            } else {
+                                $hint = null;
+                                [$actLabel, $actUrl] = [__('oto.act_open'), $url];
+                            }
+                            if (! $isTodo && $tab === 'upcoming') {
+                                $hint = in_array($item->status, [\App\Enums\OneToOneStatus::Pending, \App\Enums\OneToOneStatus::Rescheduled], true) ? __('oto.todo_waiting') : null;
+                            }
+                            $isSoon = $item->status === \App\Enums\OneToOneStatus::Accepted && $item->meeting_mode === 'online' && $item->meeting_link
+                                && $item->requested_at && now()->between($item->requested_at->copy()->subMinutes(15), $item->requested_at->copy()->addHour());
+                        @endphp
+                        <article class="ka-row {{ $isTodo ? 'is-todo' : '' }}">
+                            @if ($otherAvatar)
+                                <img src="{{ $otherAvatar }}" alt="" class="ko-avatar ko-avatar-sm">
+                            @else
+                                <span class="ko-avatar ko-avatar-sm">{{ \Illuminate\Support\Str::of($otherName)->substr(0, 1)->upper() }}</span>
+                            @endif
+                            <div class="ka-who">
+                                <a href="{{ $url }}" class="ka-name">{{ $otherName }}</a>
+                                <div class="ka-sub">{{ collect([$otherJob, $isRequester ? __('oto.dir_sent') : __('oto.dir_received')])->filter()->join(' · ') }}</div>
+                                <div class="ka-when" style="margin-top:.2rem;">
+                                    {{ $item->requested_at ? ucfirst($item->requested_at->translatedFormat('D j M, H:i')) : __('oto.date_tbd') }}
+                                    <span class="ko-muted" style="font-weight:600;">· {{ $item->meeting_mode === 'online' ? __('oto.mode_online') : __('oto.mode_in_person') }}</span>
+                                </div>
+                            </div>
+                            <div class="ka-goal-col"><p class="ka-goal" style="margin:0;">{{ $item->goal ?: __('oto.goal_none') }}</p></div>
+                            <div class="ka-side">
+                                <span class="ka-status" style="{{ $item->status->pillStyle() }}">{{ $item->status->label() }}</span>
+                                @if ($hint)<span class="ka-hint" @if (! $isTodo) style="color:rgba(248,250,252,.5);" @endif>{{ $hint }}</span>@endif
+                                @if ($isSoon)
+                                    <a href="{{ $item->meeting_link }}" target="_blank" rel="noopener" class="ko-btn ko-btn-primary ko-btn-sm">{{ __('oto.act_join') }}</a>
+                                @else
+                                    <a href="{{ $actUrl }}" class="ko-btn ko-btn-sm {{ $isTodo ? 'ko-btn-primary' : '' }}">{{ $actLabel }}</a>
+                                @endif
+                            </div>
+                        </article>
+                    @empty
+                        <div class="ka-empty">
+                            <p style="margin:0 0 .8rem;">{{ __('oto.tab_' . $tab . '_empty') }}</p>
+                            @if ($tab !== 'archive')
+                                <a href="{{ route('directory.index') }}" class="ko-btn ko-btn-sm">{{ __('oto.find_people') }}</a>
+                            @endif
+                        </div>
+                    @endforelse
+                </div>
+
+                @if ($requests->hasPages())
+                    <div class="ka-pager">{{ $requests->links() }}</div>
+                @endif
             </section>
 
-            <aside class="km-oto-availability sticky top-5 space-y-4">
-                <section class="km-dark-card p-5">
-                    <div class="flex items-start justify-between gap-3">
+            <aside style="display:grid;gap:1rem;">
+                <section class="ko-card">
+                    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.6rem;">
                         <div>
-                            <p class="km-eyebrow">Le mie disponibilita'</p>
-                            <h2 class="mt-1 text-lg font-black tracking-tight text-white">Slot prenotabili</h2>
+                            <p class="ko-eyebrow">{{ __('oto.slots_eyebrow') }}</p>
+                            <h2 style="margin:0;">{{ __('oto.my_slots_title') }}</h2>
                         </div>
-                        <span class="rounded-full border border-[rgba(139,197,63,.22)] bg-[rgba(139,197,63,.09)] px-2.5 py-1 text-xs font-black text-[color:var(--km-green-2)]">{{ $availabilitySlots->count() }}</span>
+                        <span class="ka-count">{{ $availabilitySlots->count() }}</span>
                     </div>
-                    <p class="mt-2 text-sm leading-6 text-white/55">Gli slot attivi rendono piu' immediata la prenotazione e riducono richieste fuori agenda.</p>
-
-                    <div class="mt-4 space-y-2">
+                    <p class="ko-small ko-muted" style="margin:.5rem 0 .8rem;">{{ __('oto.slots_intro') }}</p>
+                    <div style="display:grid;gap:.45rem;">
                         @forelse ($availabilitySlots as $slot)
-                            <div class="rounded-2xl border border-white/[.08] bg-white/[.04] p-3">
-                                <div class="flex items-start justify-between gap-3">
-                                    <div>
-                                        <p class="text-sm font-black text-white">{{ $weekdayOptions[$slot->weekday] ?? 'Giorno' }}</p>
-                                        <p class="mt-1 text-sm text-white/65">{{ substr($slot->starts_at, 0, 5) }} - {{ substr($slot->ends_at, 0, 5) }}</p>
-                                        <p class="mt-0.5 text-xs text-white/40">{{ $slot->meeting_mode === 'online' ? 'Online' : 'In presenza' }}{{ $slot->location ? ' · '.$slot->location : '' }}</p>
-                                    </div>
-                                    <form method="POST" action="{{ route('one-to-ones.availability.destroy', $slot) }}">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="text-xs font-bold text-[#FDA4AF]">Elimina</button>
-                                    </form>
+                            <div class="ka-slot">
+                                <div>
+                                    <div style="font-weight:800;">{{ $weekdayOptions[$slot->weekday] ?? '' }} · {{ substr($slot->starts_at, 0, 5) }}–{{ substr($slot->ends_at, 0, 5) }}</div>
+                                    <div class="ko-small ko-muted">{{ $slot->meeting_mode === 'online' ? __('oto.mode_online') : __('oto.mode_in_person') }}{{ $slot->location ? ' · ' . $slot->location : '' }}</div>
                                 </div>
+                                <form method="POST" action="{{ route('one-to-ones.availability.destroy', $slot) }}" style="margin:0;">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" style="background:none;border:0;color:#fca5a5;font-weight:700;font-size:.8rem;cursor:pointer;">{{ __('oto.slot_delete') }}</button>
+                                </form>
                             </div>
                         @empty
-                            <div class="rounded-2xl border border-dashed border-white/[.12] bg-white/[.02] p-4 text-sm leading-6 text-white/55">
-                                Nessuna disponibilita' pubblicata. Aggiungi almeno uno slot settimanale.
-                            </div>
+                            <div class="ka-empty" style="padding:1rem;">{{ __('oto.slots_none') }}</div>
                         @endforelse
                     </div>
                 </section>
 
-                <section class="km-dark-card p-5">
-                    <p class="km-eyebrow">Nuovo slot</p>
-                    {{-- FIX #4: slot di esattamente 1 ora — ends_at calcolato automaticamente lato server --}}
-                    <form method="POST" action="{{ route('one-to-ones.availability.store') }}" class="mt-4 space-y-3">
+                <section class="ko-card">
+                    <p class="ko-eyebrow">{{ __('oto.slot_new') }}</p>
+                    <form method="POST" action="{{ route('one-to-ones.availability.store') }}" style="display:grid;gap:.55rem;margin-top:.4rem;">
                         @csrf
-                        <select name="weekday" class="km-dark-input" required>
-                            <option value="">Giorno della settimana</option>
+                        <select name="weekday" class="ka-input" required>
+                            <option value="">{{ __('oto.slot_weekday') }}</option>
                             @foreach ($weekdayOptions as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                             @endforeach
                         </select>
                         <div>
-                            <input type="time" name="starts_at" class="km-dark-input w-full" required placeholder="Ora inizio">
-                            <p class="mt-1 text-xs" style="color:var(--km-text-muted);">Lo slot dura sempre 1 ora (es. 10:00 → 11:00)</p>
+                            <input type="time" name="starts_at" class="ka-input" required>
+                            <p class="ko-small ko-muted" style="margin:.3rem 0 0;font-size:.74rem;">{{ __('oto.slot_hint') }}</p>
                         </div>
-                        <select name="meeting_mode" class="km-dark-input">
-                            <option value="online">Online</option>
-                            <option value="in_person">In presenza</option>
+                        <select name="meeting_mode" class="ka-input">
+                            <option value="online">{{ __('oto.mode_online') }}</option>
+                            <option value="in_person">{{ __('oto.mode_in_person') }}</option>
                         </select>
-                        <input type="text" name="location" class="km-dark-input" placeholder="Luogo o nota logistica">
-                        <button type="submit" class="km-button-secondary w-full">Aggiungi disponibilita'</button>
+                        <input type="text" name="location" class="ka-input" placeholder="{{ __('oto.slot_location_ph') }}">
+                        <button type="submit" class="ko-btn">{{ __('oto.slot_add') }}</button>
                     </form>
                 </section>
             </aside>

@@ -117,7 +117,8 @@
 
                 @if ($match->oneToOneRequest)
                     <section class="km-dark-card km-box">
-                        <h2>{{ __('kmatch.oto_' . $otoState) }}</h2>
+                        <h2 style="display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;">{{ __('kmatch.oto_' . $otoState) }}
+                            <span style="display:inline-flex;padding:.18rem .6rem;border-radius:999px;border:1px solid;font-size:.72rem;font-weight:800;{{ $match->oneToOneRequest->status->pillStyle() }}">{{ $match->oneToOneRequest->status->label() }}</span></h2>
                         <p>{{ optional($match->oneToOneRequest->requested_at)->translatedFormat('l d F Y, H:i') }}</p>
                         @if (in_array($otoState, ['pending', 'rescheduled'], true))
                             <p class="km-help">{{ __('kmatch.oto_' . $otoState . '_help', ['name' => $firstName]) }}</p>

@@ -13,13 +13,7 @@
         $isRescheduled = $oto->status === \App\Enums\OneToOneStatus::Rescheduled;
         $canReschedule = ! in_array($oto->status, [\App\Enums\OneToOneStatus::Completed, \App\Enums\OneToOneStatus::Cancelled, \App\Enums\OneToOneStatus::Declined, \App\Enums\OneToOneStatus::Expired], true)
             && ! $oto->completionStarted();
-        $statusVars = match ($oto->status->value) {
-            'pending' => 'background:rgba(245,158,11,.14);border-color:rgba(245,158,11,.4);color:#fcd34d;',
-            'accepted' => 'background:rgba(139,197,63,.14);border-color:rgba(139,197,63,.4);color:#b5e27a;',
-            'completed' => 'background:rgba(45,212,191,.14);border-color:rgba(45,212,191,.4);color:#5eead4;',
-            'rescheduled' => 'background:rgba(96,165,250,.14);border-color:rgba(96,165,250,.4);color:#93c5fd;',
-            default => 'background:rgba(148,163,184,.12);border-color:rgba(148,163,184,.3);color:#cbd5e1;',
-        };
+        $statusVars = $oto->status->pillStyle();
         $bookAgainUrl = $other ? route('one-to-ones.book', ['user' => $other->id, 'da' => 'agenda']) : null;
         $referralUrl = route('referrals.index', ['da_1to1' => $oto->id]) . '#nuova-referenza';
     @endphp

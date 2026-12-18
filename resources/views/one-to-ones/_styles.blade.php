@@ -60,6 +60,7 @@
     .ko-note-red { border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.08); color: #fecaca; }
 
     /* Calendario a pillole */
+    .ko-layout > *, .ko-card, .ko-week { min-width: 0; }
     .ko-week { margin-top: 1rem; }
     .ko-week:first-of-type { margin-top: .4rem; }
     .ko-week-title { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(248,250,252,.5); margin: 0 0 .5rem; }

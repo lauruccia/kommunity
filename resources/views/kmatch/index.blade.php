@@ -82,22 +82,31 @@
 
         @if ($open->isNotEmpty())
             <p class="km-section-title">{{ __('kmatch.open_section') }}</p>
-            <div class="km-match-grid">
+            <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));">
                 @foreach ($open as $m)
-                    @php $p = $m->matchedUser?->memberProfile; @endphp
-                    <a href="{{ route('kmatch.show', $m) }}" class="km-dark-card km-dark-card-interactive km-match-card">
-                        @include('kmatch._avatar', ['user' => $m->matchedUser])
-                        <div class="km-match-meta">
-                            <div class="km-match-name">{{ $m->matchedUser?->name }}</div>
-                            <div class="km-match-sub">{{ $p?->professions->pluck('name')->take(2)->join(', ') }}{{ $p?->city ? ' · ' . $p->city->name : '' }}</div>
-                            <div style="margin-top:.45rem;display:flex;gap:.35rem;flex-wrap:wrap;">
-                                <span class="km-badge km-badge-green">{{ $m->displayStatusLabel() }}</span>
-                                @if ($m->source === 'concierge')<span class="km-badge">{{ __('kmatch.concierge_badge') }}</span>@endif
-                                @if ($m->expires_at)<span class="km-badge">{{ __('kmatch.expires_in', ['days' => max(0, (int) now()->diffInDays($m->expires_at, false))]) }}</span>@endif
-                            </div>
-                        </div>
-                        <div class="km-score-ring" style="--p: {{ $m->score }};"><span>{{ $m->score }}%</span></div>
-                    </a>
+                    @continue(! $m->matchedUser)
+                    @php
+                        $mReasons = collect($m->reasons ?? [])
+                            ->map(fn ($r) => __('kmatch.reason_' . ($r['key'] ?? ''), array_merge(['name' => explode(' ', trim($m->matchedUser->name))[0]], (array) ($r['params'] ?? []))))
+                            ->reject(fn ($t) => str_starts_with($t, 'kmatch.'))->take(1)->all();
+                    @endphp
+                    {{-- Scheda persona unica --}}
+                    <x-person-card :user="$m->matchedUser" :card="$cards[$m->matched_user_id] ?? []" :score="$m->score" :min-score="0"
+                                   :reasons="$mReasons" source="kmatch" :ref="$m->id" :href="route('kmatch.show', $m)">
+                        <x-slot:badges>
+                            <span class="pc-chip" style="border-color:rgba(139,197,63,.45);color:#b5e27a;">{{ $m->displayStatusLabel() }}</span>
+                            @if ($m->source === 'concierge')<span class="pc-chip">{{ __('kmatch.concierge_badge') }}</span>@endif
+                            @if ($m->expires_at)<span class="pc-chip">{{ __('kmatch.expires_in', ['days' => max(0, (int) now()->diffInDays($m->expires_at, false))]) }}</span>@endif
+                        </x-slot:badges>
+                        <x-slot:actions>
+                            <a href="{{ route('kmatch.show', $m) }}" class="pc-btn pc-btn-primary">{{ __('person_card.open_match') }}</a>
+                            @if ($m->one_to_one_request_id)
+                                <a href="{{ route('one-to-ones.show', $m->one_to_one_request_id) }}" class="pc-btn pc-btn-ghost">{{ __('person_card.open_oto') }}</a>
+                            @else
+                                <a href="{{ route('one-to-ones.book', ['user' => $m->matched_user_id, 'da' => 'kmatch', 'ref' => $m->id]) }}" class="pc-btn pc-btn-ghost">{{ __('person_card.book') }}</a>
+                            @endif
+                        </x-slot:actions>
+                    </x-person-card>
                 @endforeach
             </div>
         @endif

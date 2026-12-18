@@ -24,11 +24,14 @@ class KMatchController extends Controller
     {
         $matches = MemberMatch::query()
             ->where('user_id', $request->user()->id)
-            ->with(['matchedUser.memberProfile.professions', 'matchedUser.memberProfile.city', 'oneToOneRequest'])
+            ->with(['matchedUser.memberProfile.professions', 'matchedUser.memberProfile.city', 'matchedUser.memberOnepage', 'oneToOneRequest'])
             ->latest()
             ->get();
 
+        $open = $matches->filter(fn (MemberMatch $m) => $m->isOpen());
+
         return view('kmatch.index', [
+            'cards'   => app(\App\Services\PersonCards::class)->build($request->user(), $open->pluck('matchedUser'), false),
             'open'    => $matches->filter(fn (MemberMatch $m) => $m->isOpen()),
             'past'    => $matches->reject(fn (MemberMatch $m) => $m->isOpen()),
             'enabled' => KMatchService::enabled(),
@@ -155,6 +158,7 @@ class KMatchController extends Controller
         }
 
         return view('kmatch.discover', [
+            'cards'        => app(\App\Services\PersonCards::class)->build($viewer, $users->values(), false),
             'eligible'     => $suggestions !== null,
             'issues'       => $suggestions === null ? $this->kmatch->eligibilityIssues($viewer) : [],
             'suggestions'  => $suggestions ?? [],

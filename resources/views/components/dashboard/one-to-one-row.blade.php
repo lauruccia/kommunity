@@ -8,15 +8,7 @@
     $other      = $isReceived ? $request->requester : $request->recipient;
     $isPending  = in_array($request->status->value, ['pending', 'rescheduled'], true);
     $statusV    = $request->status->value;
-    $tones = [
-        'pending'    => ['#FCD34D', 'rgba(245,158,11,.14)', 'rgba(245,158,11,.30)'],
-        'accepted'   => ['#9AD84A', 'rgba(139,197,63,.14)', 'rgba(139,197,63,.30)'],
-        'declined'   => ['#FDA4AF', 'rgba(244,63,94,.12)',  'rgba(244,63,94,.28)'],
-        'cancelled'  => ['#94A3B8', 'rgba(148,163,184,.10)','rgba(148,163,184,.20)'],
-        'completed'  => ['#5EEAD4', 'rgba(45,212,191,.14)', 'rgba(45,212,191,.28)'],
-        'rescheduled'=> ['#FCD34D', 'rgba(245,158,11,.14)', 'rgba(245,158,11,.30)'],
-    ];
-    [$col, $bg, $bor] = $tones[$statusV] ?? $tones['pending'];
+    [$col, $bg, $bor] = $request->status->tone();
     $avatar = $other?->memberProfile?->avatarUrl();
     $when   = $request->requested_at?->format('d/m H:i');
 @endphp
