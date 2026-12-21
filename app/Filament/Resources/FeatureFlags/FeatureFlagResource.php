@@ -73,7 +73,9 @@ class FeatureFlagResource extends Resource
                         ->keyLabel('Chiave')
                         ->valueLabel('Valore')
                         ->reorderable()
-                        ->helperText('Configurazione per-feature accessibile via Features::settings(\'key\') (es. provider AI, prezzo Stripe, dominio Jitsi…).'),
+                        ->helperText(fn ($record) => $record?->key === 'ai_matching'
+                            ? 'Pesi dell\'affinità K-Match (anche nella directory): peso_professione (default 35), peso_clienti (20), peso_territorio (15), peso_settore (10), peso_obiettivi (10), peso_affidabilita (10). Contano in proporzione tra loro (la percentuale resta su 100); 0 = criterio ignorato. Altre chiavi: min_score, per_run, max_open, expire_days, reminder_days, require_subscription.'
+                            : 'Configurazione per-feature accessibile via Features::settings(\'key\') (es. provider AI, prezzo Stripe, dominio Jitsi…).'),
                 ]),
         ]);
     }

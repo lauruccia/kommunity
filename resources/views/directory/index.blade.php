@@ -364,7 +364,12 @@
                                     @endif
 
                                     @if (isset($affinity[$member->id]) && $affinity[$member->id] > 0)
-                                        <span class="kd-affinity" title="{{ __('directory.affinity_help') }}">{{ __('directory.affinity', ['n' => $affinity[$member->id]]) }}</span>
+                                        @php
+                                            $affParts = collect($affinityDetails[$member->id]['breakdown'] ?? [])
+                                                ->map(fn ($pts, $k) => __('directory.affinity_part_' . $k) . ' +' . $pts)
+                                                ->values()->implode(' · ');
+                                        @endphp
+                                        <span class="kd-affinity" title="{{ __('directory.affinity_help') }}{{ $affParts !== '' ? ' ' . __('directory.affinity_why', ['parts' => $affParts]) : '' }}">{{ __('directory.affinity', ['n' => $affinity[$member->id]]) }}</span>
                                     @endif
                                     @if ($member->has_availability)
                                         <span class="kd-avail" title="{{ __('directory.chip_available_help') }}">🗓️ {{ __('directory.badge_available') }}</span>

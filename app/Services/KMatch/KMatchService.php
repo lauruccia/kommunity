@@ -27,7 +27,9 @@ use Illuminate\Support\Facades\Schema;
  *
  * Impostazioni dal feature flag `ai_matching` (Admin › Feature flags):
  *   min_score, per_run, max_open, expire_days, reminder_days ("7,14"),
- *   require_subscription (1/0, default 0 = K-Match per tutti i membri), exclude_recent_days.
+ *   require_subscription (1/0, default 0 = K-Match per tutti i membri), exclude_recent_days,
+ *   peso_professione/peso_clienti/peso_territorio/peso_settore/peso_obiettivi/peso_affidabilita
+ *   (pesi dell'affinità, vedi KMatchScorer).
  */
 class KMatchService
 {

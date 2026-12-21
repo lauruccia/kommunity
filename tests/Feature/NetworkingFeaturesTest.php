@@ -134,6 +134,15 @@ class NetworkingFeaturesTest extends TestCase
             ->assertOk()->assertSee('Oscar Vecchio');
     }
 
+    public function test_directory_affinity_badge_explains_where_the_percentage_comes_from(): void
+    {
+        $me = $this->member('Laura Cerca');
+        $this->member('Oscar Vicino');
+
+        $this->actingAs($me)->get(route('directory.index', ['sort' => 'affinity']))
+            ->assertOk()->assertSee('Questa persona:', false)->assertSee('affidabilità +', false);
+    }
+
     // ── 6. Riepilogo settimanale ───────────────────────────────────────────
 
     public function test_weekly_digest_groups_unread_messages_new_members_and_board(): void

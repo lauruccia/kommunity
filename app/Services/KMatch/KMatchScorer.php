@@ -9,11 +9,60 @@ namespace App\Services\KMatch;
  * fare query dentro il doppio ciclo. Ogni criterio produce punti e, quando
  * conta, una motivazione leggibile per ciascuno dei due destinatari.
  *
- * Pesi (max): professione cercata 35, clienti in comune 20, territorio 15,
- * settore 10, obiettivi 10, affidabilità 10.
+ * Pesi di default (max): professione cercata 35, clienti in comune 20, territorio 15,
+ * settore 10, obiettivi 10, affidabilità 10. Si cambiano da Admin › Feature flags ›
+ * ai_matching con le chiavi peso_professione, peso_clienti, peso_territorio,
+ * peso_settore, peso_obiettivi, peso_affidabilita (0 = criterio ignorato). Il totale
+ * viene sempre riportato a 100, quindi i pesi contano solo in proporzione tra loro.
  */
 class KMatchScorer
 {
+    /** criterio => [punti massimi del calcolo base, chiave del peso nelle impostazioni] */
+    public const CRITERIA = [
+        'profession'  => [35, 'peso_professione'],
+        'clients'     => [20, 'peso_clienti'],
+        'territory'   => [15, 'peso_territorio'],
+        'sector'      => [10, 'peso_settore'],
+        'goals'       => [10, 'peso_obiettivi'],
+        'reliability' => [10, 'peso_affidabilita'],
+    ];
+
+    /** @var array<string,float>|null */
+    private ?array $weights = null;
+
+    /**
+     * Pesi in uso, letti dal flag ai_matching (valori mancanti o non validi = default).
+     *
+     * @return array<string,float>
+     */
+    public function weights(): array
+    {
+        if ($this->weights !== null) {
+            return $this->weights;
+        }
+
+        $settings = \App\Services\Features::settings('ai_matching');
+        $weights = [];
+        foreach (self::CRITERIA as $criterion => [$max, $key]) {
+            $raw = $settings[$key] ?? null;
+            $weights[$criterion] = is_numeric($raw) && (float) $raw >= 0 ? (float) $raw : (float) $max;
+        }
+        if (array_sum($weights) <= 0) { // tutti a zero: si torna ai default
+            $weights = array_map(fn (array $c) => (float) $c[0], self::CRITERIA);
+        }
+
+        return $this->weights = $weights;
+    }
+
+    /** Per i test o per simulare pesi diversi. */
+    public function withWeights(array $weights): static
+    {
+        $clone = clone $this;
+        $clone->weights = array_merge(array_map(fn (array $c) => (float) $c[0], self::CRITERIA), array_map('floatval', $weights));
+
+        return $clone;
+    }
+
     private const STOPWORDS = [
         'della', 'delle', 'degli', 'dello', 'nella', 'nelle', 'negli', 'nello', 'sono', 'siamo',
         'anche', 'come', 'questo', 'questa', 'quello', 'quella', 'nostro', 'nostra', 'nostri',
@@ -21,6 +70,16 @@ class KMatchScorer
         'essere', 'avere', 'fare', 'dalla', 'dalle', 'dagli', 'sulla', 'sulle', 'sugli', 'verso',
         'oltre', 'altri', 'altre', 'altro', 'altra', 'clienti', 'cliente', 'servizi', 'servizio',
         'aziende', 'azienda', 'persone', 'lavoro', 'with', 'from', 'that', 'this', 'their', 'about',
+        // Parole generiche da profilo professionale: le usano quasi tutti, quindi
+        // farle combaciare tra due profili non dice nulla sull'affinità.
+        'business', 'networking', 'professionisti', 'professionista', 'professionali', 'professionale',
+        'imprenditori', 'imprenditore', 'imprese', 'impresa', 'progetti', 'progetto', 'sviluppo',
+        'crescita', 'crescere', 'collaborazioni', 'collaborazione', 'collaborare', 'contatti', 'nuove',
+        'nuovi', 'nuova', 'nuovo', 'mercato', 'settore', 'attività', 'consulenza', 'soluzioni',
+        'qualità', 'esperienza', 'obiettivi', 'obiettivo', 'opportunità', 'relazioni', 'conoscere',
+        'italia', 'italiane', 'italiani', 'territorio', 'realtà', 'gestione', 'supporto', 'offrire',
+        'offriamo', 'trovare', 'cerco', 'cerchiamo', 'partner', 'valore', 'insieme', 'sempre', 'grazie',
+        'company', 'companies', 'clients', 'client', 'services', 'service', 'growth', 'people', 'projects',
     ];
 
     /**
@@ -55,10 +114,13 @@ class KMatchScorer
         }
 
         // ── 2. Clienti in comune (20) ────────────────────────────────────────
+        // Proporzionale a quanto si sovrappongono i due elenchi (in comune / totale
+        // delle tipologie scelte dai due): una sola tipologia generica in comune su
+        // tante non vale più il massimo come prima.
         $commonClients = array_values(array_intersect($a['client_type_ids'], $b['client_type_ids']));
         if ($commonClients) {
-            $den = max(1, min(count($a['client_type_ids']), count($b['client_type_ids'])));
-            $breakdown['clients'] = (int) max(10, round(20 * count($commonClients) / $den));
+            $union = max(1, count(array_unique(array_merge($a['client_type_ids'], $b['client_type_ids']))));
+            $breakdown['clients'] = (int) max(4, round(20 * count($commonClients) / $union));
             $names = array_slice(array_map(fn ($id) => $a['client_type_names'][$id] ?? '', $commonClients), 0, 2);
             $reason = ['key' => 'shared_clients', 'params' => ['types' => implode(', ', array_filter($names))]];
             $reasonsA[] = $reason;
@@ -76,9 +138,8 @@ class KMatchScorer
             $reason = ['key' => 'same_region', 'params' => ['region' => $a['region_name']]];
             $reasonsA[] = $reason;
             $reasonsB[] = $reason;
-        } else {
-            $breakdown['territory'] = 3; // incontro online sempre possibile
         }
+        // Territori diversi: 0 punti (prima 3 "regalati" a tutti, che alzavano ogni percentuale).
 
         // ── 4. Settore (10) ──────────────────────────────────────────────────
         if ($a['sector_id'] && $a['sector_id'] === $b['sector_id']) {
@@ -94,7 +155,7 @@ class KMatchScorer
         $aGoalHits = array_values(array_intersect($this->tokens($a['goals']), $this->tokens($b['offer'])));
         $bGoalHits = array_values(array_intersect($this->tokens($b['goals']), $this->tokens($a['offer'])));
         $hits = max(count($aGoalHits), count($bGoalHits));
-        $breakdown['goals'] = min(10, $hits * 4);
+        $breakdown['goals'] = min(10, $hits * 3);
         if ($aGoalHits) {
             $reasonsA[] = ['key' => 'goals', 'params' => ['words' => implode(', ', array_slice($aGoalHits, 0, 3))]];
         }
@@ -105,7 +166,22 @@ class KMatchScorer
         // ── 6. Affidabilità (10) ─────────────────────────────────────────────
         $breakdown['reliability'] = (int) round(($this->reliability($a) + $this->reliability($b)) / 2);
 
+        // Pesi: ogni criterio vale (punti ottenuti / punti massimi) × peso, poi tutto
+        // viene riportato a 100. Con i pesi di default il risultato non cambia.
+        $weights = $this->weights();
+        $totalWeight = array_sum($weights);
+        foreach (self::CRITERIA as $criterion => [$max]) {
+            $breakdown[$criterion] = (int) round(100 * ($breakdown[$criterion] / $max) * $weights[$criterion] / $totalWeight);
+        }
+
         $score = (int) min(100, array_sum($breakdown));
+
+        // Un criterio con peso 0 non viene nemmeno citato tra i motivi.
+        $reasonCriterion = ['you_seek' => 'profession', 'seeks_you' => 'profession', 'shared_clients' => 'clients',
+            'same_city' => 'territory', 'same_region' => 'territory', 'same_sector' => 'sector', 'goals' => 'goals'];
+        $keep = fn (array $r) => ($weights[$reasonCriterion[$r['key']] ?? ''] ?? 1) > 0;
+        $reasonsA = array_values(array_filter($reasonsA, $keep));
+        $reasonsB = array_values(array_filter($reasonsB, $keep));
 
         return [
             'score'     => $score,

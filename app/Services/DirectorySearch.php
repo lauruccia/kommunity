@@ -129,11 +129,25 @@ class DirectorySearch
      */
     public static function affinity(int $viewerId, array $profileIds): array
     {
+        return array_map(fn (array $d) => $d['score'], self::affinityDetails($viewerId, $profileIds));
+    }
+
+    /**
+     * Come affinity(), ma con il dettaglio dei punti per criterio, per spiegare
+     * sulla card da dove arriva la percentuale.
+     *
+     * @param  array<int,int>  $profileIds
+     * @return array<int,array{score:int,breakdown:array<string,int>}>  profile_id => dettaglio, dal più affine
+     */
+    public static function affinityDetails(int $viewerId, array $profileIds): array
+    {
         if ($profileIds === []) {
             return [];
         }
 
-        $key = 'directory.affinity.' . $viewerId . '.' . md5(implode(',', $profileIds));
+        // v2: calcolo ricalibrato (dicembre 2026), la chiave nuova evita valori vecchi in cache.
+        // I pesi sono nella chiave: se l'admin li cambia, le percentuali si ricalcolano subito.
+        $key = 'directory.affinity.v2.' . $viewerId . '.' . md5(implode(',', $profileIds) . '|' . json_encode(app(KMatchScorer::class)->weights()));
 
         return Cache::remember($key, now()->addMinutes(self::AFFINITY_CACHE_MINUTES), function () use ($viewerId, $profileIds): array {
             $userByProfile = MemberProfile::query()->whereIn('id', $profileIds)->pluck('user_id', 'id')
@@ -148,17 +162,20 @@ class DirectorySearch
             foreach ($profileIds as $pos => $profileId) {
                 $uid = $userByProfile[$profileId] ?? null;
                 $score = -1; // senza dati o sé stessi: in fondo
+                $breakdown = [];
                 if ($me && $uid && $uid !== $viewerId && isset($snapshots[$uid])) {
-                    $score = (int) $service->applyGoal($me, $snapshots[$uid], $scorer->score($me, $snapshots[$uid]))['score'];
+                    $result = $service->applyGoal($me, $snapshots[$uid], $scorer->score($me, $snapshots[$uid]));
+                    $score = (int) $result['score'];
+                    $breakdown = array_filter(array_map('intval', $result['breakdown']));
                 }
-                $scores[] = [$profileId, $score, $pos];
+                $scores[] = [$profileId, $score, $pos, $breakdown];
             }
 
             usort($scores, fn ($x, $y) => [$y[1], $x[2]] <=> [$x[1], $y[2]]);
 
             $out = [];
-            foreach ($scores as [$profileId, $score]) {
-                $out[(int) $profileId] = max(0, $score);
+            foreach ($scores as [$profileId, $score, , $breakdown]) {
+                $out[(int) $profileId] = ['score' => max(0, $score), 'breakdown' => $breakdown];
             }
 
             return $out;

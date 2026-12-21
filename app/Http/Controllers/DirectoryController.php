@@ -93,9 +93,12 @@ class DirectoryController extends Controller
         $hasOrderBy = $idsCsv !== '';
 
         // Ordinamento "Più affini a me": punteggio K-Match tra me e ogni membro del Pianeta.
-        $affinityOrder = $filters['sort'] === 'affinity'
-            ? DirectorySearch::affinity($user->id, $orderedIds)
+        $affinityDetails = $filters['sort'] === 'affinity'
+            ? DirectorySearch::affinityDetails($user->id, $orderedIds)
             : null;
+        $affinityOrder = $affinityDetails === null
+            ? null
+            : array_map(fn (array $d) => $d['score'], $affinityDetails);
 
         $build = fn (bool $anyTerm) => MemberProfile::query()
             ->join('users', 'users.id', '=', 'member_profiles.user_id')
@@ -220,6 +223,7 @@ class DirectoryController extends Controller
             'boardOn'        => $boardOn,
             'boardPosts'     => $boardPosts,
             'affinity'       => $affinityOrder ?? [],
+            'affinityDetails'=> $affinityDetails ?? [],
             'professions'    => $professions,
             'regions'        => $regions,
             'provinces'      => $provinces,
