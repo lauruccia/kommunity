@@ -304,19 +304,167 @@
                     </div>
                 @endif
 
-                <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:1rem;margin-top:1rem;">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" style="column-gap:1rem; row-gap:4.5rem; margin-top:3.5rem;">
 
                     @forelse ($members as $member)
-                        @if ($member->user)
-                            {{-- Scheda persona unica (stessa grafica di K-Match, Scopri ed evento) --}}
-                            <x-person-card
-                                :user="$member->user->setRelation('memberProfile', $member)"
-                                :card="$cards[$member->user_id] ?? []"
-                                :score="isset($affinity[$member->id]) && $affinity[$member->id] > 0 ? $affinity[$member->id] : null"
-                                theme="light"
-                                source="directory"
-                                :contacts="true" />
-                        @endif
+                        @php
+                            $onepage = $member->user->memberOnepage ?? null;
+
+                            $photoUrl = $member->avatarUrl() ?: null;
+
+                            $profession = $member->professions->first()?->name
+                                ?? $member->profession?->name
+                                ?? $member->profession_other
+                                ?? null;
+
+                            $profileUrl = $onepage?->slug ? route('members.show', $onepage->slug) : '#';
+
+                            $coverImage = $onepage?->coverImageUrl() ?: null;
+                            $displayName = $member->user->name;
+
+                            $rawWebsite = $member->website ?? null;
+                            $websiteUrl = $rawWebsite
+                                ? (\Illuminate\Support\Str::startsWith($rawWebsite, ['http://', 'https://'])
+                                    ? $rawWebsite
+                                    : 'https://' . $rawWebsite)
+                                : null;
+
+                            $locationLabel = collect([$member->city?->name, $member->region?->name])
+                                ->filter()
+                                ->join(', ');
+                        @endphp
+
+                        <article class="km-directory-card group transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_50px_rgba(39,54,67,0.14)]">
+
+                                <div class="km-directory-avatar-wrap">
+                                    <a href="{{ $profileUrl }}" class="km-directory-avatar-button" title="{{ $displayName }}">
+                                        <div class="km-directory-avatar">
+                                            @if ($photoUrl)
+                                                <img src="{{ $photoUrl }}" alt="{{ $displayName }}">
+                                            @else
+                                                <span class="text-2xl font-bold text-slate-400">{{ strtoupper(substr($displayName, 0, 1)) }}</span>
+                                            @endif
+                                        </div>
+                                    </a>
+                                </div>
+
+                            <div class="km-directory-body">
+
+                                <div class="min-w-0 text-center">
+                                    <h2 class="text-[0.93rem] font-semibold leading-snug text-stone-950 truncate">
+                                        <a href="{{ $profileUrl }}" class="transition hover:text-[color:var(--km-accent-strong)]">
+                                            {{ $displayName }}
+                                        </a>
+                                    </h2>
+
+                                    @if ($profession)
+                                        <p class="mt-0.5 text-[0.74rem] leading-tight text-stone-400 truncate">
+                                            {{ $profession }}
+                                        </p>
+                                    @endif
+
+                                    @if (isset($affinity[$member->id]) && $affinity[$member->id] > 0)
+                                        <span class="kd-affinity" title="{{ __('directory.affinity_help') }}">{{ __('directory.affinity', ['n' => $affinity[$member->id]]) }}</span>
+                                    @endif
+                                    @if ($member->has_availability)
+                                        <span class="kd-avail" title="{{ __('directory.chip_available_help') }}">🗓️ {{ __('directory.badge_available') }}</span>
+                                    @endif
+
+
+                                </div>
+
+                                <div class="my-2 border-t border-stone-100"></div>
+
+                                <div class="space-y-1.5">
+                                    @if ($locationLabel !== '')
+                                        <div class="flex items-center gap-2 min-w-0">
+                                            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-full bg-emerald-50 text-emerald-600">
+                                                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M5.05 8.05a4.95 4.95 0 119.9 0c0 3.39-3.34 6.63-4.39 7.56a.85.85 0 01-1.12 0c-1.05-.93-4.39-4.17-4.39-7.56zM10 10.5A2.45 2.45 0 1010 5.6a2.45 2.45 0 000 4.9z" clip-rule="evenodd"/>
+                                                </svg>
+                                            </span>
+                                            <span class="truncate text-[0.76rem] text-stone-600">{{ $locationLabel }}</span>
+                                        </div>
+                                    @endif
+
+                                    @if ($member->show_phone && $member->phone)
+                                        <a href="tel:{{ preg_replace('/\s+/', '', $member->phone) }}" class="flex items-center gap-2 min-w-0 group/link">
+                                            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-full bg-rose-50 text-rose-500">
+                                                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path d="M2 3.5A1.5 1.5 0 013.5 2h2.17a1.5 1.5 0 011.45 1.12l.65 2.6a1.5 1.5 0 01-.4 1.43l-1.2 1.2a11.04 11.04 0 005.31 5.31l1.2-1.2a1.5 1.5 0 011.43-.4l2.6.65A1.5 1.5 0 0118 14.33v2.17A1.5 1.5 0 0116.5 18h-1C8.596 18 2 11.404 2 3.5z"/>
+                                                </svg>
+                                            </span>
+                                            <span class="truncate text-[0.76rem] text-stone-600 group-hover/link:text-[color:var(--km-accent-strong)] transition">
+                                                {{ $member->phone }}
+                                            </span>
+                                        </a>
+                                    @endif
+
+                                    @if ($member->show_email)
+                                        <a href="mailto:{{ $member->user->email }}" class="flex items-center gap-2 min-w-0 group/link">
+                                            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-full bg-sky-50 text-sky-500">
+                                                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path d="M2.94 6.34A2 2 0 014.6 5.5h10.8a2 2 0 011.66.84L10 10.94 2.94 6.34z"/>
+                                                    <path d="M2 7.56V13.5a2 2 0 002 2h12a2 2 0 002-2V7.56l-7.45 4.85a1 1 0 01-1.1 0L2 7.56z"/>
+                                                </svg>
+                                            </span>
+                                            <span class="truncate text-[0.76rem] text-stone-600 group-hover/link:text-[color:var(--km-accent-strong)] transition">
+                                                {{ $member->user->email }}
+                                            </span>
+                                        </a>
+                                    @endif
+
+                                    @if ($websiteUrl)
+                                        <a href="{{ $websiteUrl }}" target="_blank" rel="noopener" class="flex items-center gap-2 min-w-0 group/link">
+                                            <span class="inline-flex items-center justify-center w-5 h-5 shrink-0 rounded-full bg-lime-50 text-lime-600">
+                                                <svg class="h-3 w-3" viewBox="0 0 20 20" fill="currentColor">
+                                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm5.25-8a6.98 6.98 0 00-.9-3.42h-2.08c.24 1.03.38 2.2.4 3.42h2.58zm-4.58 0a16.2 16.2 0 00-.45-3.42H9.78c-.23 1.02-.39 2.19-.45 3.42h1.34zm-1.34 2c.06 1.23.22 2.4.45 3.42h.44c.23-1.02.39-2.19.45-3.42H9.33zm-2 0H4.75a6.98 6.98 0 00.9 3.42h2.08a17.37 17.37 0 01-.4-3.42zm0-2c.02-1.22.16-2.39.4-3.42H5.65A6.98 6.98 0 004.75 10h2.58zm4.92 5.1a5 5 0 001.72-1.68h-1.36c-.11.61-.23 1.18-.36 1.68zm1.72-8.52a5 5 0 00-1.72-1.68c.13.5.25 1.07.36 1.68h1.36zM8.09 4.9A5 5 0 006.37 6.58h1.36c.11-.61.23-1.18.36-1.68zm-1.72 8.52a5 5 0 001.72 1.68c-.13-.5-.25-1.07-.36-1.68H6.37z" clip-rule="evenodd"/>
+                                                </svg>
+                                            </span>
+                                            <span class="truncate text-[0.76rem] text-stone-600 group-hover/link:text-[color:var(--km-accent-strong)] transition">
+                                                {{ preg_replace('/^https?:\/\//', '', rtrim($rawWebsite, '/')) }}
+                                            </span>
+                                        </a>
+                                    @endif
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-2 border-t px-4 pb-3 pt-2.5" style="border-color:rgba(70,93,112,.10); margin-top:auto;">
+                                <a href="{{ $profileUrl }}" title="Vedi profilo"
+                                   class="km-directory-action-button km-directory-action-button-primary"
+                                   style="width:2.5rem;height:2.5rem;">
+                                    <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                        <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/>
+                                    </svg>
+                                </a>
+
+                                @if(auth()->check() && auth()->id() !== $member->user_id)
+                                    <form method="POST" action="{{ route('conversations.start') }}" style="margin:0;">
+                                        @csrf
+                                        <input type="hidden" name="recipient_id" value="{{ $member->user_id }}">
+                                        <button type="submit" title="Invia messaggio"
+                                                class="km-directory-action-button"
+                                                style="width:2.5rem;height:2.5rem;">
+                                            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                                <path d="M3.105 2.288a.75.75 0 00-.826.95l1.414 4.926A1.5 1.5 0 005.135 9.25h6.115a.75.75 0 010 1.5H5.135a1.5 1.5 0 00-1.442 1.086l-1.414 4.926a.75.75 0 00.826.95 28.897 28.897 0 0015.293-7.155.75.75 0 000-1.115A28.897 28.897 0 003.105 2.288z"/>
+                                            </svg>
+                                        </button>
+                                    </form>
+
+                                    {{-- Pannello unico "Prenota con …" (niente più richieste "alla cieca" senza data) --}}
+                                    <a href="{{ route('one-to-ones.book', ['user' => $member->user_id, 'da' => 'directory']) }}"
+                                       title="{{ __('oto.cta_book_name', ['name' => $displayName]) }}"
+                                       aria-label="{{ __('oto.cta_book_name', ['name' => $displayName]) }}"
+                                       class="km-directory-action-button"
+                                       style="width:2.5rem;height:2.5rem;">
+                                        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                                            <path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3zm13.5-9a2.5 2.5 0 100-5 2.5 2.5 0 000 5zm-11 0a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/>
+                                        </svg>
+                                    </a>
+                                @endif
+                            </div>
+
+                        </article>
                     @empty
                         <div class="km-panel p-8 col-span-full">
                             <h2 class="text-xl font-semibold text-stone-950">{{ __('directory.empty_title') }}</h2>

@@ -343,7 +343,7 @@ class OneToOneJourneyTest extends TestCase
         $this->assertSame(OneToOneStatus::Declined->tone(), OneToOneStatus::Expired->tone());
     }
 
-    public function test_person_card_shows_next_free_time_and_relation_in_directory(): void
+    public function test_person_card_data_and_directory_book_link(): void
     {
         [$a, $b] = [$this->member('Anna Rossi'), $this->member('Bruno Verdi')];
         $this->slot($b);
@@ -354,7 +354,6 @@ class OneToOneJourneyTest extends TestCase
         $this->assertSame('met', $cards[$b->id]['relation']['state']);
 
         $this->actingAs($a)->get(route('directory.index'))->assertOk()
-            ->assertSee(route('one-to-ones.book', ['user' => $b->id, 'da' => 'directory']), false)
-            ->assertSee(__('person_card.book'));
+            ->assertSee(route('one-to-ones.book', ['user' => $b->id, 'da' => 'directory']), false);
     }
 }

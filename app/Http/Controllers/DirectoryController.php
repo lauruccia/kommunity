@@ -213,15 +213,8 @@ class DirectoryController extends Controller
             ? DirectorySearch::boardPosts($terms, $activePlanetId)
             : collect();
 
-        // Dati della scheda persona unica (affinità, prossimo orario libero, relazione, affidabilità)
-        $cards = app(\App\Services\PersonCards::class)->build(
-            $user,
-            $members->getCollection()->map(fn (MemberProfile $m) => $m->user?->setRelation('memberProfile', $m))->filter(),
-        );
-
         return view('directory.index', [
             'members'        => $members,
-            'cards'          => $cards,
             'terms'          => $terms,
             'partial'        => $partial,
             'boardOn'        => $boardOn,
