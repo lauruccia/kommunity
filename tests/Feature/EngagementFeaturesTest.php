@@ -273,6 +273,37 @@ class EngagementFeaturesTest extends TestCase
             ->assertOk()->assertDontSee('Romano Roma');
     }
 
+    public function test_leader_stats_follow_active_planet_for_every_led_planet(): void
+    {
+        $this->flag('leader_stats');
+        $third = Chapter::query()->create(['name' => 'Pianeta Calabria', 'slug' => 'calabria', 'is_active' => true]);
+        $leader = $this->member('Leo Leader', $this->planet);
+        $this->planet->update(['leader_id' => $leader->id]);
+        // Leader di Roma con il ruolo "Leader" nel Pianeta
+        DB::table('chapter_members')->insert(['chapter_id' => $this->otherPlanet->id, 'user_id' => $leader->id, 'status' => 'active', 'joined_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $roleId = DB::table('planet_roles')->insertGetId(['name' => 'Leader', 'slug' => 'leader', 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('chapter_member_roles')->insert(['chapter_id' => $this->otherPlanet->id, 'user_id' => $leader->id, 'role_id' => $roleId, 'created_at' => now(), 'updated_at' => now()]);
+        // Membro (non leader) della Calabria
+        DB::table('chapter_members')->insert(['chapter_id' => $third->id, 'user_id' => $leader->id, 'status' => 'active', 'joined_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+        $this->member('Romano Roma', $this->otherPlanet);
+        $this->member('Carla Calabra', $third);
+
+        // Pianeta attivo Roma → statistiche di Roma
+        $leader->memberProfile->forceFill(['active_chapter_id' => $this->otherPlanet->id])->saveQuietly();
+        $this->actingAs($leader->fresh())->get(route('leader-stats.index', ['vista' => 'tutti']))->assertOk()
+            ->assertSee('Statistiche del Pianeta Pianeta Roma')->assertSee('Romano Roma');
+
+        // Pianeta attivo Calabria (non guidato) → avviso, nessun dato, link ai Pianeti guidati
+        $leader->memberProfile->forceFill(['active_chapter_id' => $third->id])->saveQuietly();
+        $this->actingAs($leader->fresh())->get(route('leader-stats.index', ['vista' => 'tutti']))->assertOk()
+            ->assertSee('Non sei leader del Pianeta Pianeta Calabria')->assertDontSee('Carla Calabra')
+            ->assertSee(route('leader-stats.index', ['pianeta' => $this->otherPlanet->id]), false);
+
+        // Anche passando l'id a mano non si vede un Pianeta non guidato
+        $this->actingAs($leader->fresh())->get(route('leader-stats.index', ['pianeta' => $third->id, 'vista' => 'tutti']))
+            ->assertOk()->assertDontSee('Carla Calabra');
+    }
+
     public function test_sidebar_shows_new_items_only_when_enabled(): void
     {
         $leader = $this->member('Leo Leader', $this->planet);

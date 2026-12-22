@@ -34,4 +34,6 @@ return [
     'write' => 'Message',
     'wa_text' => 'Hi :name, I am the leader of the :planet Planet on Kommunity. How are things? Shall we have a quick virtual coffee?',
     'legend' => 'Actions counted: One-to-Ones, referrals given, event attendance, Planet chat and private messages (date only, never the content), board posts. Active = an action in the last :quiet days · Slowing = between :quiet and :stopped days · Inactive = over :stopped days · New = joined less than 30 days ago. Thresholds can be changed in Admin › Feature flags › leader_stats.',
+    'not_leader_title' => 'You are not a leader of the :planet Planet',
+    'not_leader_text' => 'The stats follow the Planet chosen at the top. Choose one of the Planets you lead at the top, or open it from here:',
 ];

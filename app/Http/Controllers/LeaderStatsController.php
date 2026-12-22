@@ -26,10 +26,19 @@ class LeaderStatsController extends Controller
 
         abort_if($chapters->isEmpty(), 403);
 
+        // La pagina segue il Pianeta scelto in alto (Pianeta attivo); ?pianeta=ID per aprirne
+        // un altro tra quelli che guidi. Mai un Pianeta che non guidi.
         $requested = (int) $request->query('pianeta');
-        $chapter = $chapters->firstWhere('id', $requested)
-            ?? $chapters->firstWhere('id', $user->activePlanetId())
-            ?? $chapters->first();
+        $activeId = $user->activePlanetId();
+        $chapter = $chapters->firstWhere('id', $requested) ?? $chapters->firstWhere('id', $activeId);
+
+        if (! $chapter) {
+            return view('leader-stats.index', [
+                'chapters' => $chapters,
+                'chapter' => null,
+                'activePlanet' => $activeId ? Chapter::find($activeId) : null,
+            ]);
+        }
 
         $data = $stats->forChapter($chapter->id);
         $filter = in_array($request->query('vista'), ['ricontattare', 'tutti'], true) ? $request->query('vista') : 'ricontattare';

@@ -7,6 +7,18 @@
     @endphp
 
     <div class="km-shell kx-page">
+        @if (! $chapter)
+            <div class="kx-head">
+                <p class="kx-eyebrow">{{ __('leader_stats.eyebrow') }}</p>
+                <h1>{{ __('leader_stats.not_leader_title', ['planet' => $activePlanet?->name ?? '—']) }}</h1>
+                <p>{{ __('leader_stats.not_leader_text') }}</p>
+            </div>
+            <div class="kx-actions">
+                @foreach ($chapters as $c)
+                    <a href="{{ route('leader-stats.index', ['pianeta' => $c->id]) }}" class="kx-btn">{{ $c->name }} →</a>
+                @endforeach
+            </div>
+        @else
         <div class="kx-head" style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;justify-content:space-between;">
             <div>
                 <p class="kx-eyebrow">{{ __('leader_stats.eyebrow') }}</p>
@@ -130,5 +142,6 @@
         <p class="kx-muted kx-small" style="margin-top:1rem;line-height:1.6;">
             {{ __('leader_stats.legend', ['quiet' => $quietDays, 'stopped' => $stoppedDays]) }}
         </p>
+        @endif
     </div>
 </x-app-layout>

@@ -34,4 +34,6 @@ return [
     'write' => 'Scrivi',
     'wa_text' => 'Ciao :name, sono il leader del Pianeta :planet su Kommunity. Come va? Ti va di sentirci per un caffè virtuale?',
     'legend' => 'Azioni contate: One-to-One, referenze date, presenze agli eventi, messaggi in chat Pianeta e privati (solo la data, mai il contenuto), annunci in bacheca. Attivo = un\'azione negli ultimi :quiet giorni · Rallenta = tra :quiet e :stopped giorni · Fermo = oltre :stopped giorni · Nuovo = entrato da meno di 30 giorni. Soglie modificabili in Admin › Feature flags › leader_stats.',
+    'not_leader_title' => 'Non sei leader del Pianeta :planet',
+    'not_leader_text' => 'Le statistiche seguono il Pianeta scelto in alto. Scegli in alto uno dei Pianeti che guidi, oppure aprilo da qui:',
 ];

@@ -8,7 +8,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Pianeti guidati da un utente: chapters.leader_id oppure tabella chapter_leaders.
+ * Pianeti guidati da un utente: chapters.leader_id, tabella chapter_leaders
+ * oppure ruolo "Leader" nel Pianeta (chapter_member_roles → planet_roles).
  */
 class PlanetLeaders
 {
@@ -19,6 +20,15 @@ class PlanetLeaders
 
         if (Schema::hasTable('chapter_leaders')) {
             $ids = array_merge($ids, DB::table('chapter_leaders')->where('user_id', $user->id)->pluck('chapter_id')->all());
+        }
+
+        // Ruolo "Leader" assegnato nel Pianeta (Admin › Pianeti › Membri › Ruolo nel Pianeta)
+        if (Schema::hasTable('chapter_member_roles') && Schema::hasTable('planet_roles')) {
+            $ids = array_merge($ids, DB::table('chapter_member_roles as cmr')
+                ->join('planet_roles as pr', 'pr.id', '=', 'cmr.role_id')
+                ->where('cmr.user_id', $user->id)
+                ->where(fn ($q) => $q->where('pr.slug', 'like', '%leader%')->orWhere('pr.name', 'like', '%leader%'))
+                ->pluck('cmr.chapter_id')->all());
         }
 
         return array_values(array_unique(array_map('intval', $ids)));
