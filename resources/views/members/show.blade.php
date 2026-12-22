@@ -217,7 +217,8 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-col gap-4 px-5 pb-6 pt-16 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+                        <div class="px-5 pb-6 pt-16 sm:px-6">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                             <div class="min-w-0">
                                 <h1 class="font-serif text-2xl font-semibold text-stone-950 sm:text-3xl">
                                     {{ $onepage->hero_title ?: $user->name }}
@@ -256,23 +257,25 @@
 
                             </div>
 
-                            @if ($viewerIsAuthenticated && ! $viewerIsOwner)
-                                <div class="km-profile-side hidden flex-col gap-3 sm:flex">
-                                    {{-- Referenze ricevute sopra il pulsante --}}
-                                    @if (!empty($receivedReferralsCount) && $receivedReferralsCount > 0)
-                                        <a href="{{ route('members.referrals', $onepage->slug) }}"
-                                           class="flex items-center justify-center gap-2 rounded-2xl bg-amber-50 px-4 py-2 transition hover:bg-amber-100">
-                                            @if (!empty($receivedReferralsAvgPriority))
-                                                <span class="flex gap-0.5">
-                                                    @for ($i = 1; $i <= 5; $i++)
-                                                        <svg class="h-4 w-4 {{ $i <= floor($receivedReferralsAvgPriority) ? 'text-yellow-400' : 'text-stone-300' }}" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
-                                                    @endfor
-                                                </span>
-                                            @endif
-                                            <span class="text-sm font-semibold text-stone-700">{{ $receivedReferralsCount }} {{ $receivedReferralsCount === 1 ? 'referenza' : 'referenze' }}</span>
-                                            <svg class="h-3.5 w-3.5 text-stone-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
-                                        </a>
+                            {{-- Referenze ricevute accanto al nome --}}
+                            @if ($viewerIsAuthenticated && ! $viewerIsOwner && !empty($receivedReferralsCount) && $receivedReferralsCount > 0)
+                                <a href="{{ route('members.referrals', $onepage->slug) }}"
+                                   class="hidden shrink-0 items-center justify-center gap-2 rounded-2xl bg-amber-50 px-4 py-2 transition hover:bg-amber-100 sm:flex">
+                                    @if (!empty($receivedReferralsAvgPriority))
+                                        <span class="flex gap-0.5">
+                                            @for ($i = 1; $i <= 5; $i++)
+                                                <svg class="h-4 w-4 {{ $i <= floor($receivedReferralsAvgPriority) ? 'text-yellow-400' : 'text-stone-300' }}" viewBox="0 0 20 20" fill="currentColor"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                                            @endfor
+                                        </span>
                                     @endif
+                                    <span class="text-sm font-semibold text-stone-700">{{ $receivedReferralsCount }} {{ $receivedReferralsCount === 1 ? 'referenza' : 'referenze' }}</span>
+                                    <svg class="h-3.5 w-3.5 text-stone-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
+                                </a>
+                            @endif
+                        </div>
+
+                            @if ($viewerIsAuthenticated && ! $viewerIsOwner)
+                                <div class="km-profile-row">
                                     @include('members._actions')
                                 </div>
                             @endif

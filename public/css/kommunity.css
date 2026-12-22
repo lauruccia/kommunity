@@ -299,9 +299,19 @@ nav .space-x-8 > a { flex-shrink: 0; }
     border-color: rgba(139, 197, 63, .35);
 }
 
-/* Azioni nella pagina personale: colonna di pulsanti tutti uguali */
-.km-profile-side { flex: 0 0 15.5rem; width: 15.5rem; }
+/* Azioni nella pagina personale: pulsanti tutti uguali.
+   .km-profile-row = riga orizzontale nella testata (da 640px);
+   sul telefono i pulsanti stanno nel pannello Info, uno sotto l'altro. */
+.km-profile-row { display: none; }
 .km-profile-actions { display: grid; gap: .6rem; width: 100%; }
+@media (min-width: 640px) {
+    .km-profile-row { display: block; margin-top: 1.25rem; }
+    .km-profile-row .km-profile-actions {
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 13rem);
+        gap: .75rem;
+    }
+}
 .km-profile-actions > a {
     display: flex;
     align-items: center;
