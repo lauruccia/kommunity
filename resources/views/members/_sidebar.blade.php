@@ -97,6 +97,13 @@
         @endif
 
     </div>
+
+    {{-- Azioni verso il membro, subito sotto i contatti --}}
+    @if (auth()->check() && auth()->id() !== $user->id)
+        <div class="km-profile-side">
+            @include('members._actions')
+        </div>
+    @endif
 </div>
 
 {{-- Presenza business --}}

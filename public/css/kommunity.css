@@ -299,43 +299,42 @@ nav .space-x-8 > a { flex-shrink: 0; }
     border-color: rgba(139, 197, 63, .35);
 }
 
-/* Azioni nella pagina personale: pulsanti tutti uguali.
-   .km-profile-row = riga orizzontale nella testata (da 640px);
-   sul telefono i pulsanti stanno nel pannello Info, uno sotto l'altro. */
+/* Azioni nella pagina personale, in stile discreto.
+   .km-profile-side = sotto i contatti (barra laterale e pannello Info);
+   .km-profile-row  = sotto il nome, solo su tablet, dove la barra laterale e' nascosta. */
+.km-profile-side {
+    margin-top: 1.1rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--km-line);
+}
 .km-profile-row { display: none; }
-.km-profile-actions { display: grid; gap: .6rem; width: 100%; }
-@media (min-width: 640px) {
-    .km-profile-row { display: block; margin-top: 1.25rem; }
+.km-profile-actions { display: grid; gap: .45rem; }
+@media (min-width: 640px) and (max-width: 1023.98px) {
+    .km-profile-row { display: block; margin-top: 1rem; }
     .km-profile-row .km-profile-actions {
         grid-auto-flow: column;
-        grid-auto-columns: minmax(0, 13rem);
-        gap: .75rem;
+        grid-auto-columns: minmax(0, max-content);
     }
 }
-.km-profile-actions > a {
+.km-profile-action {
     display: flex;
     align-items: center;
-    justify-content: center;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 46px;
-    padding: .6rem 1rem;
-    border-radius: 1rem;
-    font-size: .875rem;
-    font-weight: 700;
+    gap: .6rem;
+    min-height: 40px;
+    padding: .4rem .8rem;
+    border: 1px solid var(--km-line);
+    border-radius: var(--km-radius-sm);
+    background: transparent;
+    color: var(--km-accent-strong);
+    font-size: .85rem;
+    font-weight: 600;
     line-height: 1.2;
-    text-align: center;
     text-decoration: none;
+    transition: background var(--km-transition), border-color var(--km-transition);
 }
-.km-profile-actions > a:hover { transform: none; }
-.km-profile-action-main {
-    background: var(--km-accent);
-    border: 1px solid var(--km-accent);
-    color: #fff;
-    box-shadow: 0 8px 20px rgba(66, 98, 64, .22);
-    transition: background var(--km-transition);
-}
-.km-profile-action-main:hover { background: var(--km-accent-strong); }
+.km-profile-action svg { width: 1.05rem; height: 1.05rem; flex-shrink: 0; }
+.km-profile-action-main { background: var(--km-accent-soft); border-color: transparent; }
+.km-profile-action:hover { background: var(--km-accent-soft); border-color: var(--km-accent); }
 
 /* ─── 7. INPUT ──────────────────────────────────────────────────────────── */
 
