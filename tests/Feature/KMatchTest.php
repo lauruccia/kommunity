@@ -451,13 +451,13 @@ class KMatchTest extends TestCase
     public function test_criterion_rotates_top_variety_active(): void
     {
         $service = app(KMatchService::class);
-        $mk = fn (int $uid, int $score, ?int $sector, bool $active, int $prof) => [
-            'b' => ['user_id' => $uid, 'sector_id' => $sector, 'main_profession_id' => $prof, 'active_recently' => $active,
+        $mk = fn (int $uid, int $score, int $category, bool $active, int $prof) => [
+            'b' => ['user_id' => $uid, 'category_ids' => [$category], 'main_profession_id' => $prof, 'active_recently' => $active,
                 'completeness' => 1, 'completed_one_to_ones' => 0, 'avg_rating' => null, 'no_response_penalties' => 0],
             'result' => ['score' => $score, 'breakdown' => [], 'reasons_a' => [], 'reasons_b' => []],
         ];
         $candidates = [$mk(1, 90, 5, false, 10), $mk(2, 70, 6, false, 11), $mk(3, 60, 5, true, 12)];
-        $history = ['count' => 1, 'sectors' => [5], 'professions' => [10]];
+        $history = ['count' => 1, 'categories' => [5], 'professions' => [10]];
 
         [$top] = $service->pick($candidates, 'top', $history);
         $this->assertSame(1, $top['b']['user_id']);

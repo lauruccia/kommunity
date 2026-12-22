@@ -27,8 +27,78 @@ class KMatchScorer
         'reliability' => [10, 'peso_affidabilita'],
     ];
 
+    /** Calcolo migliorato: punti in più a chi si cerca a vicenda. */
+    public const MUTUAL_BONUS = 15;
+
+    /** Parole corte che contano (le altre sotto le 5 lettere sono quasi sempre articoli e preposizioni). */
+    private const SHORT_WORDS = [
+        'seo', 'sem', 'web', 'app', 'crm', 'erp', 'hr', 'pmi', 'b2b', 'b2c', 'iso', 'gdpr', 'pr', 'adv', 'ads', 'cad', 'bim',
+        'sito', 'siti', 'casa', 'case', 'foto', 'logo', 'moda', 'vino', 'vini', 'food', 'auto', 'arte', 'bar',
+    ];
+
+    /** Sigle uguali a parole italiane comuni: contano solo se scritte in maiuscolo. */
+    private const UPPERCASE_WORDS = ['AI', 'IA', 'IT', 'PA'];
+
     /** @var array<string,float>|null */
     private ?array $weights = null;
+
+    private ?bool $improved = null;
+
+    private ?bool $reciprocal = null;
+
+    /** Punti massimi del calcolo reciproco: quanto uno serve all'altro conta più di tutto il resto insieme. */
+    private const RECIPROCAL_MAX = ['need' => 60, 'clients' => 20, 'territory' => 12, 'sector' => 8];
+
+    /** Il lato più debole della coppia pesa il 70%: un match deve servire a entrambi. */
+    private const WEAK_SIDE = 0.7;
+
+    /** @var array<string,array<string,string>> radici già calcolate */
+    private array $rootsCache = [];
+
+    private ?self $plain = null;
+
+    /**
+     * Calcolo reciproco (flag ai_matching, chiave calcolo_reciproco):
+     * 'off' (default), 'confronto' = gira accanto a quello attuale senza inviare nulla,
+     * 'on' (valore 1) = sostituisce quello attuale, anche nelle percentuali della directory.
+     */
+    public static function reciprocalMode(): string
+    {
+        $value = mb_strtolower(trim((string) (\App\Services\Features::settings('ai_matching')['calcolo_reciproco'] ?? '')));
+
+        return match ($value) {
+            '1' => 'on',
+            'confronto' => 'compare',
+            default => 'off',
+        };
+    }
+
+    public function usesReciprocal(): bool
+    {
+        return $this->reciprocal ??= self::reciprocalMode() === 'on';
+    }
+
+    /** Calcolo migliorato, acceso da Admin › Feature flags › ai_matching con calcolo_migliorato = 1. */
+    public function improved(): bool
+    {
+        return $this->improved ??= (bool) (int) (\App\Services\Features::settings('ai_matching')['calcolo_migliorato'] ?? 0);
+    }
+
+    /** Per i test o per confrontare i due calcoli. */
+    public function withImproved(bool $improved): static
+    {
+        $clone = clone $this;
+        $clone->improved = $improved;
+        $clone->plain = null;
+
+        return $clone;
+    }
+
+    /** Impronta delle impostazioni, per le chiavi di cache dei punteggi. */
+    public function signature(): string
+    {
+        return json_encode([$this->weights(), $this->improved(), $this->usesReciprocal()]);
+    }
 
     /**
      * Pesi in uso, letti dal flag ai_matching (valori mancanti o non validi = default).
@@ -58,6 +128,7 @@ class KMatchScorer
     public function withWeights(array $weights): static
     {
         $clone = clone $this;
+        $clone->plain = null;
         $clone->weights = array_merge(array_map(fn (array $c) => (float) $c[0], self::CRITERIA), array_map('floatval', $weights));
 
         return $clone;
@@ -88,6 +159,177 @@ class KMatchScorer
      * @return array{score:int, breakdown:array<string,int>, reasons_a:array<int,array>, reasons_b:array<int,array>}
      */
     public function score(array $a, array $b): array
+    {
+        return $this->usesReciprocal() ? $this->reciprocal($a, $b) : $this->classic($a, $b);
+    }
+
+    /**
+     * Calcolo reciproco: quanto B serve ad A e quanto A serve a B, più il contesto in comune
+     * (clienti, territorio, settore). L'affidabilità non entra nella percentuale: misura il
+     * comportamento di una persona, non quanto due persone sono adatte.
+     *
+     * `professional` = c'è un motivo professionale; senza, la coppia non va proposta.
+     * `sides` = punteggio visto da A e da B.
+     *
+     * @return array{score:int, breakdown:array<string,int>, reasons_a:array<int,array>, reasons_b:array<int,array>, sides:array{0:int,1:int}, professional:bool}
+     */
+    public function reciprocal(array $a, array $b): array
+    {
+        // Contesto e relativi motivi dal calcolo attuale, a pesi standard e con le parole migliorate.
+        if ($this->plain === null) {
+            $this->plain = $this->withImproved(true)->withWeights([]);
+            $this->plain->reciprocal = false;
+        }
+        $context = $this->plain->classic($a, $b, 10);
+
+        $w = $this->weights();
+        $factor = [
+            'need'      => ($w['profession'] + $w['goals']) / 45,
+            'clients'   => $w['clients'] / 20,
+            'territory' => $w['territory'] / 15,
+            'sector'    => $w['sector'] / 10,
+        ];
+        $total = 0.0;
+        foreach (self::RECIPROCAL_MAX as $part => $max) {
+            $total += $max * $factor[$part];
+        }
+        if ($total <= 0) {
+            $factor = array_fill_keys(array_keys(self::RECIPROCAL_MAX), 1.0);
+            $total = 100.0;
+        }
+
+        $points = [];
+        foreach (['clients', 'territory', 'sector'] as $part) {
+            $share = $context['breakdown'][$part] / self::CRITERIA[$part][0];
+            $points[$part] = (int) round(100 * $share * self::RECIPROCAL_MAX[$part] * $factor[$part] / $total);
+        }
+
+        $aNeedsB = $this->need($a, $b, $w);
+        $bNeedsA = $this->need($b, $a, $w);
+        $scale = 100 * $factor['need'] / $total;
+        $common = array_sum($points);
+        $sideA = min(100, (int) round($this->usefulness($aNeedsB['points'], $bNeedsA['points']) * $scale) + $common);
+        $sideB = min(100, (int) round($this->usefulness($bNeedsA['points'], $aNeedsB['points']) * $scale) + $common);
+        $score = (int) round(self::WEAK_SIDE * min($sideA, $sideB) + (1 - self::WEAK_SIDE) * max($sideA, $sideB));
+
+        $byProfession = $aNeedsB['profession'] || $bNeedsA['profession'];
+        $breakdown = [
+            'profession'  => $byProfession ? max(0, $score - $common) : 0,
+            'clients'     => $points['clients'],
+            'territory'   => $points['territory'],
+            'sector'      => $points['sector'],
+            'goals'       => $byProfession ? 0 : max(0, $score - $common),
+            'reliability' => 0,
+        ];
+
+        return [
+            'score'        => $score,
+            'breakdown'    => $breakdown,
+            'reasons_a'    => $this->reciprocalReasons($context['reasons_a'], $aNeedsB, $bNeedsA, $w),
+            'reasons_b'    => $this->reciprocalReasons($context['reasons_b'], $bNeedsA, $aNeedsB, $w),
+            'sides'        => [$sideA, $sideB],
+            'professional' => $aNeedsB['points'] > 0 || $bNeedsA['points'] > 0,
+        ];
+    }
+
+    /** Quanto l'incontro serve a una persona (0-60): trovare chi cerca vale più che essere cercati. */
+    private function usefulness(int $seeks, int $isSought): float
+    {
+        return max($seeks, 0.6 * $isSought) + ($seeks > 0 && $isSought > 0 ? 10 : 0);
+    }
+
+    /**
+     * Quanto $x cerca quello che $y offre: professione cercata (anche nell'obiettivo della
+     * settimana) 50, parole degli obiettivi nella professione o almeno due nell'offerta 40, una 25.
+     *
+     * @return array{points:int, profession:bool, words:array<int,string>, weekly:?string}
+     */
+    private function need(array $x, array $y, array $weights): array
+    {
+        $points = 0;
+        $weekly = null;
+        $words = [];
+        $goal = trim((string) ($x['goal_text'] ?? ''));
+        $goalProfession = $x['goal_profession_id'] ?? null;
+
+        $profession = $weights['profession'] > 0 && array_intersect($x['interest_ids'], $y['profession_ids']) !== [];
+        if ($profession) {
+            $points = 50;
+        }
+        if ($goalProfession && in_array($goalProfession, $y['profession_ids'], true)) {
+            $points = 50;
+            $weekly = $goal !== '' ? $goal : ($y['profession_names'][$goalProfession] ?? '');
+        }
+
+        if ($weights['goals'] > 0) {
+            $names = implode(' ', $y['profession_names'] ?? []);
+            $offer = $y['offer'] . ' ' . $names;
+            foreach (['goals' => (string) $x['goals'], 'weekly' => $goal] as $kind => $wanted) {
+                $hits = $this->plain->sharedWords($wanted, $offer);
+                if ($hits === []) {
+                    continue;
+                }
+                $strong = count($hits) > 1 || $this->plain->sharedWords($wanted, $names) !== [];
+                $points = max($points, $strong ? 40 : 25);
+                if ($kind === 'goals') {
+                    $words = array_slice($hits, 0, 3);
+                } else {
+                    $weekly ??= $goal;
+                }
+            }
+        }
+
+        return ['points' => $points, 'profession' => $profession || ($weekly !== null && $points === 50), 'words' => $words, 'weekly' => $weekly];
+    }
+
+    /**
+     * Prima i motivi professionali, poi il contesto. L'obiettivo della settimana
+     * dell'altra persona non viene rivelato.
+     *
+     * @return array<int,array>
+     */
+    private function reciprocalReasons(array $context, array $mine, array $theirs, array $weights): array
+    {
+        $reasons = [];
+        if ($mine['weekly'] !== null && $mine['weekly'] !== '') {
+            $reasons[] = ['key' => 'weekly_goal', 'params' => ['goal' => $mine['weekly']]];
+        }
+        foreach ($context as $reason) {
+            if (in_array($reason['key'], ['you_seek', 'seeks_you'], true)) {
+                $reasons[] = $reason;
+            }
+        }
+        if ($mine['words']) {
+            $reasons[] = ['key' => 'goals', 'params' => ['words' => implode(', ', $mine['words'])]];
+        }
+        if ($theirs['words']) {
+            $reasons[] = ['key' => 'seeks_offer', 'params' => ['words' => implode(', ', $theirs['words'])]];
+        }
+        foreach ($context as $reason) {
+            if (! in_array($reason['key'], ['you_seek', 'seeks_you', 'goals'], true)) {
+                $reasons[] = $reason;
+            }
+        }
+
+        return array_slice($this->withoutIgnored($reasons, $weights), 0, 4);
+    }
+
+    /** Un criterio con peso 0 non viene nemmeno citato tra i motivi. */
+    private function withoutIgnored(array $reasons, array $weights): array
+    {
+        $criterion = ['you_seek' => 'profession', 'seeks_you' => 'profession', 'shared_clients' => 'clients',
+            'same_city' => 'territory', 'same_province' => 'territory', 'same_region' => 'territory', 'same_sector' => 'sector',
+            'goals' => 'goals', 'seeks_offer' => 'goals'];
+
+        return array_values(array_filter($reasons, fn (array $r) => ($weights[$criterion[$r['key']] ?? ''] ?? 1) > 0));
+    }
+
+    /**
+     * Calcolo attuale: un solo punteggio per la coppia.
+     *
+     * @return array{score:int, breakdown:array<string,int>, reasons_a:array<int,array>, reasons_b:array<int,array>}
+     */
+    public function classic(array $a, array $b, int $maxReasons = 4): array
     {
         $breakdown = ['profession' => 0, 'clients' => 0, 'territory' => 0, 'sector' => 0, 'goals' => 0, 'reliability' => 0];
         $reasonsA = []; // motivazioni mostrate ad A (che riceve B)
@@ -156,13 +398,21 @@ class KMatchScorer
             $reason = ['key' => 'same_sector', 'params' => ['sector' => $a['sector_name']]];
             $reasonsA[] = $reason;
             $reasonsB[] = $reason;
-        } elseif (array_intersect($a['category_ids'], $b['category_ids'])) {
-            $breakdown['sector'] = 5;
+        } elseif ($commonCategories = array_values(array_intersect($a['category_ids'], $b['category_ids']))) {
+            // Il campo "settore" non è più nel profilo: nel calcolo migliorato la categoria
+            // in comune vale tutti i punti del criterio.
+            $breakdown['sector'] = $this->improved() ? 10 : 5;
+            $category = $a['category_names'][$commonCategories[0]] ?? '';
+            if ($this->improved() && $category !== '') {
+                $reason = ['key' => 'same_sector', 'params' => ['sector' => $category]];
+                $reasonsA[] = $reason;
+                $reasonsB[] = $reason;
+            }
         }
 
         // ── 5. Obiettivi ↔ offerta (10) ──────────────────────────────────────
-        $aGoalHits = array_values(array_intersect($this->tokens($a['goals']), $this->tokens($b['offer'])));
-        $bGoalHits = array_values(array_intersect($this->tokens($b['goals']), $this->tokens($a['offer'])));
+        $aGoalHits = $this->sharedWords($a['goals'], $b['offer']);
+        $bGoalHits = $this->sharedWords($b['goals'], $a['offer']);
         $hits = max(count($aGoalHits), count($bGoalHits));
         $breakdown['goals'] = min(10, $hits * 3);
         if ($aGoalHits) {
@@ -183,20 +433,22 @@ class KMatchScorer
             $breakdown[$criterion] = (int) round(100 * ($breakdown[$criterion] / $max) * $weights[$criterion] / $totalWeight);
         }
 
+        // Chi si cerca a vicenda è già un buon match: senza questo, due persone di zone
+        // lontane si fermavano a 45 punti e restavano sotto la soglia.
+        if ($this->improved() && $aWantsB && $bWantsA && $weights['profession'] > 0) {
+            $breakdown['mutual'] = self::MUTUAL_BONUS;
+        }
+
         $score = (int) min(100, array_sum($breakdown));
 
-        // Un criterio con peso 0 non viene nemmeno citato tra i motivi.
-        $reasonCriterion = ['you_seek' => 'profession', 'seeks_you' => 'profession', 'shared_clients' => 'clients',
-            'same_city' => 'territory', 'same_province' => 'territory', 'same_region' => 'territory', 'same_sector' => 'sector', 'goals' => 'goals'];
-        $keep = fn (array $r) => ($weights[$reasonCriterion[$r['key']] ?? ''] ?? 1) > 0;
-        $reasonsA = array_values(array_filter($reasonsA, $keep));
-        $reasonsB = array_values(array_filter($reasonsB, $keep));
+        $reasonsA = $this->withoutIgnored($reasonsA, $weights);
+        $reasonsB = $this->withoutIgnored($reasonsB, $weights);
 
         return [
             'score'     => $score,
             'breakdown' => $breakdown,
-            'reasons_a' => array_slice($reasonsA, 0, 4),
-            'reasons_b' => array_slice($reasonsB, 0, 4),
+            'reasons_a' => array_slice($reasonsA, 0, $maxReasons),
+            'reasons_b' => array_slice($reasonsB, 0, $maxReasons),
         ];
     }
 
@@ -233,6 +485,70 @@ class KMatchScorer
         $points -= \App\Models\MemberMatch::NO_RESPONSE_PENALTY * (int) ($p['no_response_penalties'] ?? 0);
 
         return max(0, min(10, $points));
+    }
+
+    /**
+     * Parole di $wanted che si ritrovano in $offered.
+     *
+     * @return array<int,string>
+     */
+    public function sharedWords(?string $wanted, ?string $offered): array
+    {
+        if (! $this->improved()) {
+            return array_values(array_intersect($this->tokens($wanted), $this->tokens($offered)));
+        }
+
+        return array_values(array_intersect_key($this->roots($wanted), $this->roots($offered)));
+    }
+
+    /**
+     * Radice => parola come è scritta: "fotografo" e "fotografi" hanno la stessa radice.
+     * Tiene anche le sigle utili (SEO, HR, AI...).
+     *
+     * @return array<string,string>
+     */
+    public function roots(?string $text): array
+    {
+        $text = strip_tags((string) $text);
+        if (isset($this->rootsCache[$text])) {
+            return $this->rootsCache[$text];
+        }
+        $words = preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // In un testo scritto tutto in maiuscolo "AI" è una preposizione.
+        $allCaps = $text === mb_strtoupper($text);
+
+        static $stopRoots = null;
+        $stopRoots ??= array_fill_keys(array_map([self::class, 'root'], self::STOPWORDS), true);
+
+        $out = [];
+        foreach ($words as $word) {
+            $lower = mb_strtolower($word);
+            if (in_array($word, self::UPPERCASE_WORDS, true)) {
+                if (! $allCaps || count($words) === 1) {
+                    $out[$word === 'IA' ? 'ai' : $lower] ??= $word;
+                }
+                continue;
+            }
+            $root = self::root($lower);
+            if (in_array($lower, self::SHORT_WORDS, true)) {
+                $out[$root] ??= mb_strlen($lower) <= 3 ? mb_strtoupper($lower) : $lower;
+            } elseif (mb_strlen($lower) >= 5 && ! ctype_digit($lower) && ! isset($stopRoots[$root])) {
+                $out[$root] ??= $lower;
+            }
+        }
+
+        return $this->rootsCache[$text] = $out;
+    }
+
+    /** Toglie la desinenza: "turistico", "turistici" e "turistiche" → "turistic". */
+    private static function root(string $word): string
+    {
+        if (mb_strlen($word) < 4) {
+            return $word;
+        }
+        $root = preg_replace('/(?<=\p{L}{3})(?:i[aeo]|[aeiouàèéìòù])$/u', '', $word) ?? $word;
+
+        return preg_replace('/(?<=[cg])h$/u', '', $root) ?? $root;
     }
 
     /** @return array<int,string> parole significative (>= 5 lettere, senza stopword) */

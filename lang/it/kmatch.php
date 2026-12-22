@@ -83,6 +83,7 @@ return [
     'reason_same_province' => 'Siete entrambi in provincia di :province.',
     'reason_same_sector'   => 'Stesso settore: :sector.',
     'reason_goals'         => 'Quello che offre risponde ai tuoi obiettivi (:words).',
+    'reason_seeks_offer'   => ':name cerca quello che offri (:words).',
     'reason_concierge'     => 'Il team Kommunity ha pensato che dovreste conoscervi.',
     'reason_team_note'     => 'Dal team Kommunity: :note',
 

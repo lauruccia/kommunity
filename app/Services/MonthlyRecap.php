@@ -18,7 +18,7 @@ class MonthlyRecap
     public function stats(User $user, CarbonInterface $from, CarbonInterface $to): array
     {
         $uid = $user->id;
-        $kmatch = KMatchService::enabled();
+        $kmatch = KMatchService::enabled($user);
 
         $oneToOnes = DB::table('one_to_one_requests')
             ->where('status', OneToOneStatus::Completed->value)

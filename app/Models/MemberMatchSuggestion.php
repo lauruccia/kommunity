@@ -14,7 +14,16 @@ class MemberMatchSuggestion extends Model
 {
     public const PENDING  = 'pending';
     public const APPROVED = 'approved';
+    /** Annullato all'approvazione perché una delle due persone non è più disponibile. */
+    public const CANCELLED = 'cancelled';
     public const REJECTED = 'rejected';
+
+    /** Coppie di prova del calcolo reciproco: le giudicano gli admin, ai membri non arriva nulla. */
+    public const TRIAL = 'trial';
+    public const TRIAL_GOOD = 'trial_good';
+    public const TRIAL_BAD = 'trial_bad';
+    public const TRIAL_OLD = 'trial_old';
+    public const TRIALS = [self::TRIAL, self::TRIAL_GOOD, self::TRIAL_BAD, self::TRIAL_OLD];
 
     /** Motivi di scarto: servono a capire dove il calcolo sbaglia. */
     public const REJECT_REASONS = [

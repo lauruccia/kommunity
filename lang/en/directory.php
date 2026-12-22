@@ -37,6 +37,7 @@ return [
     'affinity_part_goals'   => "goals",
     'affinity_part_reliability'=> "reliability",
     'affinity_part_goal'    => "weekly goal",
+    'affinity_part_mutual' => "both looking for each other",
     'badge_available'       => "1:1 bookable",
     'partial_results'       => "Nobody has all the words you searched for: here is who has at least one (:words).",
     'board_matches'         => "Board posts matching your search",

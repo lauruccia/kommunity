@@ -5,6 +5,7 @@ namespace App\Filament\Resources\MemberMatchSuggestions;
 use App\Filament\Concerns\RestrictedToAdmins;
 use App\Filament\Resources\MemberMatchSuggestions\Pages\ListMemberMatchSuggestions;
 use App\Models\MemberMatchSuggestion;
+use App\Services\KMatch\KMatchScorer;
 use App\Services\KMatch\KMatchService;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -39,6 +40,7 @@ class MemberMatchSuggestionResource extends Resource
     private const CRITERIA = [
         'profession' => 'Professioni', 'clients' => 'Clienti', 'territory' => 'Territorio',
         'sector' => 'Settore', 'goals' => 'Obiettivi', 'reliability' => 'Affidabilità',
+        'mutual' => 'Si cercano a vicenda', 'goal' => 'Obiettivo della settimana',
     ];
 
     public static function canCreate(): bool
@@ -87,7 +89,8 @@ class MemberMatchSuggestionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['userA', 'userB', 'reviewer']);
+        return parent::getEloquentQuery()->with(['userA', 'userB', 'reviewer'])
+            ->whereNotIn('status', MemberMatchSuggestion::TRIALS); // quelle di prova stanno in "Confronto calcoli"
     }
 
     public static function table(Table $table): Table
@@ -99,6 +102,11 @@ class MemberMatchSuggestionResource extends Resource
                 TextColumn::make('score')->label('Affinità')->suffix('%')->sortable(),
                 TextColumn::make('breakdown')->label('Punti')
                     ->state(fn (MemberMatchSuggestion $r) => self::breakdownText($r))->wrap(),
+                TextColumn::make('confronto')->label('Calcolo reciproco')
+                    ->state(fn (MemberMatchSuggestion $r) => isset($r->result['confronto'])
+                        ? $r->result['confronto']['score'] . '%' . (($r->result['confronto']['selected'] ?? false) ? ' · la sceglie anche lui' : ' · non la sceglie')
+                        : '—')
+                    ->visible(fn () => KMatchScorer::reciprocalMode() === 'compare'),
                 TextColumn::make('reasons')->label('Motivi')
                     ->state(fn (MemberMatchSuggestion $r) => self::reasonsText($r))->wrap()->limit(160),
                 TextColumn::make('source')->label('Origine')->badge()
@@ -107,11 +115,12 @@ class MemberMatchSuggestionResource extends Resource
                     ->formatStateUsing(fn (string $state) => match ($state) {
                         MemberMatchSuggestion::APPROVED => 'Approvato',
                         MemberMatchSuggestion::REJECTED => 'Scartato',
+                        MemberMatchSuggestion::CANCELLED => 'Annullato',
                         default => 'Da approvare',
                     })
                     ->color(fn (string $state) => match ($state) {
                         MemberMatchSuggestion::APPROVED => 'success',
-                        MemberMatchSuggestion::REJECTED => 'gray',
+                        MemberMatchSuggestion::REJECTED, MemberMatchSuggestion::CANCELLED => 'gray',
                         default => 'warning',
                     }),
                 TextColumn::make('reject_reason')->label('Motivo scarto')
@@ -127,6 +136,7 @@ class MemberMatchSuggestionResource extends Resource
                     MemberMatchSuggestion::PENDING  => 'Da approvare',
                     MemberMatchSuggestion::APPROVED => 'Approvati',
                     MemberMatchSuggestion::REJECTED => 'Scartati',
+                    MemberMatchSuggestion::CANCELLED => 'Annullati',
                 ]),
                 SelectFilter::make('reject_reason')->label('Motivo scarto')->options(MemberMatchSuggestion::REJECT_REASONS),
             ])
@@ -142,9 +152,14 @@ class MemberMatchSuggestionResource extends Resource
                             ->helperText('Compare come primo motivo, es. "Vi presentiamo perché state lavorando entrambi sul turismo".'),
                     ])
                     ->action(function (MemberMatchSuggestion $record, array $data): void {
-                        self::approve($record, $data['note'] ?? null)
-                            ? Notification::make()->title('Match approvato e inviato a entrambi.')->success()->send()
-                            : Notification::make()->title('Questo suggerimento era già stato deciso.')->warning()->send();
+                        if (self::approve($record, $data['note'] ?? null)) {
+                            Notification::make()->title('Match approvato e inviato a entrambi.')->success()->send();
+                        } elseif ($record->status === MemberMatchSuggestion::CANCELLED) {
+                            Notification::make()->title('Match annullato, nessuno ha ricevuto nulla.')
+                                ->body($record->admin_note)->warning()->persistent()->send();
+                        } else {
+                            Notification::make()->title('Questo suggerimento era già stato deciso.')->warning()->send();
+                        }
                     }),
                 Action::make('reject')
                     ->label('Scarta')
@@ -174,8 +189,13 @@ class MemberMatchSuggestionResource extends Resource
                     ->requiresConfirmation()
                     ->modalDescription('Ogni coppia selezionata riceve il match K-Match.')
                     ->action(function (Collection $records): void {
+                        $records = $records->filter(fn (MemberMatchSuggestion $r) => $r->status === MemberMatchSuggestion::PENDING);
                         $done = $records->filter(fn (MemberMatchSuggestion $r) => self::approve($r, null))->count();
-                        Notification::make()->title("Approvati e inviati: {$done}.")->success()->send();
+                        $cancelled = $records->filter(fn (MemberMatchSuggestion $r) => $r->status === MemberMatchSuggestion::CANCELLED);
+                        $notice = Notification::make()->title("Approvati e inviati: {$done}." . ($cancelled->isNotEmpty() ? " Annullati: {$cancelled->count()}." : ''));
+                        $cancelled->isNotEmpty()
+                            ? $notice->body($cancelled->pluck('admin_note')->implode(' '))->warning()->persistent()->send()
+                            : $notice->success()->send();
                     })
                     ->deselectRecordsAfterCompletion(),
             ]);

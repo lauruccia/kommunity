@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\FeatureFlag;
+use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -39,6 +40,15 @@ class Features
      */
     public static function enabled(string $key, bool $default = false): bool
     {
+        return self::isOn($key, $default) && self::allows($key, auth()->user());
+    }
+
+    /**
+     * Interruttore acceso, senza guardare a chi è riservata la funzione (vedi audience()).
+     * Per i comandi pianificati che filtrano da soli i destinatari.
+     */
+    public static function isOn(string $key, bool $default = false): bool
+    {
         return (bool) Cache::remember(
             self::CACHE_PREFIX . $key,
             now()->addMinutes(self::TTL_MINUTES),
@@ -51,6 +61,73 @@ class Features
                 }
             }
         );
+    }
+
+    /**
+     * A chi è riservata la funzione: 'tutti' (default), 'admin' oppure 'volontari'
+     * (le persone elencate più gli admin). Si imposta in Admin › Feature flags con le
+     * chiavi `pubblico` e `volontari` (email o ID separati da virgola).
+     * Un valore scritto male vale 'admin': nel dubbio la funzione resta nascosta.
+     */
+    public static function audience(string $key): string
+    {
+        $value = mb_strtolower(trim((string) (self::settings($key)['pubblico'] ?? '')));
+
+        return match ($value) {
+            '', 'tutti' => 'tutti',
+            'volontari' => 'volontari',
+            default => 'admin',
+        };
+    }
+
+    /** L'utente può vedere la funzione? Senza utente (ospiti, cron) solo se è per tutti. */
+    public static function allows(string $key, ?User $user): bool
+    {
+        $audience = self::audience($key);
+        if ($audience === 'tutti') {
+            return true;
+        }
+        if (! $user) {
+            return false;
+        }
+        if ($user->hasAnyRole(['super-admin', 'admin-community'])) {
+            return true;
+        }
+
+        return $audience === 'volontari' && array_intersect(
+            [(string) $user->id, mb_strtolower((string) $user->email)],
+            self::volunteers($key)
+        ) !== [];
+    }
+
+    /**
+     * ID degli utenti a cui è riservata la funzione, null = nessun limite.
+     *
+     * @return array<int,int>|null
+     */
+    public static function audienceUserIds(string $key): ?array
+    {
+        $audience = self::audience($key);
+        if ($audience === 'tutti') {
+            return null;
+        }
+
+        $ids = User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'admin-community']))->pluck('id');
+        if ($audience === 'volontari') {
+            $list = self::volunteers($key);
+            $ids = $ids->merge(User::query()->whereIn('email', $list)
+                ->orWhereIn('id', array_map('intval', array_filter($list, 'ctype_digit')))->pluck('id'));
+        }
+
+        return $ids->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /** @return array<int,string> */
+    private static function volunteers(string $key): array
+    {
+        $raw = mb_strtolower((string) (self::settings($key)['volontari'] ?? ''));
+
+        return preg_split('/[\s,;]+/', $raw, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
     /**

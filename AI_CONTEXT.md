@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-22 — K-Match, motore sicuro: niente più `sector_id` (la colonna non esiste), ritmo rispettato per entrambe le persone, ricontrollo all'approvazione. Nel flag `ai_matching`: `calcolo_migliorato` (0/1). `calcolo_reciproco` (0 / confronto / 1): `KMatchScorer::reciprocal()` + `PairPlanner`, confronto in Admin › Confronto calcoli. In ogni flag: `pubblico` (tutti/admin/volontari) e `volontari`, vedi `App\Services\Features`; per i comandi pianificati usare `Features::isOn()` + `audienceUserIds()`, non `enabled()`, se la funzione può essere riservata. Nessun SQL.
+
 Data: 2026-12-17 — K-Match (match automatici, feature flag `ai_matching`), preferenze email per categoria con disiscrizione firmata (`users.email_preferences`, canale mail custom `KommunityMailChannel`), template email brand in `resources/views/vendor/mail`, .ics/Google/Outlook + link Jitsi automatico per i 1:1. SQL: `kmatch_e_preferenze_email.sql`. Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-07-27 — Nuovo flag "Card (etichetta)" sull'utente (colonne `card_label_flag` bool + `card_label_flagged_at` timestamp su `users`, auto-sincronizzate in `User::booted()`). Aggiunti in Filament: colonna badge Sì/No, filtro ternario e azione riga per spuntare/togliere il flag, sia in **Utenti** (`UserResource`) sia in **Profili utenti** (`MemberProfileResource`, via relazione `user`). In produzione eseguire `card_label_flag.sql` in phpMyAdmin. Dettagli in `CHANGELOG_AI.md`.

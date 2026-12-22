@@ -109,7 +109,7 @@ class PersonCards
     private function reasons(int $viewerId, array $ids): array
     {
         sort($ids);
-        $key = 'person-cards.reasons.' . $viewerId . '.' . md5(implode(',', $ids));
+        $key = 'person-cards.reasons.' . $viewerId . '.' . md5(implode(',', $ids) . '|' . app(KMatchScorer::class)->signature());
 
         return Cache::remember($key, now()->addMinutes(self::REASON_CACHE_MINUTES), function () use ($viewerId, $ids): array {
             try {

@@ -191,7 +191,7 @@ class DirectorySearch
 
         // v2: calcolo ricalibrato (dicembre 2026), la chiave nuova evita valori vecchi in cache.
         // I pesi sono nella chiave: se l'admin li cambia, le percentuali si ricalcolano subito.
-        $key = 'directory.affinity.v2.' . $viewerId . '.' . md5(implode(',', $profileIds) . '|' . json_encode(app(KMatchScorer::class)->weights()));
+        $key = 'directory.affinity.v3.' . $viewerId . '.' . md5(implode(',', $profileIds) . '|' . app(KMatchScorer::class)->signature());
 
         return Cache::remember($key, now()->addMinutes(self::AFFINITY_CACHE_MINUTES), function () use ($viewerId, $profileIds): array {
             $userByProfile = MemberProfile::query()->whereIn('id', $profileIds)->pluck('user_id', 'id')

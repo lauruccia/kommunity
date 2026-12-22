@@ -31,6 +31,9 @@ use Illuminate\Support\Facades\Schema;
  *   require_subscription (1/0, default 0 = K-Match per tutti i membri), exclude_recent_days,
  *   peso_professione/peso_clienti/peso_territorio/peso_settore/peso_obiettivi/peso_affidabilita
  *   (pesi dell'affinità, vedi KMatchScorer),
+ *   calcolo_migliorato (1/0, default 0: parole simili, sigle, chi si cerca a vicenda, vedi KMatchScorer),
+ *   calcolo_reciproco (0 / confronto / 1: nuovo calcolo, vedi KMatchScorer::reciprocalMode()),
+ *   pubblico (tutti/admin/volontari) e volontari (email o ID): chi vede e riceve K-Match,
  *   approvazione_admin (1/0: i match calcolati aspettano l'ok in Admin › Match da approvare).
  */
 class KMatchService
@@ -52,9 +55,14 @@ class KMatchService
 
     public function __construct(private readonly KMatchScorer $scorer) {}
 
-    public static function enabled(): bool
+    /** K-Match è acceso per $user (default: chi è collegato)? */
+    public static function enabled(?User $user = null): bool
     {
-        return Features::enabled('ai_matching');
+        $user ??= auth()->user();
+
+        // Senza utente (cron) conta solo l'interruttore: snapshots() lascia comunque
+        // fuori chi non è tra gli admin o i volontari, se K-Match è riservato a loro.
+        return Features::isOn('ai_matching') && ($user === null || Features::allows('ai_matching', $user));
     }
 
     /** @return array<string,mixed> */
@@ -73,6 +81,8 @@ class KMatchService
             'contact_nudge_hours'  => max(1, (int) ($s['contact_nudge_hours'] ?? 48)),
             'penalty_days'         => max(1, (int) ($s['penalty_days'] ?? 180)),
             // 1 = il calcolo prepara suggerimenti che un admin approva prima dell'invio
+            // off | compare (gira accanto a quello attuale, senza invii) | on
+            'reciprocal'           => KMatchScorer::reciprocalMode(),
             'admin_review'         => (bool) (int) ($s['approvazione_admin'] ?? 0),
         ];
     }
@@ -95,6 +105,7 @@ class KMatchService
         $lastProposed = $this->lastProposedAt();
         $excluded = $this->excludedPairs($settings);
         $createdThisRun = [];
+        $currentKeys = [];
         $pairs = 0;
 
         $seekers = $onlyUserId !== null
@@ -107,7 +118,36 @@ class KMatchService
         $history = $this->recentHistory(array_keys($seekers));
         $interests = $this->interestMap();
 
-        foreach ($seekers as $a) {
+        // Confronto: il calcolo reciproco prepara il suo piano dalla stessa situazione di partenza.
+        // Serve il giudizio degli admin, quindi gira solo con l'approvazione accesa.
+        $comparison = $settings['reciprocal'] === 'compare' && $settings['admin_review'] && $onlyUserId === null
+            ? $this->comparisonPlan($snapshots, $openCount, $lastProposed, $excluded, $interests, $settings)
+            : null;
+
+        if ($settings['reciprocal'] === 'on') {
+            $plan = $this->planReciprocal($snapshots, $openCount, $lastProposed, $excluded, $interests, $settings, $onlyUserId, $respectFrequency);
+            foreach ($plan as [$aId, $bId, $result]) {
+                $settings['admin_review']
+                    ? $this->createSuggestion($aId, $bId, $result, $onlyUserId !== null ? 'replacement' : 'auto')
+                    : $this->createPair($aId, $bId, $result, 'auto');
+                $pairs++;
+            }
+            $seekers = $onlyUserId !== null ? $seekers : $snapshots;
+        }
+
+        // Un match a testa per giro; altri giri solo per chi ha chiesto 2 o 3 match a settimana.
+        $turns = [];
+        $maxTurns = $onlyUserId !== null ? 1 : max([1, ...array_map(fn ($s) => $this->perRun($s, $settings), array_values($seekers))]);
+        for ($turn = 1; $turn <= $maxTurns; $turn++) {
+            foreach ($seekers as $s) {
+                $turns[] = [$turn, $s];
+            }
+        }
+
+        foreach ($settings['reciprocal'] === 'on' ? [] : $turns as [$turn, $a]) {
+            if (($createdThisRun[$a['user_id']] ?? 0) >= $turn) {
+                continue; // in questo giro ha già la sua persona
+            }
             $aId = $a['user_id'];
 
             if (($createdThisRun[$aId] ?? 0) >= $this->perRun($a, $settings) || ($openCount[$aId] ?? 0) >= $this->maxOpen($a, $settings)) {
@@ -120,25 +160,20 @@ class KMatchService
             $candidates = [];
             foreach ($snapshots as $b) {
                 $bId = $b['user_id'];
-                if ($bId === $aId || isset($excluded[MemberMatch::pairKey($aId, $bId)])) {
+                if (! $this->canMeet($a, $b, $excluded, $interests)) {
                     continue;
                 }
                 if (($openCount[$bId] ?? 0) >= $this->maxOpen($b, $settings)) {
                     continue;
                 }
-                if (! $this->compatibleScope($a, $b) || ! $this->compatibleScope($b, $a)) {
+                // Anche chi viene scelto ha diritto al suo ritmo: non più match di quanti ne
+                // vuole nello stesso lunedì, né prima del tempo se ha chiesto "uno al mese".
+                if (($createdThisRun[$bId] ?? 0) >= $this->perRun($b, $settings)) {
                     continue;
                 }
-                if ($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) {
-                    continue; // stessa professione principale = concorrenti
-                }
-
-                // "Salta" da una delle due parti = non proporre questa coppia
-                if (($interests[$aId][$bId] ?? null) === MemberMatchInterest::SKIP
-                    || ($interests[$bId][$aId] ?? null) === MemberMatchInterest::SKIP) {
+                if (($respectFrequency || $b['frequency'] !== 'weekly') && ! $this->dueByFrequency($b, $lastProposed[$bId] ?? null)) {
                     continue;
                 }
-
                 $result = $this->applyGoal($a, $b, $this->scorer->score($a, $b));
                 // "Mi interessa" insegna all'algoritmo: +10 a chi è stato scelto
                 if (($interests[$aId][$bId] ?? null) === MemberMatchInterest::LIKE) {
@@ -154,14 +189,20 @@ class KMatchService
                 continue;
             }
 
-            $h = $history[$aId] ?? ['count' => 0, 'sectors' => [], 'professions' => []];
+            $h = $history[$aId] ?? ['count' => 0, 'categories' => [], 'professions' => []];
             $criterion = self::CRITERIA[($h['count'] + ($createdThisRun[$aId] ?? 0)) % count(self::CRITERIA)];
             [$best, $criterion] = $this->pick($candidates, $criterion, $h);
             $best['result']['breakdown']['criterion'] = $criterion;
-            $history[$aId]['count'] = $h['count'] + 1;
+            $history[$aId] = ['count' => $h['count'] + 1] + $h;
 
             $bId = $best['b']['user_id'];
             if ($settings['admin_review']) {
+                $pairKey = MemberMatch::pairKey($aId, $bId);
+                if ($comparison !== null) {
+                    $new = $this->scorer->reciprocal($a, $best['b']);
+                    $best['result']['confronto'] = ['score' => $new['score'], 'sides' => $new['sides'], 'professional' => $new['professional'], 'selected' => isset($comparison[$pairKey])];
+                    $currentKeys[$pairKey] = [$aId, $bId];
+                }
                 $this->createSuggestion($aId, $bId, $best['result'], $onlyUserId !== null ? 'replacement' : 'auto');
             } else {
                 $this->createPair($aId, $bId, $best['result'], 'auto');
@@ -174,14 +215,227 @@ class KMatchService
             $pairs++;
         }
 
+        $compared = $comparison !== null ? $this->saveComparison($comparison, $currentKeys) : '';
+
         $run->update([
             'finished_at'      => now(),
             'users_considered' => count($seekers),
             'pairs_created'    => $pairs,
-            'notes'            => trim(($onlyUserId ? 'Sostituto per utente #' . $onlyUserId . ' ' : '') . ($settings['admin_review'] && $pairs ? 'In attesa di approvazione admin' : '')) ?: null,
+            'notes'            => trim(($onlyUserId ? 'Sostituto per utente #' . $onlyUserId . ' ' : '') . ($settings['admin_review'] && $pairs ? 'In attesa di approvazione admin ' : '') . $compared) ?: null,
         ]);
 
         return $run;
+    }
+
+    /** Le due persone possono incontrarsi? (a prescindere da punteggio, frequenza e match aperti) */
+    private function canMeet(array $a, array $b, array $excluded, array $interests): bool
+    {
+        [$aId, $bId] = [$a['user_id'], $b['user_id']];
+        if ($aId === $bId || isset($excluded[MemberMatch::pairKey($aId, $bId)])) {
+            return false;
+        }
+        if (! $this->compatibleScope($a, $b) || ! $this->compatibleScope($b, $a)) {
+            return false;
+        }
+        if ($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) {
+            return false; // stessa professione principale = concorrenti
+        }
+
+        // "Salta" da una delle due parti = non proporre questa coppia
+        return ($interests[$aId][$bId] ?? null) !== MemberMatchInterest::SKIP
+            && ($interests[$bId][$aId] ?? null) !== MemberMatchInterest::SKIP;
+    }
+
+    /**
+     * Piano del calcolo reciproco: solo coppie con un motivo professionale e sopra la soglia,
+     * abbinando più persone possibile. Chi aspetta da più tempo ha la precedenza.
+     *
+     * @return array<string,array{0:int,1:int,2:array}>  chiave della coppia => [a, b, risultato]
+     */
+    private function planReciprocal(array $snapshots, array $openCount, array $lastProposed, array $excluded, array $interests, array $settings, ?int $onlyUserId = null, bool $respectFrequency = true): array
+    {
+        $available = array_filter($snapshots, fn (array $s) => ($openCount[$s['user_id']] ?? 0) < $this->maxOpen($s, $settings)
+            && ((! $respectFrequency && ($s['user_id'] === $onlyUserId || $s['frequency'] === 'weekly'))
+                || $this->dueByFrequency($s, $lastProposed[$s['user_id']] ?? null)));
+        if ($onlyUserId !== null && ! isset($available[$onlyUserId])) {
+            return [];
+        }
+
+        $results = [];
+        $edges = [];
+        $people = array_values($available);
+        foreach ($people as $i => $first) {
+            for ($j = $i + 1, $n = count($people); $j < $n; $j++) {
+                [$a, $b] = [$first, $people[$j]];
+                if ($onlyUserId !== null) {
+                    if ($a['user_id'] !== $onlyUserId && $b['user_id'] !== $onlyUserId) {
+                        continue;
+                    }
+                    if ($b['user_id'] === $onlyUserId) {
+                        [$a, $b] = [$b, $a];
+                    }
+                }
+                if (! $this->canMeet($a, $b, $excluded, $interests)) {
+                    continue;
+                }
+                [$aId, $bId] = [$a['user_id'], $b['user_id']];
+                $result = $this->scorer->reciprocal($a, $b);
+                if (! $result['professional']) {
+                    continue;
+                }
+                if (in_array(MemberMatchInterest::LIKE, [$interests[$aId][$bId] ?? null, $interests[$bId][$aId] ?? null], true)) {
+                    $result['score'] = min(100, $result['score'] + 10);
+                }
+                if ($result['score'] < $settings['min_score']) {
+                    continue;
+                }
+                $results[MemberMatch::pairKey($aId, $bId)] = [$aId, $bId, $result];
+                // A parità di affinità, meglio chi è più affidabile.
+                $edges[$aId][$bId] = $edges[$bId][$aId] = $result['score'] + ($this->scorer->reliability($a) + $this->scorer->reliability($b)) / 100;
+            }
+        }
+
+        if ($onlyUserId !== null) {
+            if (empty($edges[$onlyUserId])) {
+                return [];
+            }
+            arsort($edges[$onlyUserId]);
+            $key = MemberMatch::pairKey($onlyUserId, (int) array_key_first($edges[$onlyUserId]));
+
+            return [$key => $results[$key]];
+        }
+
+        // Prima chi non ha mai avuto un match o aspetta da più tempo, poi chi ne ha meno aperti.
+        $order = array_keys($edges);
+        $waiting = fn (int $id): array => [isset($lastProposed[$id]) ? $lastProposed[$id]->format('Ymd') : '0', $openCount[$id] ?? 0, count($edges[$id]), $id];
+        usort($order, fn (int $x, int $y) => $waiting($x) <=> $waiting($y));
+
+        // Un match a testa; altri giri solo per chi ne ha chiesti 2 o 3 a settimana.
+        $plan = [];
+        $given = [];
+        for ($turn = 1; $turn <= max($settings['per_run'], self::MAX_PER_WEEK); $turn++) {
+            $still = array_values(array_filter($order, fn (int $id) => ($given[$id] ?? 0) < $this->perRun($snapshots[$id], $settings)
+                && ($openCount[$id] ?? 0) + ($given[$id] ?? 0) < $this->maxOpen($snapshots[$id], $settings)));
+            $allowed = array_fill_keys($still, true);
+            $left = [];
+            foreach ($still as $id) {
+                $left[$id] = array_intersect_key($edges[$id], $allowed);
+            }
+            $pairs = (new PairPlanner())->plan($still, $left);
+            if ($pairs === []) {
+                break;
+            }
+            foreach ($pairs as [$x, $y]) {
+                $key = MemberMatch::pairKey($x, $y);
+                $plan[$key] = $results[$key];
+                $given[$x] = ($given[$x] ?? 0) + 1;
+                $given[$y] = ($given[$y] ?? 0) + 1;
+                unset($edges[$x][$y], $edges[$y][$x]);
+            }
+        }
+
+        return $plan;
+    }
+
+    /**
+     * Piano del calcolo reciproco per il confronto. Un suo errore non deve mai fermare
+     * il giro vero: in quel caso si registra nel log e il confronto salta (null).
+     *
+     * @return array<string,array{0:int,1:int,2:array}>|null
+     */
+    private function comparisonPlan(array $snapshots, array $openCount, array $lastProposed, array $excluded, array $interests, array $settings): ?array
+    {
+        try {
+            // Chi ha già una coppia di prova di questa settimana non ne riceve un'altra.
+            MemberMatchSuggestion::query()->where('status', MemberMatchSuggestion::TRIAL)->where('created_at', '>=', now()->subDays(6))
+                ->get(['user_a_id', 'user_b_id', 'created_at'])
+                ->each(function ($s) use (&$lastProposed): void {
+                    $lastProposed[$s->user_a_id] = $lastProposed[$s->user_b_id] = $s->created_at;
+                });
+
+            return $this->planReciprocal($snapshots, $openCount, $lastProposed, $excluded, $interests, $settings);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+    }
+
+    /**
+     * Salva le coppie scelte solo dal calcolo reciproco: le vedono solo gli admin,
+     * in "Confronto calcoli". Nessun match e nessuna notifica.
+     *
+     * @param  array<string,array{0:int,1:int,2:array}>  $plan
+     * @param  array<string,array{0:int,1:int}>  $current  coppie scelte dal calcolo attuale
+     */
+    private function saveComparison(array $plan, array $current): string
+    {
+        try {
+            // Le prove della settimana prima non giudicate escono dall'elenco.
+            MemberMatchSuggestion::query()->where('status', MemberMatchSuggestion::TRIAL)->where('created_at', '<', now()->subDays(6))
+                ->update(['status' => MemberMatchSuggestion::TRIAL_OLD]);
+            $judged = MemberMatchSuggestion::query()->whereIn('status', [MemberMatchSuggestion::TRIAL, MemberMatchSuggestion::TRIAL_GOOD, MemberMatchSuggestion::TRIAL_BAD])
+                ->pluck('pair_key')->flip();
+
+            foreach (array_diff_key($plan, $current) as $key => [$aId, $bId, $result]) {
+                if (! $judged->has($key)) {
+                    $this->createSuggestion($aId, $bId, $result, 'confronto')->update(['status' => MemberMatchSuggestion::TRIAL]);
+                }
+            }
+
+            $people = fn (array $pairs) => count(array_unique(array_merge([], ...array_map(fn ($p) => [$p[0], $p[1]], array_values($pairs)))));
+
+            return sprintf('Confronto: calcolo attuale %d persone abbinate, calcolo reciproco %d, coppie uguali %d',
+                $people($current), $people($plan), count(array_intersect_key($plan, $current)));
+        } catch (\Throwable $e) {
+            report($e);
+
+            return '';
+        }
+    }
+
+    /**
+     * Giudizi degli admin sui due calcoli. Le coppie scelte da entrambi contano per tutti e due.
+     *
+     * @return array{current:array{good:int,total:int}, reciprocal:array{good:int,total:int}, to_judge:int, last_run:?string}
+     */
+    public function comparisonStats(): array
+    {
+        $out = ['current' => ['good' => 0, 'total' => 0], 'reciprocal' => ['good' => 0, 'total' => 0]];
+        $count = function (string $engine, bool $good) use (&$out): void {
+            $out[$engine]['total']++;
+            $out[$engine]['good'] += $good ? 1 : 0;
+        };
+
+        MemberMatchSuggestion::query()
+            ->whereIn('status', [MemberMatchSuggestion::APPROVED, MemberMatchSuggestion::REJECTED, MemberMatchSuggestion::TRIAL_GOOD, MemberMatchSuggestion::TRIAL_BAD])
+            ->get(['id', 'status', 'result'])
+            ->each(function (MemberMatchSuggestion $s) use ($count): void {
+                $good = in_array($s->status, [MemberMatchSuggestion::APPROVED, MemberMatchSuggestion::TRIAL_GOOD], true);
+                if (in_array($s->status, [MemberMatchSuggestion::TRIAL_GOOD, MemberMatchSuggestion::TRIAL_BAD], true)) {
+                    $count('reciprocal', $good);
+                } elseif (isset($s->result['confronto'])) {
+                    $count('current', $good);
+                    if ($s->result['confronto']['selected'] ?? false) {
+                        $count('reciprocal', $good);
+                    }
+                }
+            });
+
+        return $out + [
+            'to_judge' => MemberMatchSuggestion::query()->where('status', MemberMatchSuggestion::TRIAL)->count(),
+            'last_run' => MemberMatchRun::query()->where('notes', 'like', '%Confronto:%')->latest('id')->value('notes'),
+        ];
+    }
+
+    /** Giudizio di un admin su una coppia di prova: non crea match e non avvisa nessuno. */
+    public function judgeTrial(MemberMatchSuggestion $s, ?int $adminId, bool $good, ?string $reason = null, ?string $note = null): bool
+    {
+        return MemberMatchSuggestion::query()->whereKey($s->id)->where('status', MemberMatchSuggestion::TRIAL)->update([
+            'status' => $good ? MemberMatchSuggestion::TRIAL_GOOD : MemberMatchSuggestion::TRIAL_BAD,
+            'reject_reason' => $good ? null : $reason, 'admin_note' => $note ?: null,
+            'reviewed_by' => $adminId, 'reviewed_at' => now(),
+        ]) > 0;
     }
 
     /**
@@ -237,18 +491,87 @@ class KMatchService
         ]);
     }
 
-    /** L'admin approva: nasce il match vero e i due membri ricevono la notifica. */
+    /**
+     * Perché una coppia calcolata non si può più inviare (vuoto = tutto a posto):
+     * tra il calcolo e l'approvazione le persone possono aver cambiato idea.
+     *
+     * @return array<int,string> frasi per l'admin
+     */
+    public function suggestionProblems(MemberMatchSuggestion $s): array
+    {
+        $labels = [
+            'no_profile' => 'non ha più un profilo', 'email' => 'non ha l\'email verificata', 'onboarding' => 'non ha completato il profilo',
+            'inactive' => 'non è più attivo', 'hidden' => 'non è più visibile nella directory', 'disabled' => 'ha disattivato K-Match',
+            'paused' => 'ha messo K-Match in pausa', 'subscription' => 'non ha un abbonamento attivo',
+        ];
+        $audience = Features::audienceUserIds('ai_matching');
+        $problems = [];
+        foreach ([$s->user_a_id, $s->user_b_id] as $id) {
+            $user = User::query()->find($id);
+            if (! $user) {
+                $problems[] = 'Uno dei due account non esiste più.';
+                continue;
+            }
+            if ($issues = $this->eligibilityIssues($user)) {
+                $problems[] = $user->name . ' ' . ($labels[$issues[0]] ?? 'non è idoneo') . '.';
+            } elseif ($audience !== null && ! in_array((int) $id, $audience, true)) {
+                $problems[] = $user->name . ' non è tra le persone che possono usare K-Match in questa fase.';
+            }
+        }
+        if (MemberMatch::query()->where('pair_key', $s->pair_key)->exists()) {
+            $problems[] = 'Queste due persone hanno già avuto un match.';
+        }
+        $skipped = MemberMatchInterest::query()->where('decision', MemberMatchInterest::SKIP)
+            ->where(fn ($q) => $q
+                ->where(fn ($w) => $w->where('user_id', $s->user_a_id)->where('target_user_id', $s->user_b_id))
+                ->orWhere(fn ($w) => $w->where('user_id', $s->user_b_id)->where('target_user_id', $s->user_a_id)))
+            ->exists();
+        if ($skipped) {
+            $problems[] = 'Una delle due persone ha già scelto di saltare l\'altra.';
+        }
+
+        return $problems;
+    }
+
+    /**
+     * L'admin approva: nasce il match vero e i due membri ricevono la notifica.
+     * Se nel frattempo la coppia non è più valida il suggerimento diventa "annullato"
+     * (nessun invio; la coppia potrà essere riproposta) e si restituisce null.
+     */
     public function approveSuggestion(MemberMatchSuggestion $s, ?int $adminId, ?string $note = null): ?MemberMatch
     {
         if ($s->status !== MemberMatchSuggestion::PENDING) {
             return null;
         }
-        $result = $this->withTeamNote($s->result ?? [], $note);
-        [$forA] = $this->createPair($s->user_a_id, $s->user_b_id, $result, 'auto', $adminId);
-        $s->update([
-            'status' => MemberMatchSuggestion::APPROVED, 'reviewed_by' => $adminId, 'reviewed_at' => now(),
-            'admin_note' => $note ?: null, 'member_match_id' => $forA->id,
+        if ($problems = $this->suggestionProblems($s)) {
+            // Solo se è ancora in attesa: un altro admin può averlo approvato nel frattempo.
+            MemberMatchSuggestion::query()->whereKey($s->id)->where('status', MemberMatchSuggestion::PENDING)->update([
+                'status' => MemberMatchSuggestion::CANCELLED, 'reviewed_by' => $adminId, 'reviewed_at' => now(),
+                'admin_note' => implode(' ', $problems),
+            ]);
+            $s->refresh();
+
+            return null;
+        }
+
+        // Prima si "prende" il suggerimento: due clic o due admin insieme inviano una volta sola.
+        $taken = MemberMatchSuggestion::query()->whereKey($s->id)->where('status', MemberMatchSuggestion::PENDING)->update([
+            'status' => MemberMatchSuggestion::APPROVED, 'reviewed_by' => $adminId, 'reviewed_at' => now(), 'admin_note' => $note ?: null,
         ]);
+        if ($taken === 0) {
+            $s->refresh();
+
+            return null;
+        }
+
+        try {
+            [$forA] = $this->createPair($s->user_a_id, $s->user_b_id, $this->withTeamNote($s->result ?? [], $note), 'auto', $adminId);
+        } catch (\Throwable $e) {
+            MemberMatchSuggestion::query()->whereKey($s->id)->update(['status' => MemberMatchSuggestion::PENDING, 'reviewed_by' => null, 'reviewed_at' => null]);
+
+            throw $e;
+        }
+        $s->refresh()->update(['member_match_id' => $forA->id]);
 
         return $forA;
     }
@@ -641,7 +964,7 @@ class KMatchService
                 'professions:id,name',
                 'professionsOfInterest:id',
                 'companyInterestTypes:id,name',
-                'categories:id',
+                'categories:id,name',
                 'sector:id,name',
                 'city:id,name,province_id,region_id',
                 'city.province:id,name',
@@ -654,6 +977,9 @@ class KMatchService
         }
 
         if (! $ignoreEligibility) {
+            if (($audience = Features::audienceUserIds('ai_matching')) !== null) {
+                $query->whereIn('user_id', $audience);
+            }
             $query->where('is_active', true)
                 ->where('is_visible_in_directory', true)
                 ->where('onboarding_completed', true)
@@ -721,6 +1047,7 @@ class KMatchService
                 'client_type_ids'      => $p->companyInterestTypes->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'client_type_names'    => $p->companyInterestTypes->pluck('name', 'id')->all(),
                 'category_ids'         => $p->categories->pluck('id')->map(fn ($v) => (int) $v)->all(),
+                'category_names'       => $p->categories->pluck('name', 'id')->all(),
                 'sector_id'            => $p->sector_id ? (int) $p->sector_id : null,
                 'sector_name'          => $p->sector?->name,
                 'city_id'              => $p->city_id ? (int) $p->city_id : null,
@@ -776,10 +1103,12 @@ class KMatchService
             ->pluck('last_at', 'user_id')->map(fn ($v) => Carbon::parse($v))->all();
 
         // Anche un suggerimento in attesa vale come "proposto" per la frequenza.
-        MemberMatchSuggestion::query()->pending()->get(['user_a_id', 'created_at'])
+        MemberMatchSuggestion::query()->pending()->get(['user_a_id', 'user_b_id', 'created_at'])
             ->each(function ($s) use (&$last): void {
-                if (! isset($last[$s->user_a_id]) || $s->created_at->gt($last[$s->user_a_id])) {
-                    $last[$s->user_a_id] = $s->created_at;
+                foreach ([$s->user_a_id, $s->user_b_id] as $id) {
+                    if (! isset($last[$id]) || $s->created_at->gt($last[$id])) {
+                        $last[$id] = $s->created_at;
+                    }
                 }
             });
 
@@ -791,7 +1120,7 @@ class KMatchService
      * di diverso, ripiega sulla massima affinità.
      *
      * @param  array<int,array{b:array,result:array}>  $candidates
-     * @param  array{count:int,sectors:array,professions:array}  $history
+     * @param  array{count:int,categories:array,professions:array}  $history
      * @return array{0:array{b:array,result:array},1:string}
      */
     public function pick(array $candidates, string $criterion, array $history): array
@@ -799,7 +1128,7 @@ class KMatchService
         $byScore = fn ($x, $y) => $y['result']['score'] <=> $x['result']['score'];
 
         if ($criterion === 'variety') {
-            $different = array_values(array_filter($candidates, fn ($c) => ! in_array($c['b']['sector_id'], array_filter($history['sectors']), true)
+            $different = array_values(array_filter($candidates, fn ($c) => ! array_intersect($c['b']['category_ids'], $history['categories'])
                 && ! in_array($c['b']['main_profession_id'], array_filter($history['professions']), true)));
             if ($different !== []) {
                 usort($different, $byScore);
@@ -827,13 +1156,17 @@ class KMatchService
      */
     public function applyGoal(array $a, array $b, array $result): array
     {
+        if (isset($result['sides'])) {
+            return $result; // il calcolo reciproco conta già l'obiettivo della settimana
+        }
+
         $goal = trim((string) ($a['goal_text'] ?? ''));
         $bonus = 0;
 
         if (! empty($a['goal_profession_id']) && in_array($a['goal_profession_id'], $b['profession_ids'] ?? [], true)) {
             $bonus = 15;
         } elseif ($goal !== '') {
-            $hits = array_intersect($this->scorer->tokens($goal), $this->scorer->tokens(($b['offer'] ?? '') . ' ' . implode(' ', $b['profession_names'] ?? []) . ' ' . implode(' ', $b['client_type_names'] ?? [])));
+            $hits = $this->scorer->sharedWords($goal, ($b['offer'] ?? '') . ' ' . implode(' ', $b['profession_names'] ?? []) . ' ' . implode(' ', $b['client_type_names'] ?? []));
             $bonus = $hits ? 10 : 0;
         }
 
@@ -859,10 +1192,10 @@ class KMatchService
     }
 
     /**
-     * Per ogni utente: quanti match ha ricevuto e settore/professione degli ultimi 2.
+     * Per ogni utente: quanti match ha ricevuto e categorie/professione degli ultimi 2.
      *
      * @param  array<int>  $userIds
-     * @return array<int,array{count:int,sectors:array,professions:array}>
+     * @return array<int,array{count:int,categories:array,professions:array}>
      */
     private function recentHistory(array $userIds): array
     {
@@ -878,18 +1211,21 @@ class KMatchService
         $lastTwo = [];
         $out = [];
         foreach ($rows->groupBy('user_id') as $uid => $list) {
-            $out[$uid] = ['count' => $list->count(), 'sectors' => [], 'professions' => []];
+            $out[$uid] = ['count' => $list->count(), 'categories' => [], 'professions' => []];
             $lastTwo[$uid] = $list->take(2)->pluck('matched_user_id')->map(fn ($v) => (int) $v)->all();
         }
 
         $ids = array_unique(array_merge([], ...array_values($lastTwo)));
         $profiles = $ids === [] ? collect() : MemberProfile::query()
-            ->whereIn('user_id', $ids)->get(['user_id', 'sector_id', 'profession_id'])->keyBy('user_id');
+            ->with('categories:id')->whereIn('user_id', $ids)->get(['id', 'user_id', 'profession_id'])->keyBy('user_id');
 
         foreach ($lastTwo as $uid => $matchedIds) {
             foreach ($matchedIds as $mid) {
-                $out[$uid]['sectors'][] = $profiles[$mid]->sector_id ?? null;
-                $out[$uid]['professions'][] = $profiles[$mid]->profession_id ?? null;
+                if (! $profile = $profiles->get($mid)) {
+                    continue;
+                }
+                array_push($out[$uid]['categories'], ...$profile->categories->pluck('id')->map(fn ($v) => (int) $v)->all());
+                $out[$uid]['professions'][] = $profile->profession_id ? (int) $profile->profession_id : null;
             }
         }
 
@@ -1107,7 +1443,7 @@ class KMatchService
         });
 
         // Coppie già suggerite (in attesa) o scartate dal team: non riproporle.
-        MemberMatchSuggestion::query()->whereIn('status', [MemberMatchSuggestion::PENDING, MemberMatchSuggestion::REJECTED])
+        MemberMatchSuggestion::query()->whereIn('status', [MemberMatchSuggestion::PENDING, MemberMatchSuggestion::REJECTED, MemberMatchSuggestion::TRIAL_BAD])
             ->distinct()->pluck('pair_key')->each(function ($k) use (&$excluded): void {
                 $excluded[$k] = true;
             });
@@ -1145,7 +1481,7 @@ class KMatchService
     {
         try {
             $user = $match->user ?? User::find($match->user_id);
-            if ($user) {
+            if ($user && Features::allows('ai_matching', $user)) {
                 if ($user->locale) {
                     $notification->locale($user->locale);
                 }

@@ -15,6 +15,23 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-22 — K-Match: calcolo reciproco e confronto (fase 2 di Smart Match)
+- File NUOVI: `app/Services/KMatch/PairPlanner.php`, `app/Filament/Resources/MatchComparisons/*`, `tests/Feature/KMatchReciprocalTest.php`
+- File modificati: `app/Services/KMatch/{KMatchService,KMatchScorer}.php`, `app/Models/MemberMatchSuggestion.php`, `app/Filament/Resources/{MemberMatchSuggestions/MemberMatchSuggestionResource,FeatureFlags/FeatureFlagResource}.php`, `lang/{it,en}/kmatch.php`
+- Cosa è cambiato: nuovo calcolo che valuta quanto A serve a B e quanto B serve ad A (il lato più debole pesa il 70%), propone solo coppie con un motivo professionale, tiene l'affidabilità fuori dalla percentuale (vale solo a parità di punti) e abbina più persone possibile dando la precedenza a chi aspetta da più tempo. Si comanda da `ai_matching` › `calcolo_reciproco`: vuoto o 0 = spento (default); `confronto` = gira accanto a quello attuale senza inviare nulla (serve `approvazione_admin` = 1) e gli admin giudicano le coppie in "Confronto calcoli"; 1 = sostituisce quello attuale, anche per le percentuali in directory.
+- Motivazione: fase 2 approvata da Laura.
+- SQL eseguito: no, non serve (le coppie di prova usano `member_match_suggestions` con stati `trial*`)
+- Note: le coppie `trial*` non contano come match aperti né per la frequenza; quelle bocciate (`trial_bad`) non vengono più proposte da nessuno dei due calcoli.
+
+## 2026-12-22 — K-Match: motore sicuro (fase 1 di Smart Match)
+- File modificati: `app/Services/KMatch/{KMatchService,KMatchScorer}.php`, `app/Services/{Features,DirectorySearch,PersonCards,PlanetDigest,MonthlyRecap}.php`, `app/Models/MemberMatchSuggestion.php`, `app/Filament/Resources/{MemberMatchSuggestions/MemberMatchSuggestionResource,FeatureFlags/FeatureFlagResource}.php`, `lang/{it,en}/directory.php`, `tests/Feature/{KMatchTest,KMatchSafeEngineTest}.php`
+- Cosa è cambiato (subito): lo storico non legge più `member_profiles.sector_id` (colonna tolta ad aprile, su MySQL bloccava il giro) ma le categorie; nessuno riceve più match di quanti ne ha chiesti nello stesso giro, e la frequenza vale anche per chi viene scelto; "Approva e invia" ricontrolla le due persone e, se una non è più disponibile, annulla il suggerimento (stato `cancelled`, la coppia può essere riproposta) senza inviare nulla.
+- Cosa è cambiato (spento, si accende con `calcolo_migliorato` = 1 nel flag `ai_matching`): riconosce SEO, HR, AI e singolari/plurali, +15 punti a chi si cerca a vicenda, categoria in comune 10 punti invece di 5.
+- Novità per tutti i flag: impostazione `pubblico` = `tutti` (default) | `admin` | `volontari`, con `volontari` = email o ID separati da virgola.
+- Motivazione: difetti trovati nell'analisi Smart Match; fase 1 approvata da Laura.
+- SQL eseguito: no, non serve
+- Note: SQLite accetta in silenzio le colonne inesistenti, quindi i test non vedono questo tipo di errore: provare le query nuove anche su MySQL/MariaDB.
+
 ## 2026-12-22 — Gestione Pianeta: avvisi, ruoli, storico, comunicazioni programmate, esportazione
 - File NUOVI: `app/Models/PlanetLog.php`, `app/Services/{PlanetAnnouncements,PlanetReminders}.php`, `app/Notifications/PlanetNoticeNotification.php`, `app/Console/Commands/{SendPlanetAnnouncements,RemindPlanetRequests}.php`, vista `planet-admin/_storico`, migration `2026_12_22_600001`, `gestione_pianeta_2.sql`, `tests/Feature/{PlanetExtrasTest,PlanetAdminTestCase}.php`
 - Cosa è cambiato: chi viene tolto (da leader o admin) riceve un avviso con motivo facoltativo; posto libero segnalato a leader e admin con il primo in lista; promemoria per richieste senza risposta (3 giorni ai leader, 7 agli admin); pulsanti evento e invito già sul Pianeta gestito; permessi letti una volta per pagina; il leader assegna i ruoli (permesso `roles.assign`), mai con più permessi dei suoi né un ruolo Leader; storico delle decisioni; comunicazioni programmate, per professione e con letture; ricerca ed Excel dei membri; proposta di un altro Pianeta a chi è in attesa.

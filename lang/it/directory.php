@@ -37,6 +37,7 @@ return [
     'affinity_part_goals'   => "obiettivi",
     'affinity_part_reliability'=> "affidabilità",
     'affinity_part_goal'    => "obiettivo della settimana",
+    'affinity_part_mutual' => "si cercano a vicenda",
     'badge_available'       => "1:1 prenotabile",
     'partial_results'       => "Nessuno ha tutte le parole cercate: ecco chi ne ha almeno una (:words).",
     'board_matches'         => "Annunci in bacheca che corrispondono alla ricerca",
