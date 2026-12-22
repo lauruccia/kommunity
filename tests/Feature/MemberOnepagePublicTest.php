@@ -70,4 +70,17 @@ class MemberOnepagePublicTest extends TestCase
             ->assertOk()
             ->assertSee('FAQ Kommunity');
     }
+
+    public function test_secondary_button_is_readable_on_light_pages(): void
+    {
+        $css = file_get_contents(public_path('css/kommunity.css'));
+
+        // Regola di base (pagine chiare): niente testo chiaro del tema scuro.
+        preg_match_all('/^\.km-button-secondary \{([^}]*)\}/m', $css, $rules);
+
+        $this->assertNotEmpty($rules[1]);
+        $this->assertStringNotContainsString('--km-text)', implode('', $rules[1]));
+        $this->assertStringContainsString('.km-bg-dark .km-button-secondary', $css);
+        $this->assertStringContainsString('.km-events-shell .km-button-secondary', $css);
+    }
 }

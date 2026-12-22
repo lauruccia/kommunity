@@ -270,29 +270,33 @@ nav .space-x-8 > a { flex-shrink: 0; }
     border: 0;
     box-shadow: 0 16px 42px rgba(139, 197, 63, .22);
 }
+/* Tema chiaro (default): directory, pagina personale, profilo.
+   La versione per le pagine scure e' subito sotto. */
 .km-button-secondary {
-    background: rgba(255, 255, 255, .08);
-    color: var(--km-text);
-    border: 1px solid rgba(255, 255, 255, .14);
+    background: var(--km-surface-strong);
+    color: var(--km-accent-strong);
+    border: 1px solid var(--km-line-strong);
+}
+.km-button-secondary:hover {
+    background: var(--km-accent-soft);
+    border-color: var(--km-accent);
 }
 .km-button-primary:hover,
 .km-button-secondary:hover { transform: translateY(-2px); }
 
-/* Fix hover su tema scuro: il build di app.css applica `hover:bg-white` al
-   .km-button-secondary, rendendo testo chiaro su sfondo bianco (illeggibile).
-   Su pagine dark (body.km-bg-dark) forziamo sfondo translucido e testo chiaro. */
+/* Tema scuro: pagine con body.km-bg-dark e pagina eventi (.km-events-shell).
+   Sfondo translucido e testo chiaro, anche al passaggio del mouse. */
 .km-bg-dark .km-button-secondary,
-body.km-bg-dark .km-button-secondary {
+.km-events-shell .km-button-secondary {
     background: rgba(255, 255, 255, .08);
     color: var(--km-text);
     border: 1px solid rgba(255, 255, 255, .14);
 }
 .km-bg-dark .km-button-secondary:hover,
-body.km-bg-dark .km-button-secondary:hover {
+.km-events-shell .km-button-secondary:hover {
     background: rgba(255, 255, 255, .16);
     color: var(--km-text);
     border-color: rgba(139, 197, 63, .35);
-    transform: translateY(-2px);
 }
 
 /* ─── 7. INPUT ──────────────────────────────────────────────────────────── */
