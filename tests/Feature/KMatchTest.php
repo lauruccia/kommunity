@@ -779,4 +779,67 @@ class KMatchTest extends TestCase
         $this->flag('ai_matching', true, ['min_score' => '40', 'require_subscription' => '1']);
         $this->assertContains('subscription', app(KMatchService::class)->eligibilityIssues($a));
     }
+
+    public function test_admin_review_holds_matches_until_approved(): void
+    {
+        Notification::fake();
+        $this->flag('ai_matching', true, ['min_score' => '40', 'per_run' => '1', 'approvazione_admin' => '1']);
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $b = $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $service = app(KMatchService::class);
+        $service->run();
+
+        $this->assertSame(0, MemberMatch::query()->count());
+        Notification::assertNothingSent();
+        $suggestion = \App\Models\MemberMatchSuggestion::query()->sole();
+        $this->assertSame(\App\Models\MemberMatchSuggestion::PENDING, $suggestion->status);
+        $this->actingAs($a)->get(route('kmatch.index'))->assertOk()->assertDontSee('Bruno Leggi');
+
+        // Un secondo giro non duplica la coppia in attesa.
+        $service->run(null, false);
+        $this->assertSame(1, \App\Models\MemberMatchSuggestion::query()->count());
+
+        $match = $service->approveSuggestion($suggestion, null, 'Lavorate entrambi con le PMI');
+        $this->assertNotNull($match);
+        $this->assertSame(2, MemberMatch::query()->count());
+        $this->assertSame('team_note', $match->reasons[0]['key']);
+        Notification::assertSentTo($a, \App\Notifications\KMatchProposedNotification::class);
+        Notification::assertSentTo($b, \App\Notifications\KMatchProposedNotification::class);
+        $this->assertSame(\App\Models\MemberMatchSuggestion::APPROVED, $suggestion->fresh()->status);
+        $this->assertNull($service->approveSuggestion($suggestion->fresh(), null));
+    }
+
+    public function test_rejected_suggestion_is_never_proposed_again(): void
+    {
+        Notification::fake();
+        $this->flag('ai_matching', true, ['min_score' => '40', 'per_run' => '1', 'approvazione_admin' => '1']);
+        $a = $this->member('Anna Conti', $this->accountant, [$this->lawyer], [$this->smallBiz]);
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant], [$this->smallBiz]);
+
+        $service = app(KMatchService::class);
+        $service->run();
+        $suggestion = \App\Models\MemberMatchSuggestion::query()->sole();
+
+        $this->assertSame(0, $service->rejectSuggestion($suggestion, null, 'not_relevant', null, true));
+        $service->run(null, false);
+
+        $this->assertSame(1, \App\Models\MemberMatchSuggestion::query()->count());
+        $this->assertSame('not_relevant', $suggestion->fresh()->reject_reason);
+        $this->assertSame(0, MemberMatch::query()->count());
+        Notification::assertNothingSent();
+    }
+
+    public function test_admin_pages_for_review_load(): void
+    {
+        $this->flag('ai_matching', true, ['min_score' => '40', 'approvazione_admin' => '1']);
+        $admin = $this->member('Admin Uno', $this->accountant);
+        \Spatie\Permission\Models\Role::findOrCreate('super-admin');
+        $admin->assignRole('super-admin');
+        $this->member('Bruno Leggi', $this->lawyer, [$this->accountant]);
+        app(KMatchService::class)->run();
+
+        $this->actingAs($admin)->get('/admin/member-match-suggestions')->assertOk()->assertSee('Approva e invia');
+        $this->actingAs($admin)->get('/admin/member-matches')->assertOk();
+    }
 }

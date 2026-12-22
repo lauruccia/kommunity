@@ -10,6 +10,7 @@ use App\Models\MemberIntroduction;
 use App\Models\MemberMatchInterest;
 use App\Notifications\KMatchIntroductionNotification;
 use App\Models\MemberMatchRun;
+use App\Models\MemberMatchSuggestion;
 use App\Models\MemberProfile;
 use App\Models\User;
 use App\Notifications\KMatchProposedNotification;
@@ -29,7 +30,8 @@ use Illuminate\Support\Facades\Schema;
  *   min_score, per_run, max_open, expire_days, reminder_days ("7,14"),
  *   require_subscription (1/0, default 0 = K-Match per tutti i membri), exclude_recent_days,
  *   peso_professione/peso_clienti/peso_territorio/peso_settore/peso_obiettivi/peso_affidabilita
- *   (pesi dell'affinità, vedi KMatchScorer).
+ *   (pesi dell'affinità, vedi KMatchScorer),
+ *   approvazione_admin (1/0: i match calcolati aspettano l'ok in Admin › Match da approvare).
  */
 class KMatchService
 {
@@ -70,6 +72,8 @@ class KMatchService
             'exclude_recent_days'  => (int) ($s['exclude_recent_days'] ?? 180),
             'contact_nudge_hours'  => max(1, (int) ($s['contact_nudge_hours'] ?? 48)),
             'penalty_days'         => max(1, (int) ($s['penalty_days'] ?? 180)),
+            // 1 = il calcolo prepara suggerimenti che un admin approva prima dell'invio
+            'admin_review'         => (bool) (int) ($s['approvazione_admin'] ?? 0),
         ];
     }
 
@@ -157,7 +161,11 @@ class KMatchService
             $history[$aId]['count'] = $h['count'] + 1;
 
             $bId = $best['b']['user_id'];
-            $this->createPair($aId, $bId, $best['result'], 'auto');
+            if ($settings['admin_review']) {
+                $this->createSuggestion($aId, $bId, $best['result'], $onlyUserId !== null ? 'replacement' : 'auto');
+            } else {
+                $this->createPair($aId, $bId, $best['result'], 'auto');
+            }
             $excluded[MemberMatch::pairKey($aId, $bId)] = true;
             $openCount[$aId] = ($openCount[$aId] ?? 0) + 1;
             $openCount[$bId] = ($openCount[$bId] ?? 0) + 1;
@@ -170,7 +178,7 @@ class KMatchService
             'finished_at'      => now(),
             'users_considered' => count($seekers),
             'pairs_created'    => $pairs,
-            'notes'            => $onlyUserId ? 'Sostituto per utente #' . $onlyUserId : null,
+            'notes'            => trim(($onlyUserId ? 'Sostituto per utente #' . $onlyUserId . ' ' : '') . ($settings['admin_review'] && $pairs ? 'In attesa di approvazione admin' : '')) ?: null,
         ]);
 
         return $run;
@@ -214,8 +222,70 @@ class KMatchService
         return [$forA, $forB];
     }
 
+    public function needsApproval(): bool
+    {
+        return $this->settings()['admin_review'];
+    }
+
+    /** Coppia calcolata in attesa dell'ok di un admin: nessuna notifica ai membri. */
+    public function createSuggestion(int $aId, int $bId, array $result, string $source = 'auto'): MemberMatchSuggestion
+    {
+        return MemberMatchSuggestion::query()->create([
+            'user_a_id' => $aId, 'user_b_id' => $bId, 'pair_key' => MemberMatch::pairKey($aId, $bId),
+            'score' => $result['score'], 'result' => $result, 'source' => $source,
+            'status' => MemberMatchSuggestion::PENDING,
+        ]);
+    }
+
+    /** L'admin approva: nasce il match vero e i due membri ricevono la notifica. */
+    public function approveSuggestion(MemberMatchSuggestion $s, ?int $adminId, ?string $note = null): ?MemberMatch
+    {
+        if ($s->status !== MemberMatchSuggestion::PENDING) {
+            return null;
+        }
+        $result = $this->withTeamNote($s->result ?? [], $note);
+        [$forA] = $this->createPair($s->user_a_id, $s->user_b_id, $result, 'auto', $adminId);
+        $s->update([
+            'status' => MemberMatchSuggestion::APPROVED, 'reviewed_by' => $adminId, 'reviewed_at' => now(),
+            'admin_note' => $note ?: null, 'member_match_id' => $forA->id,
+        ]);
+
+        return $forA;
+    }
+
+    /**
+     * L'admin scarta: la coppia non verrà più proposta. Con $alternative il
+     * calcolo cerca subito un'altra persona per il primo membro (anche questa da approvare).
+     */
+    public function rejectSuggestion(MemberMatchSuggestion $s, ?int $adminId, string $reason, ?string $note = null, bool $alternative = false): int
+    {
+        if ($s->status !== MemberMatchSuggestion::PENDING) {
+            return 0;
+        }
+        $s->update([
+            'status' => MemberMatchSuggestion::REJECTED, 'reject_reason' => $reason,
+            'admin_note' => $note ?: null, 'reviewed_by' => $adminId, 'reviewed_at' => now(),
+        ]);
+
+        return $alternative ? $this->run($s->user_a_id, respectFrequency: false)->pairs_created : 0;
+    }
+
+    /** Aggiunge in testa ai motivi una frase scritta dal team. */
+    private function withTeamNote(array $result, ?string $note): array
+    {
+        $result += ['score' => 0, 'breakdown' => [], 'reasons_a' => [], 'reasons_b' => []];
+        $note = trim((string) $note);
+        if ($note !== '') {
+            $r = ['key' => 'team_note', 'params' => ['note' => mb_substr($note, 0, 300)]];
+            array_unshift($result['reasons_a'], $r);
+            array_unshift($result['reasons_b'], $r);
+        }
+
+        return $result;
+    }
+
     /** Match creato a mano dall'admin ("Match del concierge"). */
-    public function createConciergePair(User $a, User $b, ?int $adminId): array
+    public function createConciergePair(User $a, User $b, ?int $adminId, ?string $note = null): array
     {
         $settings = $this->settings();
         $snaps = $this->snapshots($settings, [$a->id, $b->id], ignoreEligibility: true);
@@ -227,7 +297,7 @@ class KMatchService
         array_unshift($result['reasons_a'], $concierge);
         array_unshift($result['reasons_b'], $concierge);
 
-        return $this->createPair($a->id, $b->id, $result, 'concierge', $adminId);
+        return $this->createPair($a->id, $b->id, $this->withTeamNote($result, $note), 'concierge', $adminId);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -684,17 +754,36 @@ class KMatchService
     /** @return array<int,int> user_id => match aperti */
     private function openCounts(): array
     {
-        return MemberMatch::query()->open()
+        $counts = MemberMatch::query()->open()
             ->selectRaw('user_id, COUNT(*) as c')->groupBy('user_id')
             ->pluck('c', 'user_id')->map(fn ($v) => (int) $v)->all();
+
+        // I suggerimenti in attesa di approvazione contano come match aperti.
+        MemberMatchSuggestion::query()->pending()->get(['user_a_id', 'user_b_id'])
+            ->each(function ($s) use (&$counts): void {
+                $counts[$s->user_a_id] = ($counts[$s->user_a_id] ?? 0) + 1;
+                $counts[$s->user_b_id] = ($counts[$s->user_b_id] ?? 0) + 1;
+            });
+
+        return $counts;
     }
 
     /** @return array<int,Carbon> */
     private function lastProposedAt(): array
     {
-        return MemberMatch::query()
+        $last = MemberMatch::query()
             ->selectRaw('user_id, MAX(created_at) as last_at')->groupBy('user_id')
             ->pluck('last_at', 'user_id')->map(fn ($v) => Carbon::parse($v))->all();
+
+        // Anche un suggerimento in attesa vale come "proposto" per la frequenza.
+        MemberMatchSuggestion::query()->pending()->get(['user_a_id', 'created_at'])
+            ->each(function ($s) use (&$last): void {
+                if (! isset($last[$s->user_a_id]) || $s->created_at->gt($last[$s->user_a_id])) {
+                    $last[$s->user_a_id] = $s->created_at;
+                }
+            });
+
+        return $last;
     }
 
     /**
@@ -1016,6 +1105,12 @@ class KMatchService
         MemberMatch::query()->distinct()->pluck('pair_key')->each(function ($k) use (&$excluded): void {
             $excluded[$k] = true;
         });
+
+        // Coppie già suggerite (in attesa) o scartate dal team: non riproporle.
+        MemberMatchSuggestion::query()->whereIn('status', [MemberMatchSuggestion::PENDING, MemberMatchSuggestion::REJECTED])
+            ->distinct()->pluck('pair_key')->each(function ($k) use (&$excluded): void {
+                $excluded[$k] = true;
+            });
 
         DB::table('one_to_one_requests')
             ->where('created_at', '>=', now()->subDays($settings['exclude_recent_days']))

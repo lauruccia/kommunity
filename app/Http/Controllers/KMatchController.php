@@ -392,7 +392,9 @@ class KMatchController extends Controller
         $created = $this->kmatch->decline($memberMatch, $data['decline_reason']);
 
         return redirect()->route('kmatch.index')->with('success', __('kmatch.declined_done', [
-            'more' => $created > 0 ? __('kmatch.declined_more') : __('kmatch.declined_nomore'),
+            'more' => $created > 0
+                ? __($this->kmatch->needsApproval() ? 'kmatch.declined_review' : 'kmatch.declined_more')
+                : __('kmatch.declined_nomore'),
         ]));
     }
 
@@ -421,7 +423,9 @@ class KMatchController extends Controller
         $created = $this->kmatch->reportNoResponse($memberMatch);
 
         return redirect()->route('kmatch.index')->with('success', __('kmatch.no_response_done', [
-            'more' => $created > 0 ? __('kmatch.declined_more') : __('kmatch.declined_nomore'),
+            'more' => $created > 0
+                ? __($this->kmatch->needsApproval() ? 'kmatch.declined_review' : 'kmatch.declined_more')
+                : __('kmatch.declined_nomore'),
         ]));
     }
 

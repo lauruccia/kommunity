@@ -99,12 +99,12 @@ class ClientTypesAndCoachTest extends TestCase
 
         $issues = app(\App\Services\KMatch\KMatchService::class)->eligibilityIssues($user->fresh());
         $this->assertContains('hidden', $issues);
-        $this->assertContains('subscription', $issues);
+        $this->assertNotContains('subscription', $issues); // K-Match aperto a tutti, non solo agli abbonati
         $this->assertNotContains('disabled', $issues);
 
         if (\App\Services\KMatch\KMatchService::enabled()) {
             $this->actingAs($user)->get(route('kmatch.discover'))->assertOk()
-                ->assertSee(__('kmatch_discover.issue_subscription'));
+                ->assertSee(__('kmatch_discover.issue_hidden'))->assertDontSee(__('kmatch_discover.issue_subscription'));
         }
     }
 

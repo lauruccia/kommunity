@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\KMatch\KMatchService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Support\Icons\Heroicon;
@@ -22,7 +23,9 @@ class ListMemberMatches extends ListRecords
         $total = MemberMatch::query()->count();
         if ($total === 0) {
             return KMatchService::enabled()
-                ? 'Nessun match ancora. Il calcolo automatico gira il lunedì alle 8:00.'
+                ? (app(KMatchService::class)->needsApproval()
+                    ? 'Nessun match ancora. Il lunedì alle 8:00 il calcolo prepara i suggerimenti in "Match da approvare".'
+                    : 'Nessun match ancora. Il calcolo automatico gira il lunedì alle 8:00.')
                 : 'K-Match è spento: accendilo da Feature flags › ai_matching.';
         }
 
@@ -71,11 +74,13 @@ class ListMemberMatches extends ListRecords
                     Select::make('user_b')->label('Seconda persona')->searchable()->required()->different('user_a')
                         ->getSearchResultsUsing($userOptions)
                         ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
+                    Textarea::make('note')->label('Messaggio del team (facoltativo)')->rows(2)->maxLength(300)
+                        ->helperText('Compare come primo motivo nel match, es. "Vi presentiamo perché cercate entrambi clienti nel turismo".'),
                 ])
                 ->action(function (array $data): void {
                     $a = User::findOrFail($data['user_a']);
                     $b = User::findOrFail($data['user_b']);
-                    app(KMatchService::class)->createConciergePair($a, $b, auth()->id());
+                    app(KMatchService::class)->createConciergePair($a, $b, auth()->id(), $data['note'] ?? null);
                     Notification::make()->title('Match creato e notificato a entrambi.')->success()->send();
                 }),
             Action::make('runNow')
@@ -83,7 +88,9 @@ class ListMemberMatches extends ListRecords
                 ->icon(Heroicon::OutlinedArrowPath)
                 ->color('gray')
                 ->requiresConfirmation()
-                ->modalDescription('Esegue subito il calcolo settimanale (rispetta la frequenza scelta da ogni utente) e invia le notifiche.')
+                ->modalDescription(fn () => app(KMatchService::class)->needsApproval()
+                    ? 'Esegue subito il calcolo: le coppie vanno in "Match da approvare" e nessuno riceve nulla finché non le approvi.'
+                    : 'Esegue subito il calcolo settimanale (rispetta la frequenza scelta da ogni utente) e invia le notifiche.')
                 ->visible(fn () => KMatchService::enabled())
                 ->action(function (): void {
                     $run = app(KMatchService::class)->run();

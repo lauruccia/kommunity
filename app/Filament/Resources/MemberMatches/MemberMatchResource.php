@@ -54,11 +54,11 @@ class MemberMatchResource extends Resource
                         default => 'warning',
                     }),
                 TextColumn::make('source')->label('Origine')->badge()
-                    ->formatStateUsing(fn (string $state) => match ($state) {
+                    ->formatStateUsing(fn (string $state, MemberMatch $record) => match ($state) {
                         'concierge' => 'Concierge',
                         'mutual' => 'Interesse reciproco',
                         'intro' => 'Presentazione',
-                        default => 'Automatico',
+                        default => $record->created_by ? 'Calcolato, approvato' : 'Automatico',
                     }),
                 TextColumn::make('decline_reason')->label('Motivo rifiuto')
                     ->formatStateUsing(fn (?string $state) => $state ? __('kmatch.reason_' . $state) : null)

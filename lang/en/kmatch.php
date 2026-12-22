@@ -49,6 +49,7 @@ return [
     'declined_done'  => 'Ok, match closed. :more',
     'declined_more'  => 'We have suggested a new person.',
     'declined_nomore'=> 'There is nobody else suitable right now: we will write as soon as there is a new match.',
+    'declined_review'=> 'The Kommunity team is choosing a new person for you: we will write as soon as it is ready.',
     'contacted_done' => 'Message sent.',
     'booked_done'    => 'One-to-One proposal sent.',
 
@@ -82,6 +83,7 @@ return [
     'reason_same_sector'   => 'Same sector: :sector.',
     'reason_goals'         => 'What they offer matches your goals (:words).',
     'reason_concierge'     => 'The Kommunity team thinks you should meet.',
+    'reason_team_note'     => 'From the Kommunity team: :note',
 
     'mail_subject'   => 'You have a new K-Match: :score% affinity',
     'mail_greeting'  => 'Hi :name!',

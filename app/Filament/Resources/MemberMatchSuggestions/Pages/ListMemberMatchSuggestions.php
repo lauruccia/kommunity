@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Filament\Resources\MemberMatchSuggestions\Pages;
+
+use App\Filament\Resources\MemberMatchSuggestions\MemberMatchSuggestionResource;
+use App\Models\MemberMatch;
+use App\Models\MemberMatchSuggestion;
+use App\Services\KMatch\KMatchService;
+use Filament\Actions\Action;
+use Filament\Notifications\Notification;
+use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Icons\Heroicon;
+
+class ListMemberMatchSuggestions extends ListRecords
+{
+    protected static string $resource = MemberMatchSuggestionResource::class;
+
+    /**
+     * Riepilogo per affinare il calcolo: quanti suggerimenti il team approva,
+     * i motivi di scarto più frequenti e il voto medio dei match per origine.
+     */
+    public function getSubheading(): ?string
+    {
+        $service = app(KMatchService::class);
+        if (! $service->needsApproval()) {
+            return 'Approvazione spenta: i match calcolati arrivano subito ai membri. Per attivarla: Feature flags › ai_matching › approvazione_admin = 1.';
+        }
+
+        $pending = MemberMatchSuggestion::query()->pending()->count();
+        $approved = MemberMatchSuggestion::query()->where('status', MemberMatchSuggestion::APPROVED)->count();
+        $rejected = MemberMatchSuggestion::query()->where('status', MemberMatchSuggestion::REJECTED)->count();
+        $decided = $approved + $rejected;
+
+        $line = sprintf('Da approvare: %d · Approvati: %d · Scartati: %d', $pending, $approved, $rejected);
+        if ($decided > 0) {
+            $line .= sprintf(' · Il calcolo azzecca il %d%%', (int) round(100 * $approved / $decided));
+        }
+
+        $top = MemberMatchSuggestion::query()->where('status', MemberMatchSuggestion::REJECTED)->whereNotNull('reject_reason')
+            ->selectRaw('reject_reason, COUNT(*) as c')->groupBy('reject_reason')->orderByDesc('c')->limit(2)
+            ->pluck('c', 'reject_reason');
+        if ($top->isNotEmpty()) {
+            $line .= ' · Scarti più frequenti: ' . $top->map(fn ($c, $r) => (MemberMatchSuggestion::REJECT_REASONS[$r] ?? $r) . " ({$c})")->implode(', ');
+        }
+
+        $avg = fn (string $source) => MemberMatch::query()->where('source', $source)->whereNotNull('feedback_rating')->avg('feedback_rating');
+        $auto = $avg('auto');
+        $concierge = $avg('concierge');
+        if ($auto || $concierge) {
+            $fmt = fn ($v) => $v ? number_format((float) $v, 1, ',', '') . '/5' : '—';
+            $line .= ' · Voto medio dei membri: calcolati ' . $fmt($auto) . ', scelti dal team ' . $fmt($concierge);
+        }
+
+        return $line;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            Action::make('runNow')
+                ->label('Prepara suggerimenti ora')
+                ->icon(Heroicon::OutlinedArrowPath)
+                ->color('gray')
+                ->requiresConfirmation()
+                ->modalDescription('Esegue subito il calcolo (rispetta la frequenza scelta da ogni membro). Con l\'approvazione attiva nessuno riceve nulla finché non approvi.')
+                ->visible(fn () => KMatchService::enabled())
+                ->action(function (): void {
+                    $run = app(KMatchService::class)->run();
+                    Notification::make()
+                        ->title("Calcolo fatto: {$run->pairs_created} nuove coppie su {$run->users_considered} membri.")
+                        ->success()->send();
+                }),
+        ];
+    }
+}
