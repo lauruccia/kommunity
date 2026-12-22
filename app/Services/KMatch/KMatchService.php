@@ -284,7 +284,7 @@ class KMatchService
         return $result;
     }
 
-    /** Match creato a mano dall'admin ("Match del concierge"). */
+    /** Match creato a mano dall'admin ("Presenta due persone"). */
     public function createConciergePair(User $a, User $b, ?int $adminId, ?string $note = null): array
     {
         $settings = $this->settings();

@@ -55,7 +55,7 @@ class MemberMatchResource extends Resource
                     }),
                 TextColumn::make('source')->label('Origine')->badge()
                     ->formatStateUsing(fn (string $state, MemberMatch $record) => match ($state) {
-                        'concierge' => 'Concierge',
+                        'concierge' => 'Scelto dal team',
                         'mutual' => 'Interesse reciproco',
                         'intro' => 'Presentazione',
                         default => $record->created_by ? 'Calcolato, approvato' : 'Automatico',
@@ -74,7 +74,7 @@ class MemberMatchResource extends Resource
             ->defaultSort('created_at', 'desc')
             ->filters([
                 SelectFilter::make('status')->label('Stato')->options(self::statusOptions()),
-                SelectFilter::make('source')->label('Origine')->options(['auto' => 'Automatico', 'concierge' => 'Concierge', 'mutual' => 'Interesse reciproco', 'intro' => 'Presentazione']),
+                SelectFilter::make('source')->label('Origine')->options(['auto' => 'Automatico', 'concierge' => 'Scelto dal team', 'mutual' => 'Interesse reciproco', 'intro' => 'Presentazione']),
             ]);
     }
 

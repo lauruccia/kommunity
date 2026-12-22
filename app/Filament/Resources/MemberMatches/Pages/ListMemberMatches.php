@@ -64,7 +64,7 @@ class ListMemberMatches extends ListRecords
 
         return [
             Action::make('concierge')
-                ->label('Match del concierge')
+                ->label('Presenta due persone')
                 ->icon(Heroicon::OutlinedUserPlus)
                 ->modalDescription('Presenta tu due persone: ricevono entrambe la notifica K-Match con la motivazione "scelto dal team".')
                 ->form([
