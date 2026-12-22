@@ -183,7 +183,7 @@
     x-data="{
         sidebarOpen: window.innerWidth >= 1024,
         isLargeScreen: window.innerWidth >= 1024,
-        createOpen: false,
+        createOpen: {{ \Illuminate\Support\Js::from($managedChapters->contains('id', request()->integer('crea'))) }},
 
         events: {{ \Illuminate\Support\Js::from($quickEventsSafe) }},
         defaultEventId: {{ \Illuminate\Support\Js::from($defaultEventId ?? null) }},
@@ -1155,7 +1155,7 @@
                             <option value="">Seleziona pianeta *</option>
 
                             @foreach ($managedChapters as $chapter)
-                                <option value="{{ $chapter->id }}">{{ $chapter?->name ?? 'Pianeta eliminato' }}</option>
+                                <option value="{{ $chapter->id }}" @selected((int) old('chapter_id', request()->integer('crea')) === $chapter->id)>{{ $chapter?->name ?? 'Pianeta eliminato' }}</option>
                             @endforeach
                         </select>
 

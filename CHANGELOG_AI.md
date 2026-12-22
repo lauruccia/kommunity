@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-22 — Gestione Pianeta: avvisi, ruoli, storico, comunicazioni programmate, esportazione
+- File NUOVI: `app/Models/PlanetLog.php`, `app/Services/{PlanetAnnouncements,PlanetReminders}.php`, `app/Notifications/PlanetNoticeNotification.php`, `app/Console/Commands/{SendPlanetAnnouncements,RemindPlanetRequests}.php`, vista `planet-admin/_storico`, migration `2026_12_22_600001`, `gestione_pianeta_2.sql`, `tests/Feature/{PlanetExtrasTest,PlanetAdminTestCase}.php`
+- Cosa è cambiato: chi viene tolto (da leader o admin) riceve un avviso con motivo facoltativo; posto libero segnalato a leader e admin con il primo in lista; promemoria per richieste senza risposta (3 giorni ai leader, 7 agli admin); pulsanti evento e invito già sul Pianeta gestito; permessi letti una volta per pagina; il leader assegna i ruoli (permesso `roles.assign`), mai con più permessi dei suoi né un ruolo Leader; storico delle decisioni; comunicazioni programmate, per professione e con letture; ricerca ed Excel dei membri; proposta di un altro Pianeta a chi è in attesa.
+- Motivazione: ottimizzazioni proposte e approvate da Laura.
+- SQL eseguito: no → `gestione_pianeta_2.sql`, dopo `gestione_pianeta.sql` e prima del deploy
+- Note: con un limite attivo, un posto libero spetta a chi è già in lista: chi arriva dopo si mette in fila. Nuovi comandi pianificati `kommunity:planet-announcements` (ogni 5 minuti) e `kommunity:planet-requests` (ogni ora, 8-20): usano il cron già attivo.
+
 ## 2026-12-22 — Gestione Pianeta per i leader, permessi per leader e limite di membri
 
 - File NUOVI: `app/Support/PlanetAccess.php`, `app/Services/PlanetMembership.php`, `app/Http/Controllers/PlanetAdminController.php`, `app/Models/PlanetAnnouncement.php`, `app/Notifications/{PlanetJoinRequest,PlanetJoinDecision,PlanetAnnouncement}Notification.php`, viste `planet-admin/*` e `events/edit`, lang `planet_admin` (it/en), migration `2026_12_22_100001`, `gestione_pianeta.sql`, `tests/Feature/PlanetAdminTest.php`

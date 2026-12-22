@@ -3,9 +3,11 @@
 namespace App\Support;
 
 use App\Models\Chapter;
+use App\Models\PlanetRole;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Chi può fare cosa in un Pianeta.
@@ -23,9 +25,10 @@ class PlanetAccess
     public const ANNOUNCE = 'announcements';
     public const LIMITS = 'limits.manage';
     public const EDIT = 'planet.edit';
+    public const ROLES = 'roles.assign';
 
     public const ALL = [
-        self::APPROVE, self::MEMBERS, self::EVENTS, self::ANNOUNCE, self::LIMITS, self::EDIT,
+        self::APPROVE, self::MEMBERS, self::EVENTS, self::ANNOUNCE, self::LIMITS, self::EDIT, self::ROLES,
     ];
 
     public static function can(?User $user, int $chapterId, string $permission): bool
@@ -71,16 +74,67 @@ class PlanetAccess
             ->filter(fn (User $u) => in_array($permission, self::map($u)[$chapterId] ?? [], true));
 
         if ($withAdmins) {
-            $users = $users->merge(User::query()
-                ->whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'admin-community']))
-                ->get());
+            $users = $users->merge(self::admins());
         }
 
         return $users->unique('id')->values();
     }
 
-    /** @return array<int, array<string>> chapter_id → permessi */
+    /** @return Collection<int, User> */
+    public static function admins(): Collection
+    {
+        return User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'admin-community']))->get();
+    }
+
+    /**
+     * Ruoli che l'utente può assegnare: mai "Leader" (lo dà l'admin) e mai con
+     * permessi di gestione che lui stesso non ha.
+     *
+     * @return Collection<int, PlanetRole>
+     */
+    public static function assignableRoles(User $user, int $chapterId): Collection
+    {
+        if (! self::can($user, $chapterId, self::ROLES)) {
+            return collect();
+        }
+
+        $mine = PlanetLeaders::isAdmin($user) ? self::ALL : self::map($user)[$chapterId];
+
+        return PlanetRole::query()->orderBy('sort_order')->orderBy('name')->get()
+            ->reject(fn (PlanetRole $role) => Str::contains($role->slug . ' ' . $role->name, 'leader', ignoreCase: true)
+                || array_diff(array_intersect($role->permissions ?? [], self::ALL), $mine) !== [])
+            ->values();
+    }
+
+    /**
+     * I permessi si leggono una volta sola per pagina: qui passano menu, sezioni e azioni.
+     *
+     * @return array<int, array<string>> chapter_id → permessi
+     */
     private static function map(User $user): array
+    {
+        $request = request();
+        // Fuori da una pagina (coda, comandi) si rilegge sempre
+        if (! $request->route()) {
+            return self::load($user);
+        }
+
+        $key = 'planet_access.' . $user->id;
+        if (! $request->attributes->has($key)) {
+            $request->attributes->set($key, self::load($user));
+        }
+
+        return $request->attributes->get($key);
+    }
+
+    /** Dopo aver cambiato i permessi di qualcuno nella stessa richiesta. */
+    public static function forget(int $userId): void
+    {
+        request()->attributes->remove('planet_access.' . $userId);
+    }
+
+    /** @return array<int, array<string>> */
+    private static function load(User $user): array
     {
         $map = [];
 

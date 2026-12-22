@@ -138,6 +138,11 @@ class ChapterInviteController extends Controller
             return true;
         }
 
+        // Un leader può guidare un Pianeta senza esserne membro.
+        if (\App\Support\PlanetAccess::can($inviter, $invitation->chapter_id, \App\Support\PlanetAccess::APPROVE)) {
+            return true;
+        }
+
         return \DB::table('chapter_members')
             ->where('chapter_id', $invitation->chapter_id)
             ->where('user_id', $invitation->invited_by_user_id)

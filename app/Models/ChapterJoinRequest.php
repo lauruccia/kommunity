@@ -29,6 +29,9 @@ class ChapterJoinRequest extends Model
         'reviewed_by_user_id',
         'reviewed_at',
         'rejection_reason',
+        'reminded_at',
+        'escalated_at',
+        'proposed_chapter_id',
     ];
 
     protected function casts(): array
@@ -38,6 +41,8 @@ class ChapterJoinRequest extends Model
             'waitlist_position'    => 'integer',
             'waitlist_notified_at' => 'datetime',
             'reviewed_at'          => 'datetime',
+            'reminded_at'          => 'datetime',
+            'escalated_at'         => 'datetime',
         ];
     }
 
@@ -80,6 +85,12 @@ class ChapterJoinRequest extends Model
     public function reviewedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'reviewed_by_user_id');
+    }
+
+    /** Altro Pianeta con posti liberi proposto a chi aspetta. */
+    public function proposedChapter(): BelongsTo
+    {
+        return $this->belongsTo(Chapter::class, 'proposed_chapter_id');
     }
 
     // ── Helpers ──────────────────────────────────────────────────────────────

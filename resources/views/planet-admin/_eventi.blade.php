@@ -1,6 +1,6 @@
 <section class="kx-card">
     <div class="kx-actions" style="margin-bottom:.5rem;">
-        <a href="{{ route('events.index') }}" class="kx-btn kx-btn-sm kx-btn-primary">{{ __('planet_admin.new_event') }}</a>
+        <a href="{{ route('events.index', ['crea' => $chapter->id]) }}" class="kx-btn kx-btn-sm kx-btn-primary">{{ __('planet_admin.new_event') }}</a>
     </div>
     @forelse ($events as $e)
         @php

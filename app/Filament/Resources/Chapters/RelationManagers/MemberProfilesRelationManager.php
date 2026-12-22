@@ -6,8 +6,10 @@ use App\Enums\MemberProfileStatus;
 use App\Models\PlanetRole;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\PlanetMembership;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -226,25 +228,13 @@ class MemberProfilesRelationManager extends RelationManager
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading('Rimuovere l\'utente dal Pianeta?')
-                    ->modalDescription('L\'utente non sarà eliminato, ma perderà l\'accesso a questo Pianeta.')
-                    ->action(function (MemberProfile $record): void {
-                        $chapter = $this->getOwnerRecord();
-
-                        DB::table('chapter_members')
-                            ->where('chapter_id', $chapter->id)
-                            ->where('user_id', $record->user_id)
-                            ->delete();
-
-                        // Rimuovi anche il ruolo
-                        DB::table('chapter_member_roles')
-                            ->where('chapter_id', $chapter->id)
-                            ->where('user_id', $record->user_id)
-                            ->delete();
-
-                        // Se era il pianeta attivo, resetta a null
-                        if ($record->active_chapter_id === $chapter->id) {
-                            $record->updateWithAdminOverride(['active_chapter_id' => null]);
-                        }
+                    ->modalDescription('L\'utente non sarà eliminato, ma perderà l\'accesso a questo Pianeta e riceverà un avviso.')
+                    ->form([
+                        Textarea::make('reason')->label('Motivo (facoltativo)')->maxLength(500)->rows(2)
+                            ->helperText('Se lo scrivi, la persona lo leggerà nell\'avviso.'),
+                    ])
+                    ->action(function (MemberProfile $record, array $data): void {
+                        app(PlanetMembership::class)->remove($record->user, $this->getOwnerRecord(), auth()->user(), $data['reason'] ?? null);
 
                         Notification::make()->title('Utente rimosso dal Pianeta.')->success()->send();
                     }),

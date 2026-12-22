@@ -13,6 +13,22 @@
                 <label class="kx-label" for="kpa-body">{{ __('planet_admin.announcement_body') }}</label>
                 <textarea id="kpa-body" name="body" class="kx-textarea" rows="7" maxlength="5000" required>{{ old('body') }}</textarea>
             </div>
+            @if ($professions->isNotEmpty())
+                <details class="kx-field" @if (old('profession_ids')) open @endif>
+                    <summary class="kx-btn kx-btn-sm">{{ __('planet_admin.audience') }}</summary>
+                    <p class="kx-muted kx-small" style="margin:.6rem 0;">{{ __('planet_admin.audience_help') }}</p>
+                    <div style="display:grid;gap:.45rem;max-height:220px;overflow-y:auto;">
+                        @foreach ($professions as $p)
+                            <label class="kpa-check"><input type="checkbox" name="profession_ids[]" value="{{ $p->id }}" @checked(in_array($p->id, old('profession_ids', [])))> {{ $p->name }}</label>
+                        @endforeach
+                    </div>
+                </details>
+            @endif
+            <div class="kx-field">
+                <label class="kx-label" for="kpa-when">{{ __('planet_admin.send_at') }}</label>
+                <input id="kpa-when" type="datetime-local" name="send_at" class="kx-input" style="color-scheme:dark;" min="{{ now()->format('Y-m-d\TH:i') }}" value="{{ old('send_at') }}">
+                <p class="kx-muted kx-small" style="margin:.35rem 0 0;">{{ __('planet_admin.send_at_help') }}</p>
+            </div>
             <label class="kpa-check kx-field"><input type="checkbox" name="sent_by_email" value="1" @checked(old('sent_by_email'))> {{ __('planet_admin.announcement_email') }}</label>
             <button type="submit" class="kx-btn kx-btn-primary">{{ __('planet_admin.announcement_send') }}</button>
         </form>

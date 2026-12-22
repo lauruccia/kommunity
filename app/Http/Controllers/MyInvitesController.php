@@ -6,6 +6,9 @@ use App\Enums\SubscriptionStatus;
 use App\Mail\ChapterInvitationMail;
 use App\Models\Chapter;
 use App\Models\ChapterInvitation;
+use App\Models\User;
+use App\Support\PlanetAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -43,7 +46,7 @@ class MyInvitesController extends Controller
         $isAdmin     = $user->hasAnyRole(['super-admin', 'admin-community']);
         $userPlanets = $isAdmin
             ? Chapter::orderBy('name')->get(['id', 'name'])
-            : $user->planets()->orderBy('name')->get(['chapters.id', 'chapters.name']);
+            : $this->invitable($user)->orderBy('name')->get(['id', 'name']);
 
         // Statistiche
         $stats = [
@@ -54,7 +57,9 @@ class MyInvitesController extends Controller
         ];
 
         // Pianeta di default per il form: primary_chapter_id, poi active_chapter_id, poi primo della lista
-        $defaultPlanetId = $user->memberProfile?->primary_chapter_id
+        // (con ?pianeta=ID quando si arriva dalla Gestione Pianeta)
+        $defaultPlanetId = $userPlanets->firstWhere('id', request()->integer('pianeta'))?->id
+            ?? $user->memberProfile?->primary_chapter_id
             ?? $user->memberProfile?->active_chapter_id
             ?? $userPlanets->first()?->id;
 
@@ -77,7 +82,7 @@ class MyInvitesController extends Controller
         if ($isAdmin) {
             $chapter = Chapter::find($request->chapter_id);
         } else {
-            $chapter = $user->planets()->where('chapters.id', $request->chapter_id)->first();
+            $chapter = $this->invitable($user)->whereKey($request->chapter_id)->first();
         }
         if (! $chapter) {
             return back()->withErrors(['chapter_id' => 'Non appartieni a questo Pianeta.'])->withInput();
@@ -106,6 +111,15 @@ class MyInvitesController extends Controller
         Mail::to($request->email)->send(new ChapterInvitationMail($invitation));
 
         return back()->with('invite_success', 'Invito inviato a ' . $request->email . '!');
+    }
+
+    /** Pianeti di cui si fa parte, più quelli in cui si accettano le richieste (leader). */
+    private function invitable(User $user): Builder
+    {
+        return Chapter::query()->whereIn('id', [
+            ...$user->planets()->pluck('chapters.id'),
+            ...PlanetAccess::chapterIds($user, PlanetAccess::APPROVE),
+        ]);
     }
 
     public function revoke(ChapterInvitation $invitation): RedirectResponse

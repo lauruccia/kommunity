@@ -196,8 +196,24 @@
 
         @if ($waitingPlanet)
             <section class="kd-card" role="status" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08);">
-                <h2 style="margin:0;font-size:1.08rem;font-weight:800;color:#f8fafc;">⏳ {{ __('planet_admin.waiting_title', ['planet' => $waitingPlanet->name]) }}</h2>
+                <h2 style="margin:0;font-size:1.08rem;font-weight:800;color:#f8fafc;">⏳ {{ __('planet_admin.waiting_title', ['planet' => $waitingPlanet->chapter->name]) }}</h2>
                 <p style="margin:.35rem 0 0;color:rgba(226,232,240,.8);line-height:1.55;">{{ __('planet_admin.waiting_text') }}</p>
+                @if ($waitingPlanet->proposedChapter)
+                    <div style="margin-top:.9rem;padding-top:.9rem;border-top:1px solid rgba(255,255,255,.12);">
+                        <strong style="color:#f8fafc;">{{ __('planet_admin.notice_proposal_title', ['other' => $waitingPlanet->proposedChapter->name]) }}</strong>
+                        <p style="margin:.3rem 0 .7rem;color:rgba(226,232,240,.8);line-height:1.55;">{{ __('planet_admin.proposal_question') }}</p>
+                        <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+                            <form method="POST" action="{{ route('planet.proposal.answer', [$waitingPlanet, 'accetta']) }}">
+                                @csrf
+                                <button type="submit" style="border:0;border-radius:999px;padding:.6rem 1.1rem;font-weight:700;background:#8bc53f;color:#020b12;cursor:pointer;">{{ __('planet_admin.proposal_yes', ['planet' => $waitingPlanet->proposedChapter->name]) }}</button>
+                            </form>
+                            <form method="POST" action="{{ route('planet.proposal.answer', [$waitingPlanet, 'rifiuta']) }}">
+                                @csrf
+                                <button type="submit" style="border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:.6rem 1.1rem;font-weight:700;background:transparent;color:#f8fafc;cursor:pointer;">{{ __('planet_admin.proposal_no') }}</button>
+                            </form>
+                        </div>
+                    </div>
+                @endif
             </section>
         @endif
 

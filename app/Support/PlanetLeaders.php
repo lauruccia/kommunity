@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Models\Chapter;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 /**
  * Pianeti guidati da un utente: chapters.leader_id, tabella chapter_leaders
@@ -18,20 +17,26 @@ class PlanetLeaders
     {
         $ids = Chapter::query()->where('leader_id', $user->id)->pluck('id')->all();
 
-        if (Schema::hasTable('chapter_leaders')) {
-            $ids = array_merge($ids, DB::table('chapter_leaders')->where('user_id', $user->id)->pluck('chapter_id')->all());
-        }
+        $ids = array_merge($ids, DB::table('chapter_leaders')->where('user_id', $user->id)->pluck('chapter_id')->all());
 
         // Ruolo "Leader" assegnato nel Pianeta (Admin › Pianeti › Membri › Ruolo nel Pianeta)
-        if (Schema::hasTable('chapter_member_roles') && Schema::hasTable('planet_roles')) {
-            $ids = array_merge($ids, DB::table('chapter_member_roles as cmr')
-                ->join('planet_roles as pr', 'pr.id', '=', 'cmr.role_id')
-                ->where('cmr.user_id', $user->id)
-                ->where(fn ($q) => $q->where('pr.slug', 'like', '%leader%')->orWhere('pr.name', 'like', '%leader%'))
-                ->pluck('cmr.chapter_id')->all());
-        }
+        $ids = array_merge($ids, DB::table('chapter_member_roles as cmr')
+            ->join('planet_roles as pr', 'pr.id', '=', 'cmr.role_id')
+            ->where('cmr.user_id', $user->id)
+            ->where(fn ($q) => $q->where('pr.slug', 'like', '%leader%')->orWhere('pr.name', 'like', '%leader%'))
+            ->pluck('cmr.chapter_id')->all());
 
         return array_values(array_unique(array_map('intval', $ids)));
+    }
+
+    /** Chi è leader del Pianeta grazie al ruolo. @return array<int> */
+    public static function byRole(int $chapterId): array
+    {
+        return DB::table('chapter_member_roles as cmr')
+            ->join('planet_roles as pr', 'pr.id', '=', 'cmr.role_id')
+            ->where('cmr.chapter_id', $chapterId)
+            ->where(fn ($q) => $q->where('pr.slug', 'like', '%leader%')->orWhere('pr.name', 'like', '%leader%'))
+            ->pluck('cmr.user_id')->all();
     }
 
     public static function isAdmin(User $user): bool

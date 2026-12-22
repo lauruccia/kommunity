@@ -8,10 +8,16 @@ use App\Models\Chapter;
 use App\Models\ChapterJoinRequest;
 use App\Models\MemberProfile;
 use App\Models\MembershipApplication;
+use App\Models\PlanetLog;
+use App\Models\PlanetRole;
 use App\Models\User;
 use App\Notifications\PlanetJoinDecisionNotification;
 use App\Notifications\PlanetJoinRequestNotification;
+use App\Notifications\PlanetNoticeNotification;
 use App\Support\PlanetAccess;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Notifications\Notification;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -42,8 +48,10 @@ class PlanetMembership
             // Blocca la riga: due iscrizioni nello stesso istante non superano il limite
             $chapter = Chapter::query()->lockForUpdate()->findOrFail($chapter->id);
 
-            if (! $force && $chapter->isFull() && ! $chapter->hasActiveMember($user->id)) {
-                $request = $this->queue($user, $chapter, __('planet_admin.reason_full', [], 'it'), $invitedBy);
+            // Un posto libero spetta a chi è già in lista d'attesa: chi arriva dopo si mette in fila
+            if (! $force && $this->seatsLeft($chapter, $user) === 0 && ! $chapter->hasActiveMember($user->id)) {
+                $reason = $chapter->isFull() ? 'planet_admin.reason_full' : 'planet_admin.reason_queue';
+                $request = $this->queue($user, $chapter, __($reason, [], 'it'), $invitedBy);
 
                 return [false, $request];
             }
@@ -58,6 +66,27 @@ class PlanetMembership
         }
 
         return $entered;
+    }
+
+    /** Chi aspetta di entrare, in ordine di arrivo (esclude chi è già membro e va solo confermato). */
+    public function waitingList(Chapter $chapter): Builder
+    {
+        return ChapterJoinRequest::query()
+            ->where('chapter_id', $chapter->id)->whereIn('status', self::OPEN)
+            ->whereNotIn('user_id', DB::table('chapter_members')->where('chapter_id', $chapter->id)->where('status', 'active')->select('user_id'))
+            ->orderBy('waitlist_position')->orderBy('id');
+    }
+
+    /** Posti ancora assegnabili a chi arriva ora, tolti quelli di chi è in attesa. NULL = nessun limite. */
+    public function seatsLeft(Chapter $chapter, ?User $except = null): ?int
+    {
+        if ($chapter->max_members === null) {
+            return null;
+        }
+
+        $waiting = $this->waitingList($chapter)->when($except, fn ($q) => $q->where('user_id', '!=', $except->id))->count();
+
+        return max(0, $chapter->max_members - $chapter->activeMembers()->count() - $waiting);
     }
 
     /**
@@ -102,7 +131,9 @@ class PlanetMembership
                 'admin_override' => true,
                 'reviewed_by_user_id' => $reviewer->id,
                 'reviewed_at' => now(),
+                'proposed_chapter_id' => null,
             ]);
+            PlanetLog::record($request->chapter_id, 'accepted', $reviewer, $request->user);
         });
 
         $this->notify($request->user, new PlanetJoinDecisionNotification($request->chapter, true));
@@ -116,6 +147,8 @@ class PlanetMembership
             return false;
         }
 
+        $wasMember = $request->user && $request->chapter->hasActiveMember($request->user_id);
+
         DB::transaction(function () use ($request, $reviewer, $reason): void {
             // Professione oltre il limite: la persona era già dentro
             if ($request->user) {
@@ -127,44 +160,129 @@ class PlanetMembership
                 'rejection_reason' => $reason,
                 'reviewed_by_user_id' => $reviewer->id,
                 'reviewed_at' => now(),
+                'proposed_chapter_id' => null,
             ]);
+            PlanetLog::record($request->chapter_id, 'rejected', $reviewer, $request->user, $reason);
         });
 
         if ($request->user) {
             $this->notify($request->user, new PlanetJoinDecisionNotification($request->chapter, false, $reason));
         }
+        if ($wasMember) {
+            app(PlanetReminders::class)->freeSeats($request->chapter);
+        }
 
         return true;
     }
 
-    /** Toglie un membro dal Pianeta. L'account resta. */
-    public function remove(User $user, Chapter $chapter, User $by): void
+    /** Toglie un membro dal Pianeta e lo avvisa. L'account resta. */
+    public function remove(User $user, Chapter $chapter, User $by, ?string $reason = null): void
     {
-        DB::transaction(function () use ($user, $chapter, $by): void {
+        DB::transaction(function () use ($user, $chapter, $by, $reason): void {
             $this->detach($user, $chapter->id);
             ChapterJoinRequest::query()->updateOrCreate(
                 ['chapter_id' => $chapter->id, 'user_id' => $user->id],
                 [
                     'status' => 'rejected',
                     'waitlist_position' => null,
-                    'rejection_reason' => __('planet_admin.reason_removed', [], 'it'),
+                    'rejection_reason' => $reason ?: __('planet_admin.reason_removed', [], 'it'),
                     'reviewed_by_user_id' => $by->id,
                     'reviewed_at' => now(),
+                    'proposed_chapter_id' => null,
                 ]
             );
+            PlanetLog::record($chapter->id, 'removed', $by, $user, $reason);
+        });
+
+        $this->notify($user, new PlanetNoticeNotification('removed', ['planet' => $chapter->name], route('dashboard'), $reason));
+        app(PlanetReminders::class)->freeSeats($chapter);
+    }
+
+    // ── Altro Pianeta a chi è in attesa ──────────────────────────────────────
+
+    /** Pianeti con posti liberi da proporre a chi aspetta. */
+    public function proposable(Chapter $from, bool $inviteOnlyToo = false): Collection
+    {
+        return Chapter::query()->where('is_active', true)->whereKeyNot($from->id)
+            ->when(! $inviteOnlyToo, fn ($q) => $q->where('is_invite_only', false))
+            ->orderBy('name')->get()
+            ->filter(fn (Chapter $c) => $this->seatsLeft($c) !== 0)->values();
+    }
+
+    public function propose(ChapterJoinRequest $request, Chapter $to, User $by): void
+    {
+        $request->newQuery()->whereKey($request->id)->toBase()->update(['proposed_chapter_id' => $to->id]);
+        PlanetLog::record($request->chapter_id, 'proposed', $by, $request->user, $to->name);
+        $this->notify($request->user, new PlanetNoticeNotification(
+            'proposal', ['planet' => $request->chapter->name, 'other' => $to->name], route('dashboard')
+        ));
+    }
+
+    /**
+     * Risposta di chi è in attesa alla proposta.
+     *
+     * @return bool true se è entrato nel Pianeta proposto; altrimenti resta in attesa dove era
+     */
+    public function answerProposal(ChapterJoinRequest $request, bool $accept): bool
+    {
+        $to = $request->proposedChapter;
+
+        return DB::transaction(function () use ($request, $accept, $to): bool {
+            $to = $to ? Chapter::query()->lockForUpdate()->find($to->id) : null;
+            $request->newQuery()->whereKey($request->id)->toBase()->update(['proposed_chapter_id' => null]);
+
+            if (! $accept || ! $to?->is_active || $this->seatsLeft($to, $request->user) === 0) {
+                return false;
+            }
+
+            $this->place($request->user, $to->id);
+            $request->update(['status' => 'moved', 'waitlist_position' => null, 'proposed_chapter_id' => null]);
+            PlanetLog::record($request->chapter_id, 'moved', null, $request->user, $to->name);
+
+            return true;
         });
     }
 
+    // ── Ruoli dei collaboratori ──────────────────────────────────────────────
+
+    public function setRole(User $user, Chapter $chapter, ?PlanetRole $role, User $by): void
+    {
+        $current = $user->planetRole($chapter->id);
+        if ($current?->id === $role?->id) {
+            return;
+        }
+
+        $row = DB::table('chapter_member_roles')->where('chapter_id', $chapter->id)->where('user_id', $user->id);
+        match (true) {
+            $role === null => $row->delete(),
+            $current !== null => $row->update(['role_id' => $role->id, 'updated_at' => now()]),
+            default => DB::table('chapter_member_roles')->insert([
+                'chapter_id' => $chapter->id, 'user_id' => $user->id, 'role_id' => $role->id,
+                'created_at' => now(), 'updated_at' => now(),
+            ]),
+        };
+        PlanetAccess::forget($user->id);
+
+        $kind = $role ? 'role_given' : 'role_removed';
+        $name = ($role ?? $current)->name;
+        PlanetLog::record($chapter->id, $kind, $by, $user, $name);
+        $this->notify($user, new PlanetNoticeNotification(
+            $kind,
+            ['planet' => $chapter->name, 'role' => $name],
+            $role && PlanetAccess::chapterIds($user) !== [] ? route('planet-admin.show', $chapter->id) : route('dashboard')
+        ));
+    }
+
     /** Pianeta in cui l'utente aspetta di entrare, se non è già in nessun Pianeta. */
-    public function waitingFor(User $user): ?Chapter
+    public function waitingFor(User $user): ?ChapterJoinRequest
     {
         if ($user->planets()->exists()) {
             return null;
         }
 
-        return ChapterJoinRequest::query()->with('chapter')
+        return ChapterJoinRequest::query()->with(['chapter', 'proposedChapter'])->whereHas('chapter')
             ->where('user_id', $user->id)->whereIn('status', self::OPEN)
-            ->latest('id')->first()?->chapter;
+            ->latest('id')->first();
     }
 
     /**
@@ -237,6 +355,7 @@ class PlanetMembership
                 'reviewed_at'         => now(),
                 'created_user_id'     => $user->id,
             ]);
+            PlanetLog::record($chapterId, 'application_accepted', $reviewer, $user);
 
             return $user;
         });
@@ -272,6 +391,10 @@ class PlanetMembership
             'reviewed_by_user_id' => $reviewer->id,
             'reviewed_at'         => now(),
         ]);
+
+        if ($application->chapter_id) {
+            PlanetLog::record($application->chapter_id, 'application_rejected', $reviewer, note: $reason, name: $application->name);
+        }
 
         if ($sendEmail) {
             try {
@@ -322,11 +445,19 @@ class PlanetMembership
 
     private function queue(User $user, Chapter $chapter, string $message, ?User $invitedBy = null): ChapterJoinRequest
     {
+        // Chi era già in fila non perde il posto
+        $position = ChapterJoinRequest::query()->where('chapter_id', $chapter->id)->where('user_id', $user->id)
+            ->whereIn('status', self::OPEN)->value('waitlist_position');
+
         return ChapterJoinRequest::query()->updateOrCreate(
             ['chapter_id' => $chapter->id, 'user_id' => $user->id],
             [
                 'status' => 'waitlist',
-                'waitlist_position' => $chapter->nextWaitlistPosition(),
+                'waitlist_position' => $position ?? $chapter->nextWaitlistPosition(),
+                'waitlist_notified_at' => null,
+                'reminded_at' => null,
+                'escalated_at' => null,
+                'proposed_chapter_id' => null,
                 'message' => $message,
                 'invited_by_user_id' => $invitedBy?->id,
                 'admin_override' => false,
@@ -345,10 +476,10 @@ class PlanetMembership
     }
 
     /** Un avviso non inviato non deve mai bloccare l'iscrizione o la decisione. */
-    private function notify(User $user, object $notification): void
+    public function notify(User $user, Notification $notification): void
     {
         try {
-            $user->notify($notification);
+            $user->notify($notification->locale($user->locale ?: config('app.locale')));
         } catch (\Throwable $e) {
             report($e);
         }

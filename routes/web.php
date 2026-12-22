@@ -286,14 +286,19 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
             ->whereIn('section', PlanetAdminController::SECTIONS)->name('show');
         Route::post('/richieste/{joinRequest}/{decision}', [PlanetAdminController::class, 'decideRequest'])
             ->whereIn('decision', ['accetta', 'rifiuta'])->name('requests.decide');
+        Route::post('/richieste/{joinRequest}/proponi', [PlanetAdminController::class, 'propose'])->name('requests.propose');
         Route::post('/candidature/{application}/{decision}', [PlanetAdminController::class, 'decideApplication'])
             ->whereIn('decision', ['accetta', 'rifiuta'])->name('applications.decide');
+        Route::get('/membri/esporta', [PlanetAdminController::class, 'exportMembers'])->middleware('throttle:10,1')->name('members.export');
+        Route::patch('/membri/{user}/ruolo', [PlanetAdminController::class, 'updateRole'])->name('members.role');
         Route::delete('/membri/{user}', [PlanetAdminController::class, 'removeMember'])->name('members.remove');
         Route::post('/comunicazioni', [PlanetAdminController::class, 'announce'])->middleware('throttle:10,60')->name('announcements.store');
         Route::delete('/comunicazioni/{announcement}', [PlanetAdminController::class, 'destroyAnnouncement'])->name('announcements.destroy');
         Route::patch('/limiti', [PlanetAdminController::class, 'updateLimits'])->name('limits.update');
         Route::patch('/scheda', [PlanetAdminController::class, 'updateDetails'])->name('details.update');
     });
+    Route::post('/pianeta/proposta/{joinRequest}/{answer}', [PlanetAdminController::class, 'answerProposal'])
+        ->whereIn('answer', ['accetta', 'rifiuta'])->name('planet.proposal.answer');
     Route::get('/pianeta/{chapter}/comunicazioni', [PlanetAdminController::class, 'announcements'])
         ->whereNumber('chapter')->name('planet.announcements');
 

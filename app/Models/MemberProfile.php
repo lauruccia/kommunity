@@ -198,6 +198,13 @@ class MemberProfile extends Model
     }
 
     /** Tutte le professioni selezionate (M2M) */
+    /** Professione principale più le altre indicate. @return array<int> */
+    public function allProfessionIds(): array
+    {
+        return $this->professions()->pluck('professions.id')->push($this->profession_id)
+            ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
     public function professions(): BelongsToMany
     {
         return $this->belongsToMany(Profession::class, 'member_profile_profession');

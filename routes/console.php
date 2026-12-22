@@ -83,6 +83,19 @@ Schedule::command('kommunity:contact-reminders')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Comunicazioni programmate dai leader: ogni 5 minuti ──
+Schedule::command('kommunity:planet-announcements')
+    ->everyFiveMinutes()
+    ->withoutOverlapping()
+    ->runInBackground();
+
+// ── Posti liberi e richieste senza risposta: ogni ora, solo di giorno ──
+Schedule::command('kommunity:planet-requests')
+    ->hourlyAt(25)
+    ->between('8:00', '20:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Chat Pianeta temporanea: ogni notte cancella i messaggi oltre 30 giorni ──
 Schedule::command('kommunity:planet-chat-prune --days=30')
     ->dailyAt('03:40')

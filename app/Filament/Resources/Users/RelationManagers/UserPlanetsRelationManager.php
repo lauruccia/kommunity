@@ -158,20 +158,9 @@ class UserPlanetsRelationManager extends RelationManager
                     ->color('danger')
                     ->requiresConfirmation()
                     ->modalHeading('Rimuovere dal Pianeta?')
-                    ->modalDescription('L\'utente non sarà eliminato, ma perderà l\'accesso a questo Pianeta.')
+                    ->modalDescription('L\'utente non sarà eliminato, ma perderà l\'accesso a questo Pianeta e riceverà un avviso.')
                     ->action(function (Chapter $record): void {
-                        /** @var \App\Models\User $user */
-                        $user = $this->getOwnerRecord();
-
-                        \DB::table('chapter_members')
-                            ->where('chapter_id', $record->id)
-                            ->where('user_id', $user->id)
-                            ->delete();
-
-                        // Se era il pianeta attivo, resetta a null
-                        if ($user->memberProfile?->active_chapter_id === $record->id) {
-                            $user->memberProfile?->updateWithAdminOverride(['active_chapter_id' => null]);
-                        }
+                        app(\App\Services\PlanetMembership::class)->remove($this->getOwnerRecord(), $record, auth()->user());
 
                         Notification::make()
                             ->title('Utente rimosso dal Pianeta.')
