@@ -298,6 +298,12 @@ class MemberProfile extends Model
         return $this->resolvePublicMediaUrl($this->logo);
     }
 
+    /** Immagine del membro: la foto profilo o, se manca, il logo aziendale. */
+    public function displayImageUrl(): ?string
+    {
+        return $this->avatarUrl() ?: $this->logoUrl();
+    }
+
     public function introVideoUrl(): ?string
     {
         return $this->resolvePublicMediaUrl($this->intro_video);

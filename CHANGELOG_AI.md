@@ -15,6 +15,12 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-22 — K-Members: logo al posto dell'iniziale se manca la foto
+- File modificati: `app/Models/MemberProfile.php`, `resources/views/directory/index.blade.php`, `resources/views/members/show.blade.php`, `tests/Feature/NetworkingFeaturesTest.php`
+- Cosa è cambiato: l'elenco usa la stessa immagine della scheda membro (foto profilo o, se manca, logo aziendale), con `MemberProfile::displayImageUrl()`.
+- Motivazione: chi aveva caricato la foto solo nel campo logo si vedeva nella scheda ma non nell'elenco.
+- SQL eseguito: no, non serve
+
 ## 2026-12-22 — K-Match: calcolo reciproco e confronto (fase 2 di Smart Match)
 - File NUOVI: `app/Services/KMatch/PairPlanner.php`, `app/Filament/Resources/MatchComparisons/*`, `tests/Feature/KMatchReciprocalTest.php`
 - File modificati: `app/Services/KMatch/{KMatchService,KMatchScorer}.php`, `app/Models/MemberMatchSuggestion.php`, `app/Filament/Resources/{MemberMatchSuggestions/MemberMatchSuggestionResource,FeatureFlags/FeatureFlagResource}.php`, `lang/{it,en}/kmatch.php`

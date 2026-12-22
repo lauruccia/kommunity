@@ -200,9 +200,9 @@
 
                         <div class="member-avatar-wrap">
                             <div class="member-avatar-pin">
-                                @if ($profile->avatarUrl() || $profile->logoUrl())
+                                @if ($profile->displayImageUrl())
                                     <img
-                                        src="{{ $profile->avatarUrl() ?: $profile->logoUrl() }}"
+                                        src="{{ $profile->displayImageUrl() }}"
                                         alt="{{ $user->name }}"
                                         class="h-24 w-24 rounded-full border-4 border-white object-cover shadow-[0_12px_28px_rgba(38,52,63,0.18)]"
                                     >

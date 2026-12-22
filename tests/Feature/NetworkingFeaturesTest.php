@@ -456,6 +456,19 @@ class NetworkingFeaturesTest extends TestCase
         $this->get(route('calendar.feed', ['token' => $me->fresh()->calendar_token]))->assertOk();
     }
 
+    public function test_directory_shows_the_logo_when_the_profile_photo_is_missing(): void
+    {
+        $me = $this->member('Laura Elenco');
+        $this->member('Linda Logo', ['avatar' => null, 'logo' => 'members/logos/linda.jpg']);
+        $this->member('Marco Foto', ['avatar' => 'members/avatars/marco.jpg', 'logo' => 'members/logos/marco.jpg']);
+
+        $this->actingAs($me)->get(route('directory.index'))
+            ->assertOk()
+            ->assertSee('/media/members/logos/linda.jpg')
+            ->assertSee('/media/members/avatars/marco.jpg')
+            ->assertDontSee('/media/members/logos/marco.jpg');
+    }
+
     public function test_pages_render_with_all_new_flags_on(): void
     {
         foreach (['weekly_digest', 'member_reactivation', 'my_contacts', 'share_success', 'calendar_feed', 'opportunity_board'] as $f) {

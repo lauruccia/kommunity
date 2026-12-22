@@ -324,7 +324,7 @@
                         @php
                             $onepage = $member->user->memberOnepage ?? null;
 
-                            $photoUrl = $member->avatarUrl() ?: null;
+                            $photoUrl = $member->displayImageUrl();
 
                             $profession = $member->professions->first()?->name
                                 ?? $member->profession?->name
