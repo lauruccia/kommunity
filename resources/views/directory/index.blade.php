@@ -278,8 +278,9 @@
                     </a>
                     <span class="kd-sort">
                         <span>{{ __('directory.sort_label') }}</span>
-                        <a href="{{ route('directory.index', array_filter(array_merge($filters, ['sort' => null]))) }}" class="kd-chip {{ ($filters['sort'] ?? null) ? '' : 'is-on' }}">{{ __('directory.sort_random') }}</a>
-                        <a href="{{ route('directory.index', array_filter(array_merge($filters, ['sort' => 'affinity']))) }}" class="kd-chip {{ ($filters['sort'] ?? null) === 'affinity' ? 'is-on' : '' }}" title="{{ __('directory.sort_affinity_help') }}">💡 {{ __('directory.sort_affinity') }}</a>
+                        {{-- Senza scelta l'ordine è casuale: non lo mostriamo. Ricliccando un ordinamento attivo si torna lì. --}}
+                        <a href="{{ $toggleUrl('sort', 'name') }}" class="kd-chip {{ ($filters['sort'] ?? null) === 'name' ? 'is-on' : '' }}" title="{{ __('directory.sort_name_help') }}">{{ __('directory.sort_name') }}</a>
+                        <a href="{{ $toggleUrl('sort', 'affinity') }}" class="kd-chip {{ ($filters['sort'] ?? null) === 'affinity' ? 'is-on' : '' }}" title="{{ __('directory.sort_affinity_help') }}">💡 {{ __('directory.sort_affinity') }}</a>
                     </span>
                 </div>
 

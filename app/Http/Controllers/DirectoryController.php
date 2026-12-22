@@ -12,15 +12,14 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use App\Services\DirectorySearch;
 use App\Services\Features;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Schema;
 
 class DirectoryController extends Controller
 {
     /**
-     * Numero di minuti per cui mantenere stabile l'ordine random degli ID
-     * (riduce il "table scan" di ORDER BY RAND() su MySQL e tiene la
-     * paginazione coerente per l'utente).
+     * Ogni quanti minuti cambia l'ordine casuale di chi guarda. Il seme sta in
+     * sessione e si rinnova solo aprendo la prima pagina: chi sta sfogliando le
+     * pagine successive non vede persone ripetute o saltate.
      */
     private const RANDOM_SEED_TTL_MINUTES = 60;
 
@@ -43,7 +42,8 @@ class DirectoryController extends Controller
         $filters['search'] = trim((string) ($filters['search'] ?? '')) ?: null;
         $filters['available'] = $request->boolean('available') ? '1' : null;
         $filters['new'] = $request->boolean('new') ? '1' : null;
-        $filters['sort'] = ($filters['sort'] ?? null) === 'affinity' ? 'affinity' : null;
+        // Senza ordinamento scelto l'elenco è in ordine casuale (non è un'opzione visibile).
+        $filters['sort'] = in_array($filters['sort'] ?? null, ['affinity', 'name'], true) ? $filters['sort'] : null;
 
         // Ricerca "Chi può aiutarmi?": parole significative, ognuna deve comparire
         // in almeno un campo (nome, azienda, descrizione, servizi, competenze,
@@ -56,22 +56,15 @@ class DirectoryController extends Controller
             ? (int) $request->input('per_page')
             : 40;
 
-        // Ordine random pre-calcolato e cachato per 60 minuti.
-        // Su MySQL con > 5k profili, ORDER BY RAND() faceva full-table-scan
-        // ad ogni richiesta; ora prendiamo gli ID una volta, li mescoliamo
-        // a livello applicativo e li teniamo stabili per la paginazione.
         // Pianeta attivo dell'utente: la directory mostra solo i membri dello stesso Pianeta.
         // Usa chapter_members (non active_chapter_id) così anche chi ha più Pianeti
         // compare in tutti quelli di cui fa parte.
         $activePlanetId = $user->memberProfile?->active_chapter_id;
 
-        // Cache separata per pianeta → ordine random stabile per ogni contesto.
-        $cacheKey = 'directory.random_ids.planet.' . ($activePlanetId ?? 'all');
-
-        $orderedIds = Cache::remember(
-            $cacheKey,
-            now()->addMinutes(self::RANDOM_SEED_TTL_MINUTES),
-            fn () => MemberProfile::query()
+        // Ordine casuale: gli ID vengono mescolati qui con un seme, così l'ordine
+        // resta identico da una pagina all'altra (e si evita ORDER BY RAND()).
+        $orderedIds = $filters['sort'] === 'name' ? [] : $this->shuffleIds(
+            MemberProfile::query()
                 ->where('is_active', true)
                 ->where('is_visible_in_directory', true)
                 ->when($activePlanetId, fn ($q) =>
@@ -83,14 +76,9 @@ class DirectoryController extends Controller
                     )
                 )
                 ->pluck('id')
-                ->shuffle()
-                ->all()
+                ->all(),
+            $this->randomSeed($request)
         );
-
-        // FIELD(id, ...) ordina i record secondo la posizione nell'array di ID
-        // (compatibile MySQL/MariaDB; per SQLite locale c'è il fallback sotto).
-        $idsCsv     = implode(',', array_map('intval', $orderedIds));
-        $hasOrderBy = $idsCsv !== '';
 
         // Ordinamento "Più affini a me": punteggio K-Match tra me e ogni membro del Pianeta.
         $affinityDetails = $filters['sort'] === 'affinity'
@@ -120,7 +108,7 @@ class DirectoryController extends Controller
             ->when($filters['available'], fn (Builder $q) =>
                 $q->whereHas('availabilitySlots', fn (Builder $inner) => $inner->where('is_active', true))
             )
-            // Nuovi membri: entrati nel Pianeta negli ultimi 30 giorni
+            // Nuovi membri: entrati nel Pianeta negli ultimi 7 giorni
             // (se manca la data di ingresso, conta la data di registrazione).
             ->when($filters['new'], fn (Builder $q) => $q->where(function (Builder $inner) use ($activePlanetId): void {
                 $since = now()->subDays(DirectorySearch::NEW_MEMBER_DAYS);
@@ -152,16 +140,12 @@ class DirectoryController extends Controller
             ->when($filters['chapter'] ?? null, fn (Builder $q, string $chapter) =>
                 $q->where('active_chapter_id', $chapter)
             )
-            ->when($affinityOrder !== null, function (Builder $q) use ($affinityOrder): void {
-                $this->orderByIds($q, array_keys($affinityOrder));
-            }, function (Builder $q) use ($hasOrderBy, $orderedIds): void {
-                if ($hasOrderBy) {
-                    $this->orderByIds($q, $orderedIds);
-                } else {
-                    // Fallback: nessun ID in cache (DB vuoto)
-                    $q->orderBy('member_profiles.id');
-                }
-            })
+            ->when($filters['sort'] === 'name',
+                fn (Builder $q) => $q->orderByRaw('LOWER(TRIM(users.name))'),
+                fn (Builder $q) => $this->orderByIds($q, $affinityOrder !== null ? array_keys($affinityOrder) : $orderedIds)
+            )
+            // A parità di posizione (es. omonimi) l'ordine resta fisso tra le pagine.
+            ->orderBy('member_profiles.id')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -234,13 +218,44 @@ class DirectoryController extends Controller
         ]);
     }
 
+    /** Seme dell'ordine casuale di chi guarda: si rinnova solo dalla prima pagina. */
+    private function randomSeed(Request $request): string
+    {
+        $saved = $request->session()->get('directory.random');
+        $expired = ! is_array($saved)
+            || ($saved['at'] ?? 0) < now()->subMinutes(self::RANDOM_SEED_TTL_MINUTES)->getTimestamp();
+
+        if (! isset($saved['seed']) || ($expired && (int) $request->input('page', 1) <= 1)) {
+            $saved = ['seed' => bin2hex(random_bytes(8)), 'at' => now()->getTimestamp()];
+            $request->session()->put('directory.random', $saved);
+        }
+
+        return $saved['seed'];
+    }
+
+    /**
+     * Mescola gli ID in modo ripetibile: stesso seme, stesso ordine. Chi entra o
+     * esce dall'elenco non cambia la posizione relativa degli altri.
+     *
+     * @param  array<int,int>  $ids
+     * @return array<int,int>
+     */
+    private function shuffleIds(array $ids, string $seed): array
+    {
+        $keys = [];
+        foreach ($ids as $id) {
+            $keys[(int) $id] = md5($seed . '.' . $id);
+        }
+        asort($keys, SORT_STRING);
+
+        return array_keys($keys);
+    }
+
     /** Ordina i risultati secondo l'elenco di ID (FIELD su MySQL/MariaDB, CASE su SQLite). */
     private function orderByIds(Builder $q, array $ids): void
     {
         $ids = array_values(array_map('intval', $ids));
         if ($ids === []) {
-            $q->orderBy('member_profiles.id');
-
             return;
         }
 

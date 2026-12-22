@@ -123,15 +123,66 @@ class NetworkingFeaturesTest extends TestCase
         AvailabilitySlot::query()->create(['user_id' => $slot->id, 'weekday' => 2, 'starts_at' => '09:00', 'ends_at' => '12:00', 'is_active' => true]);
         $this->member('Nina Nuova', [], null, now()->subDays(5));
         $this->member('Oscar Vecchio');
+        $this->member('Otto Giorni', [], null, now()->subDays(8)); // "nuovo" dura una settimana
 
         $this->actingAs($me)->get(route('directory.index', ['available' => 1]))
             ->assertOk()->assertSee('Paolo Slot')->assertDontSee('Oscar Vecchio');
 
         $this->actingAs($me)->get(route('directory.index', ['new' => 1]))
-            ->assertOk()->assertSee('Nina Nuova')->assertDontSee('Oscar Vecchio');
+            ->assertOk()->assertSee('Nina Nuova')->assertDontSee('Oscar Vecchio')->assertDontSee('Otto Giorni');
 
         $this->actingAs($me)->get(route('directory.index', ['sort' => 'affinity']))
             ->assertOk()->assertSee('Oscar Vecchio');
+    }
+
+    /** @return array<int,int> ID dei profili di una pagina, nell'ordine mostrato */
+    private function directoryPage(User $viewer, array $params = []): array
+    {
+        return $this->actingAs($viewer)->get(route('directory.index', $params))->assertOk()
+            ->viewData('members')->getCollection()->pluck('id')->all();
+    }
+
+    public function test_directory_default_order_is_random_hidden_and_stable_across_pages(): void
+    {
+        $me = $this->member('Laura Cerca');
+        foreach (range(1, 95) as $i) {
+            $this->member('Membro ' . $i);
+        }
+
+        $first = $this->directoryPage($me);
+        // L'ora scade mentre si sfoglia: le pagine successive restano nello stesso ordine.
+        $this->travel(61)->minutes();
+        $all = array_merge($first, $this->directoryPage($me, ['page' => 2]), $this->directoryPage($me, ['page' => 3]));
+
+        $this->assertCount(96, $all);
+        $this->assertCount(96, array_unique($all), 'Nessuno deve ripetersi o mancare tra le pagine');
+        $sorted = $all;
+        sort($sorted);
+        $this->assertNotSame($sorted, $all);
+
+        // Riaprendo la prima pagina dopo un'ora l'ordine cambia.
+        $this->assertNotSame($first, $this->directoryPage($me));
+
+        $this->actingAs($me)->get(route('directory.index'))->assertDontSee('Casuale')->assertSee('A-Z');
+    }
+
+    public function test_directory_sorts_by_name_across_pages_and_keeps_the_choice(): void
+    {
+        $me = $this->member('laura cerca');
+        foreach (range(1, 45) as $i) {
+            $this->member(sprintf('Omonimo %02d', intdiv($i, 3)));
+        }
+        $this->member('anna minuscola');
+        $this->member('Zeno Ultimo');
+
+        $page1 = $this->actingAs($me)->get(route('directory.index', ['sort' => 'name']))->assertOk()->viewData('members');
+        $page2 = $this->actingAs($me)->get($page1->nextPageUrl())->assertOk()->viewData('members');
+        $names = $page1->getCollection()->concat($page2->getCollection())->map(fn ($m) => $m->user->name);
+
+        $this->assertSame('anna minuscola', $names->first());
+        $this->assertSame('laura cerca', $names->get(1));
+        $this->assertSame('Zeno Ultimo', $names->last());
+        $this->assertCount(48, $page1->getCollection()->concat($page2->getCollection())->pluck('id')->unique());
     }
 
     public function test_directory_affinity_badge_explains_where_the_percentage_comes_from(): void

@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class DirectorySearch
 {
-    public const NEW_MEMBER_DAYS = 30;
+    public const NEW_MEMBER_DAYS = 7;
     public const MAX_TERMS = 6;
     public const AFFINITY_CACHE_MINUTES = 30;
 
