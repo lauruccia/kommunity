@@ -82,6 +82,8 @@
             'f_profession'   => 'Professione / attività',
             'f_submit'       => 'Invia la tua proposta',
             'f_privacy'      => 'I dati saranno usati solo per valutare la proposta.',
+            'f_statute'      => 'Ho letto e accetto lo :link',
+            'f_statute_link' => 'Statuto di Kommunity',
             'join_success_title' => 'Proposta ricevuta',
             'join_success_text'  => 'Il tuo profilo è ora in valutazione: ti risponderemo via email al più presto.',
         ],
@@ -123,6 +125,8 @@
             'f_profession'   => 'Profession / business',
             'f_submit'       => 'Send your proposal',
             'f_privacy'      => 'Your data will only be used to evaluate your proposal.',
+            'f_statute'      => 'I have read and accept the :link',
+            'f_statute_link' => 'Kommunity Statute',
             'join_success_title' => 'Proposal received',
             'join_success_text'  => 'Your profile is under review: we\'ll get back to you by email soon.',
         ],
@@ -164,6 +168,8 @@
             'f_profession'   => 'Profession / activité',
             'f_submit'       => 'Envoyer votre proposition',
             'f_privacy'      => 'Vos données ne seront utilisées que pour évaluer votre proposition.',
+            'f_statute'      => 'J\'ai lu et j\'accepte les :link',
+            'f_statute_link' => 'Statuts de Kommunity',
             'join_success_title' => 'Proposition reçue',
             'join_success_text'  => 'Votre profil est en cours d\'évaluation : nous vous répondrons par email au plus vite.',
         ],
@@ -205,6 +211,8 @@
             'f_profession'   => 'Profesión / actividad',
             'f_submit'       => 'Enviar tu propuesta',
             'f_privacy'      => 'Tus datos solo se usarán para evaluar la propuesta.',
+            'f_statute'      => 'He leído y acepto los :link',
+            'f_statute_link' => 'Estatutos de Kommunity',
             'join_success_title' => 'Propuesta recibida',
             'join_success_text'  => 'Tu perfil está en evaluación: te responderemos por email lo antes posible.',
         ],
@@ -246,6 +254,8 @@
             'f_profession'   => 'Beruf / Tätigkeit',
             'f_submit'       => 'Vorschlag senden',
             'f_privacy'      => 'Deine Daten werden nur zur Prüfung des Vorschlags verwendet.',
+            'f_statute'      => 'Ich habe die :link gelesen und akzeptiere sie',
+            'f_statute_link' => 'Satzung von Kommunity',
             'join_success_title' => 'Vorschlag erhalten',
             'join_success_text'  => 'Dein Profil wird geprüft: wir melden uns so bald wie möglich per E-Mail.',
         ],
@@ -287,6 +297,8 @@
             'f_profession'   => 'Profesie / activitate',
             'f_submit'       => 'Trimite propunerea',
             'f_privacy'      => 'Datele vor fi folosite doar pentru evaluarea propunerii.',
+            'f_statute'      => 'Am citit și accept :link',
+            'f_statute_link' => 'Statutul Kommunity',
             'join_success_title' => 'Propunere primită',
             'join_success_text'  => 'Profilul tău este în evaluare: îți vom răspunde prin email cât mai curând.',
         ],
@@ -904,6 +916,8 @@
 
                     <label for="kj-profession">{{ $t['f_profession'] }}</label>
                     <input type="text" id="kj-profession" name="profession" value="{{ old('profession') }}" required>
+
+                    <x-statute-consent :text="$t['f_statute']" :link="$t['f_statute_link']" />
 
                     {{-- Anti-spam: honeypot, tempo minimo, Turnstile (se configurato) --}}
                     <x-spam-guard :locale="$locale" />

@@ -7,6 +7,7 @@ use App\Mail\InvitationAcceptedMail;
 use App\Models\ChapterInvitation;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\Statute;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -131,6 +132,8 @@ class RegisteredUserController extends Controller
             }
         }
 
+        $statutePage = Statute::page();
+
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
@@ -138,7 +141,9 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'invited_by_name' => ['required', 'string', 'max:255', 'regex:/^\S+\s+\S+.*$/'],
             'referral_code' => ['nullable', 'string', 'exists:users,referral_code'],
+            ...Statute::rules($statutePage),
         ], [
+            ...Statute::messages(),
             'phone.required' => 'Il numero di telefono e obbligatorio.',
             'phone.regex' => 'Inserisci un numero di telefono valido.',
             'invited_by_name.required' => 'Il campo Invitato da e obbligatorio.',
@@ -159,6 +164,9 @@ class RegisteredUserController extends Controller
             ]);
         }
 
+        // Prima di creare l'utente: vuoto se lo Statuto non è pubblicato
+        $statuteAcceptance = Statute::acceptance($statutePage);
+
         $user = User::create([
             'name' => $request->name,
             'email' => $request->email,
@@ -166,6 +174,10 @@ class RegisteredUserController extends Controller
             'invited_by_user_id' => $inviter?->id,
             'invited_by_name' => $inviter?->name ?? $request->string('invited_by_name')->toString(),
         ]);
+
+        if ($statuteAcceptance) {
+            $user->forceFill($statuteAcceptance)->saveQuietly();
+        }
 
         $user->assignRole(Role::findOrCreate('membro'));
         $user->memberProfile()->update([

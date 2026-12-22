@@ -6,6 +6,7 @@ use App\Filament\Resources\Pages\Pages\CreatePage;
 use App\Filament\Resources\Pages\Pages\EditPage;
 use App\Filament\Resources\Pages\Pages\ListPages;
 use App\Models\Page;
+use App\Services\Statute;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -98,7 +99,9 @@ class PageResource extends Resource
                 ->components([
                     Toggle::make('is_published')
                         ->label('Pubblicata')
-                        ->helperText('Solo le pagine pubblicate sono visibili sul sito'),
+                        ->helperText(fn (?Page $record): string => $record?->slug === Statute::PAGE_SLUG
+                            ? 'Attenzione: appena pubblichi lo Statuto, accettarlo diventa obbligatorio per registrarsi e candidarsi. Se lo togli dalla pubblicazione, la richiesta sparisce.'
+                            : 'Solo le pagine pubblicate sono visibili sul sito'),
 
                     Toggle::make('show_in_nav')
                         ->label('Mostra nel menu in alto')

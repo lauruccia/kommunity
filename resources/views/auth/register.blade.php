@@ -124,6 +124,11 @@
                 }
                 </script>
 
+                <div>
+                    <x-statute-consent />
+                    <x-input-error :messages="$errors->get('statute_accepted')" class="mt-2" />
+                </div>
+
                 <div class="flex items-center justify-between pt-1">
                     <a href="{{ route('login') }}"
                        style="font-size:0.875rem; color:rgba(154,216,74,0.9); text-decoration:underline; text-underline-offset:3px;"

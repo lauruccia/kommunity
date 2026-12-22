@@ -214,6 +214,12 @@ class UserResource extends Resource
                     ->getStateUsing(fn (User $record): ?string => $record->email_verified_at?->format('d/m/Y H:i'))
                     ->placeholder('No')
                     ->toggleable(isToggledHiddenByDefault: true),
+                TextColumn::make('statute_accepted_at')
+                    ->label('Statuto accettato il')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('No')
+                    ->visible(fn (): bool => \App\Services\Statute::isActive())
+                    ->toggleable(),
                 TextColumn::make('created_at')
                     ->label('Creato il')
                     ->dateTime('d/m/Y H:i')

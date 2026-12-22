@@ -46,12 +46,15 @@ class MembershipApplication extends Model
         'reviewed_by_user_id',
         'reviewed_at',
         'created_user_id',
+        'statute_accepted_at',
+        'statute_version_id',
     ];
 
     protected function casts(): array
     {
         return [
-            'reviewed_at' => 'datetime',
+            'reviewed_at'         => 'datetime',
+            'statute_accepted_at' => 'datetime',
         ];
     }
 

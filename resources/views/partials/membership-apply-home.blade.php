@@ -110,6 +110,8 @@
                         <p class="apply-hint">{{ __('application.form_referrer_hint') }}</p>
                     </div>
 
+                    <x-statute-consent />
+
                     {{-- Anti-spam: honeypot, tempo minimo, Turnstile (se configurato) --}}
                     <x-spam-guard />
 

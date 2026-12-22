@@ -9,6 +9,7 @@ use App\Models\MembershipApplication;
 use App\Models\User;
 use App\Notifications\NewMembershipApplicationNotification;
 use App\Services\FormSpamGuard;
+use App\Services\Statute;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -50,6 +51,8 @@ class MembershipApplicationController extends Controller
                 ->withErrors(['captcha' => __('application.v_captcha_failed')]);
         }
 
+        $statutePage = Statute::page();
+
         $validated = $request->validate([
             // Nome e cognome: solo lettere (anche accentate), spazi, apostrofi, punti e trattini
             'name'           => ['required', 'string', 'max:100', 'regex:/^[\pL\pM\'’.-]+(\s+[\pL\pM\'’.-]+)+$/u', 'not_regex:' . self::NO_LINKS_REGEX],
@@ -61,7 +64,9 @@ class MembershipApplicationController extends Controller
             'referrer_name'  => ['nullable', 'string', 'max:100', 'not_regex:' . self::NO_LINKS_REGEX],
             'card_slug'      => ['nullable', 'string', 'max:255'],
             'locale'         => ['nullable', 'string', 'max:5'],
+            ...Statute::rules($statutePage),
         ], [
+            ...Statute::messages(),
             'name.max'                => __('application.v_name_full'),
             'name.not_regex'          => __('application.v_no_links'),
             'phone.max'               => __('application.v_phone_valid'),
@@ -156,6 +161,7 @@ class MembershipApplicationController extends Controller
             'referrer_name'     => filled($validated['referrer_name'] ?? null) ? trim($validated['referrer_name']) : null,
             'locale'            => $locale,
             'status'            => MembershipApplication::STATUS_PENDING,
+            ...Statute::acceptance($statutePage),
         ]);
 
         // ── Email di conferma al candidato (mai bloccante) ───────────────────

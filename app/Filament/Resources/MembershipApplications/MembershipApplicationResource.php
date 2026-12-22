@@ -8,6 +8,7 @@ use App\Mail\MembershipRejectedMail;
 use App\Models\Chapter;
 use App\Models\MembershipApplication;
 use App\Models\User;
+use App\Services\Statute;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -130,6 +131,12 @@ class MembershipApplicationResource extends Resource
                     ->badge()
                     ->color(fn (MembershipApplication $r): string => $r->statusColor())
                     ->formatStateUsing(fn (MembershipApplication $r): string => $r->statusLabel()),
+
+                TextColumn::make('statute_accepted_at')
+                    ->label('Statuto accettato il')
+                    ->dateTime('d/m/Y H:i')
+                    ->placeholder('No')
+                    ->visible(fn (): bool => Statute::isActive()),
 
                 TextColumn::make('reviewedBy.name')
                     ->label('Revisionata da')
@@ -275,6 +282,14 @@ class MembershipApplicationResource extends Resource
                 // Email verificata: l'ammissione è passata dal vaglio admin e
                 // il link "imposta password" viene spedito proprio a questa email.
                 $user->forceFill(['email_verified_at' => now()])->saveQuietly();
+
+                // Statuto accettato con la candidatura: vale anche per l'account
+                if ($record->statute_accepted_at) {
+                    $user->forceFill([
+                        'statute_accepted_at' => $record->statute_accepted_at,
+                        'statute_version_id'  => $record->statute_version_id,
+                    ])->saveQuietly();
+                }
 
                 $user->assignRole(Role::findOrCreate('membro'));
 

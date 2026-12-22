@@ -81,6 +81,7 @@ class User extends Authenticatable implements FilamentUser, MustVerifyEmail
             'email_preferences'      => 'array',
             'card_label_flag'        => 'boolean',
             'card_label_flagged_at'  => 'datetime',
+            'statute_accepted_at'    => 'datetime',
         ];
     }
 
