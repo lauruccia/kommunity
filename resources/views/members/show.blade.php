@@ -173,23 +173,7 @@
                             <svg class="h-3.5 w-3.5 text-stone-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
                         </a>
                     @endif
-                    {{-- Apre la pagina messaggi con il destinatario precompilato. NESSUN invio automatico. --}}
-                    <a href="{{ route('conversations.index', ['to' => $user->id]) }}"
-                       class="km-button-secondary inline-flex w-full items-center justify-center">
-                        Messaggio diretto
-                    </a>
-
-                    @if (\App\Services\Features::enabled('my_contacts'))
-                        <a href="{{ route('contacts.index', ['persona' => $user->id]) }}#u-{{ $user->id }}"
-                           class="km-button-secondary inline-flex w-full items-center justify-center">
-                            📇 {{ __('contacts.save_from_profile') }}
-                        </a>
-                    @endif
-                    {{-- Pannello unico "Prenota con …": calendario con date vere. NESSUN invio automatico. --}}
-                    <a href="{{ route('one-to-ones.book', ['user' => $user->id, 'da' => 'profile']) }}"
-                       class="inline-flex w-full items-center justify-center rounded-full border border-transparent bg-[color:var(--km-accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(66,98,64,0.25)] transition hover:bg-[color:var(--km-accent-strong)]">
-                        {{ __('oto.cta_book') }}
-                    </a>
+                    @include('members._actions')
                 </div>
             @endif
         </div>
@@ -273,11 +257,11 @@
                             </div>
 
                             @if ($viewerIsAuthenticated && ! $viewerIsOwner)
-                                <div class="hidden flex-col items-end gap-3 sm:flex">
+                                <div class="km-profile-side hidden flex-col gap-3 sm:flex">
                                     {{-- Referenze ricevute sopra il pulsante --}}
                                     @if (!empty($receivedReferralsCount) && $receivedReferralsCount > 0)
                                         <a href="{{ route('members.referrals', $onepage->slug) }}"
-                                           class="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-2 transition hover:bg-amber-100">
+                                           class="flex items-center justify-center gap-2 rounded-2xl bg-amber-50 px-4 py-2 transition hover:bg-amber-100">
                                             @if (!empty($receivedReferralsAvgPriority))
                                                 <span class="flex gap-0.5">
                                                     @for ($i = 1; $i <= 5; $i++)
@@ -289,25 +273,7 @@
                                             <svg class="h-3.5 w-3.5 text-stone-400" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
                                         </a>
                                     @endif
-                                    <div class="flex flex-wrap gap-3">
-                                        {{-- Apre la pagina messaggi con il destinatario precompilato. NESSUN invio automatico. --}}
-                                        <a href="{{ route('conversations.index', ['to' => $user->id]) }}"
-                                           class="km-button-secondary inline-flex items-center justify-center">
-                                            Messaggio diretto
-                                        </a>
-
-                                        @if (\App\Services\Features::enabled('my_contacts'))
-                                            <a href="{{ route('contacts.index', ['persona' => $user->id]) }}#u-{{ $user->id }}"
-                                               class="km-button-secondary inline-flex items-center justify-center">
-                                                📇 {{ __('contacts.save_from_profile') }}
-                                            </a>
-                                        @endif
-                                        {{-- Pannello unico "Prenota con …": calendario con date vere. NESSUN invio automatico. --}}
-                                        <a href="{{ route('one-to-ones.book', ['user' => $user->id, 'da' => 'profile']) }}"
-                                           class="inline-flex items-center justify-center rounded-full border border-transparent bg-[color:var(--km-accent)] px-5 py-3 text-sm font-semibold text-white shadow-[0_16px_36px_rgba(66,98,64,0.28)] transition hover:bg-[color:var(--km-accent-strong)]">
-                                            {{ __('oto.cta_book') }}
-                                        </a>
-                                    </div>
+                                    @include('members._actions')
                                 </div>
                             @endif
                         </div>

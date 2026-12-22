@@ -299,6 +299,34 @@ nav .space-x-8 > a { flex-shrink: 0; }
     border-color: rgba(139, 197, 63, .35);
 }
 
+/* Azioni nella pagina personale: colonna di pulsanti tutti uguali */
+.km-profile-side { flex: 0 0 15.5rem; width: 15.5rem; }
+.km-profile-actions { display: grid; gap: .6rem; width: 100%; }
+.km-profile-actions > a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 46px;
+    padding: .6rem 1rem;
+    border-radius: 1rem;
+    font-size: .875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+}
+.km-profile-actions > a:hover { transform: none; }
+.km-profile-action-main {
+    background: var(--km-accent);
+    border: 1px solid var(--km-accent);
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(66, 98, 64, .22);
+    transition: background var(--km-transition);
+}
+.km-profile-action-main:hover { background: var(--km-accent-strong); }
+
 /* ─── 7. INPUT ──────────────────────────────────────────────────────────── */
 
 .km-input {
