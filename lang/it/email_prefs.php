@@ -19,6 +19,8 @@ return [
     'cat_referrals_help'  => 'Referenze ricevute, confermate e valori dichiarati.',
     'cat_events'          => 'Eventi',
     'cat_events_help'     => 'Inviti e promemoria degli eventi.',
+    'cat_announcements'      => 'Comunicazioni del Pianeta',
+    'cat_announcements_help' => 'Le comunicazioni dei leader ai membri del tuo Pianeta.',
     'cat_matches'         => 'K-Match',
     'cat_matches_help'    => 'Nuovi match, promemoria e richiesta di feedback.',
 

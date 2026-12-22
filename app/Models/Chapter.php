@@ -22,6 +22,7 @@ class Chapter extends Model
         'city_id',
         'leader_id',
         'cover_image',
+        'max_members',
         'max_members_per_profession',
         'enforce_profession_limit',
         'is_active',
@@ -35,7 +36,27 @@ class Chapter extends Model
             'is_invite_only' => 'boolean',
             'enforce_profession_limit' => 'boolean',
             'max_members_per_profession' => 'integer',
+            'max_members' => 'integer',
         ];
+    }
+
+    /** Il Pianeta ha raggiunto il numero massimo di membri? (max_members vuoto = nessun limite) */
+    public function isFull(): bool
+    {
+        return $this->max_members !== null && $this->activeMembers()->count() >= $this->max_members;
+    }
+
+    public function hasActiveMember(int $userId): bool
+    {
+        return $this->activeMembers()->where('users.id', $userId)->exists();
+    }
+
+    /** "28 / 30" con il limite, "28" senza. */
+    public function occupancyLabel(): string
+    {
+        $count = $this->activeMembers()->count();
+
+        return $this->max_members !== null ? $count.' / '.$this->max_members : (string) $count;
     }
 
     /**
@@ -53,9 +74,9 @@ class Chapter extends Model
     }
 
     /**
-     * Prossima posizione in lista d'attesa per questo Pianeta e professione.
+     * Prossima posizione in lista d'attesa per questo Pianeta.
      */
-    public function nextWaitlistPosition(int $professionId): int
+    public function nextWaitlistPosition(): int
     {
         $max = \DB::table('chapter_join_requests')
             ->where('chapter_id', $this->id)

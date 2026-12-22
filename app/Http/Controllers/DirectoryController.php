@@ -23,13 +23,19 @@ class DirectoryController extends Controller
      */
     private const RANDOM_SEED_TTL_MINUTES = 60;
 
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request): View|\Illuminate\Http\RedirectResponse
     {
         // ── Gate abbonamento ─────────────────────────────────────────────────
         // La directory è accessibile solo ai membri con abbonamento attivo.
         // Se nessun piano è configurato (piattaforma in fase di setup), si
         // lascia passare tutti per non bloccare il lancio operativo.
         $user = $request->user();
+
+        // In attesa di entrare in un Pianeta (o non accettato): l'elenco membri non è ancora per lui
+        if (app(\App\Services\PlanetMembership::class)->isLeftOut($user)) {
+            return redirect()->route('dashboard')->with('error', __('planet_admin.left_out'));
+        }
+
         $subscriptionPlansExist = \App\Models\SubscriptionPlan::query()->where('is_active', true)->exists();
 
         if ($subscriptionPlansExist && ! $user->hasDirectoryAccess()) {

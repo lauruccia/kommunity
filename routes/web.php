@@ -25,6 +25,7 @@ use App\Http\Controllers\CardController;
 use App\Http\Controllers\ChapterInviteController;
 use App\Http\Controllers\MembershipApplicationController;
 use App\Http\Controllers\MyInvitesController;
+use App\Http\Controllers\PlanetAdminController;
 use App\Http\Controllers\PlanetChatController;
 use App\Http\Controllers\PlanetContextController;
 use App\Http\Controllers\EmailPreferencesController;
@@ -202,6 +203,8 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::post('/events/{event}/register', [EventController::class, 'register'])->name('events.register');
     Route::delete('/events/{event}/register', [EventController::class, 'unregister'])->name('events.unregister');
     Route::post('/events/{event}/invite', [EventController::class, 'invite'])->name('events.invite');
+    Route::get('/events/{event}/modifica', [EventController::class, 'edit'])->name('events.edit');
+    Route::patch('/events/{event}', [EventController::class, 'update'])->name('events.update');
     Route::patch('/events/{event}/cancel', [EventController::class, 'cancel'])->name('events.cancel');
 
     Route::get('/forum', [ForumController::class, 'index'])->name('forum.index');
@@ -275,6 +278,24 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::post('/bacheca/{post}/rispondi', [OpportunityBoardController::class, 'reply'])->middleware('throttle:20,1')->name('board.reply');
     Route::post('/bacheca/{post}/chiudi', [OpportunityBoardController::class, 'close'])->name('board.close');
     Route::delete('/bacheca/{post}', [OpportunityBoardController::class, 'destroy'])->name('board.destroy');
+
+    // ── Gestione Pianeta: leader e collaboratori, secondo i permessi dati dall'admin ──
+    Route::get('/pianeta/gestione', [PlanetAdminController::class, 'index'])->name('planet-admin.index');
+    Route::prefix('/pianeta/{chapter}/gestione')->whereNumber('chapter')->name('planet-admin.')->group(function () {
+        Route::get('/{section?}', [PlanetAdminController::class, 'show'])
+            ->whereIn('section', PlanetAdminController::SECTIONS)->name('show');
+        Route::post('/richieste/{joinRequest}/{decision}', [PlanetAdminController::class, 'decideRequest'])
+            ->whereIn('decision', ['accetta', 'rifiuta'])->name('requests.decide');
+        Route::post('/candidature/{application}/{decision}', [PlanetAdminController::class, 'decideApplication'])
+            ->whereIn('decision', ['accetta', 'rifiuta'])->name('applications.decide');
+        Route::delete('/membri/{user}', [PlanetAdminController::class, 'removeMember'])->name('members.remove');
+        Route::post('/comunicazioni', [PlanetAdminController::class, 'announce'])->middleware('throttle:10,60')->name('announcements.store');
+        Route::delete('/comunicazioni/{announcement}', [PlanetAdminController::class, 'destroyAnnouncement'])->name('announcements.destroy');
+        Route::patch('/limiti', [PlanetAdminController::class, 'updateLimits'])->name('limits.update');
+        Route::patch('/scheda', [PlanetAdminController::class, 'updateDetails'])->name('details.update');
+    });
+    Route::get('/pianeta/{chapter}/comunicazioni', [PlanetAdminController::class, 'announcements'])
+        ->whereNumber('chapter')->name('planet.announcements');
 
     // ── Statistiche per i leader di Pianeta (flag leader_stats) ──
     Route::get('/pianeta/statistiche', [LeaderStatsController::class, 'index'])->name('leader-stats.index');

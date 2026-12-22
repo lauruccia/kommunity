@@ -14,7 +14,10 @@ use Illuminate\Support\Str;
  * Permessi disponibili:
  *   forum.moderate   → può eliminare/bloccare post e thread nel pianeta
  *   members.invite   → può inviare inviti al pianeta
- *   members.manage   → può aggiungere/rimuovere membri dal pianeta
+ *   members.approve  → può accettare/rifiutare candidature e richieste di ingresso
+ *   members.manage   → può rimuovere membri dal pianeta
+ *   limits.manage    → può cambiare numero massimo di membri e limite per professione
+ *   planet.edit      → può modificare descrizione e copertina
  *   events.manage    → può creare/modificare/cancellare eventi del pianeta
  *   content.pin      → può mettere in evidenza contenuti
  *   announcements    → può pubblicare annunci nel pianeta
@@ -65,10 +68,19 @@ class PlanetRole extends Model
         return [
             'forum.moderate'  => 'Forum – moderare post e thread',
             'members.invite'  => 'Utenti – inviare inviti al pianeta',
-            'members.manage'  => 'Utenti – aggiungere e rimuovere utenti',
+            'members.approve' => 'Utenti – accettare o rifiutare candidature e richieste',
+            'members.manage'  => 'Utenti – rimuovere utenti dal pianeta',
             'events.manage'   => 'Eventi – creare e gestire eventi del pianeta',
+            'limits.manage'   => 'Limiti – numero massimo di membri e professioni',
+            'planet.edit'     => 'Scheda – descrizione e copertina del pianeta',
             'content.pin'     => 'Contenuti – mettere in evidenza',
             'announcements'   => 'Annunci – pubblicare annunci nel pianeta',
         ];
+    }
+
+    /** Permessi assegnabili al singolo leader (Pianeti › Leader › Permessi). */
+    public static function leaderPermissions(): array
+    {
+        return array_intersect_key(self::availablePermissions(), array_flip(\App\Support\PlanetAccess::ALL));
     }
 }

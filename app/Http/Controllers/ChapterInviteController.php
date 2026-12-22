@@ -89,7 +89,12 @@ class ChapterInviteController extends Controller
         /** @var \App\Models\User $user */
         $user = Auth::user();
 
-        $invitation->accept($user);
+        if (! $invitation->accept($user)) {
+            session()->forget('chapter_invitation_token');
+
+            return redirect()->route('dashboard')
+                ->with('success', __('planet_admin.waiting_toast', ['planet' => $invitation->chapter?->name]));
+        }
 
         // Notifica email al leader/invitante
         if ($invitation->invitedBy && $invitation->invitedBy->email) {

@@ -185,7 +185,7 @@
                 <div class="km-portal-panel p-6">
                     <p class="text-xs uppercase tracking-[0.24em] text-white/60">Gestione</p>
                     <div class="mt-4 grid gap-2">
-                        <a href="{{ url('/admin/events/' . $event->id . '/edit') }}"
+                        <a href="{{ route('events.edit', $event) }}"
                            class="block w-full rounded-full border border-white/10 bg-white/10 px-4 py-3 text-center text-sm font-semibold text-white/80 transition hover:bg-white/15">
                             Modifica evento
                         </a>

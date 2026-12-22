@@ -34,5 +34,6 @@ return [
     'contacts' => 'I miei contatti',
     'qr_card' => 'Il mio QR',
     'leader_stats' => 'Statistiche Pianeta',
+    'planet_admin' => 'Gestione Pianeta',
     'group_leader' => 'Leader',
 ];

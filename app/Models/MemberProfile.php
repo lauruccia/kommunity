@@ -138,7 +138,7 @@ class MemberProfile extends Model
 
             if ($assignedProfessionals >= $chapter->max_members_per_profession) {
                 if ($profile->user_id) {
-                    $position = $chapter->nextWaitlistPosition($profile->profession_id);
+                    $position = $chapter->nextWaitlistPosition();
 
                     \DB::table('chapter_join_requests')->updateOrInsert(
                         ['chapter_id' => $profile->active_chapter_id, 'user_id' => $profile->user_id],

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Mail\InvitationAcceptedMail;
+use App\Models\Chapter;
 use App\Models\ChapterInvitation;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\PlanetMembership;
 use App\Services\Statute;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -208,12 +210,8 @@ class RegisteredUserController extends Controller
             }
 
             if ($inviterPlanetId) {
-                $user->memberProfile?->updateWithAdminOverride(['active_chapter_id' => $inviterPlanetId]);
-
-                DB::table('chapter_members')->updateOrInsert(
-                    ['chapter_id' => $inviterPlanetId, 'user_id' => $user->id],
-                    ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
-                );
+                // Pianeta al completo: l'account si crea comunque, la richiesta va in lista d'attesa
+                app(PlanetMembership::class)->join($user, Chapter::query()->findOrFail($inviterPlanetId), $inviter);
             }
 
             $request->session()->forget('referral_planet_slug');
@@ -233,10 +231,10 @@ class RegisteredUserController extends Controller
 
             if ($invitation && $invitation->isValid()) {
                 try {
-                    $invitation->accept($user);
+                    $entered = $invitation->accept($user);
 
                     // Notifica email al leader/invitante
-                    if ($invitation->invitedBy && $invitation->invitedBy->email) {
+                    if ($entered && $invitation->invitedBy && $invitation->invitedBy->email) {
                         Mail::to($invitation->invitedBy->email)
                             ->send(new InvitationAcceptedMail($invitation, $user));
                     }

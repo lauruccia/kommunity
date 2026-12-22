@@ -13,6 +13,7 @@ use App\Models\Profession;
 use App\Models\Region;
 use App\Models\User;
 use App\Notifications\EventInvitationNotification;
+use App\Support\PlanetAccess;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
@@ -459,7 +460,51 @@ class EventController extends Controller
             $this->processInvitations($event, $request->user(), $inviteTarget, $validated);
         }
 
-        return redirect()->route('events.show', $event)->with('status', 'event-created');
+        // Una bozza non ha ancora la pagina pubblica: si torna alla modifica
+        return redirect()
+            ->route($event->is_published ? 'events.show' : 'events.edit', $event)
+            ->with('status', 'event-created');
+    }
+
+    // ── EDIT / UPDATE ────────────────────────────────────────────────────────
+
+    public function edit(Event $event): View
+    {
+        $this->authorize('manage', $event);
+
+        return view('events.edit', ['event' => $event, 'eventTypes' => EventType::options()]);
+    }
+
+    public function update(Request $request, Event $event): RedirectResponse
+    {
+        $this->authorize('manage', $event);
+
+        $validated = $request->validate([
+            'title'        => ['required', 'string', 'max:255'],
+            'description'  => ['nullable', 'string'],
+            'cover_image'  => ['nullable', 'image', 'max:4096'],
+            'type'         => ['required', Rule::in(array_keys(EventType::options()))],
+            'starts_at'    => ['required', 'date'],
+            'ends_at'      => ['nullable', 'date', 'after_or_equal:starts_at'],
+            'location'     => ['nullable', 'string', 'max:255'],
+            'meeting_url'  => ['nullable', 'url', 'max:255'],
+            'capacity'     => ['nullable', 'integer', 'min:1'],
+            'is_published' => ['nullable', 'boolean'],
+        ]);
+
+        unset($validated['cover_image']);
+        if ($request->hasFile('cover_image')) {
+            $validated['cover_image'] = $request->file('cover_image')->store('events/covers', 'public');
+        }
+
+        $validated['is_published'] = $request->boolean('is_published');
+        if ($event->status !== 'cancelled') {
+            $validated['status'] = $validated['is_published'] ? 'published' : 'draft';
+        }
+
+        $event->update($validated);
+
+        return redirect()->route('events.edit', $event)->with('success', __('planet_admin.event_saved'));
     }
 
     // ── INVITE (per eventi esistenti) ────────────────────────────────────────
@@ -659,7 +704,7 @@ class EventController extends Controller
     protected function canManageEvents($user): bool
     {
         return $this->isAdmin($user)
-            || ($user?->hasRole('leader-capitolo') && ! empty($this->managedChapterIds($user)))
+            || ! empty($this->managedChapterIds($user))
             || $user?->can('gestire-eventi');
     }
 
@@ -759,7 +804,7 @@ class EventController extends Controller
         if (! $user) {
             return [];
         }
-        return Chapter::query()->where('leader_id', $user->id)->pluck('id')->all();
+        return PlanetAccess::chapterIds($user, PlanetAccess::EVENTS);
     }
 
     private function parseDateParam(string $value, string $format, Carbon $fallback): Carbon

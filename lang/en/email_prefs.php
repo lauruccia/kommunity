@@ -18,6 +18,8 @@ return [
     'cat_referrals_help'  => 'Referrals received, confirmed and declared values.',
     'cat_events'          => 'Events',
     'cat_events_help'     => 'Event invitations and reminders.',
+    'cat_announcements'      => 'Planet announcements',
+    'cat_announcements_help' => 'Announcements from the leaders to the members of your Planet.',
     'cat_matches'         => 'K-Match',
     'cat_matches_help'    => 'New matches, reminders and feedback requests.',
 

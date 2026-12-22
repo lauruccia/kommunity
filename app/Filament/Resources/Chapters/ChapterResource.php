@@ -72,6 +72,13 @@ class ChapterResource extends Resource
                     ->relationship('leader', 'name')
                     ->helperText('Campo di compatibilità. Usa la tab "Leader" per gestire più leader.')
                     ->nullable(),
+                TextInput::make('max_members')
+                    ->label('Numero massimo di membri')
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(100000)
+                    ->placeholder('Nessun limite')
+                    ->helperText('Vuoto = nessun limite. Oltre il numero nessuno viene respinto: la richiesta resta in attesa e decide l\'admin o il leader.'),
                 Select::make('max_members_per_profession')
                     ->label('Max professionisti per categoria')
                     ->options([
@@ -83,10 +90,10 @@ class ChapterResource extends Resource
                     ])
                     ->default(3)
                     ->required()
-                    ->helperText('Se il limite viene superato, l\'utente va in lista d\'attesa automaticamente.'),
+                    ->helperText('Oltre il limite la richiesta passa all\'admin o al leader, che decide.'),
                 Toggle::make('enforce_profession_limit')
                     ->label('Attiva limitazioni professionisti')
-                    ->helperText('Se disattivato, il limite per categoria viene ignorato e chiunque può iscriversi.'),
+                    ->helperText('Se disattivato, il limite per categoria viene ignorato.'),
                 Toggle::make('is_invite_only')
                     ->label('Solo su invito')
                     ->helperText('Se attivo, solo gli utenti invitati direttamente possono iscriversi.'),
@@ -119,6 +126,9 @@ class ChapterResource extends Resource
                 TextEntry::make('leader.name')
                     ->label('Leader principale (legacy)')
                     ->placeholder('-'),
+                TextEntry::make('max_members')
+                    ->label('Numero massimo di membri')
+                    ->placeholder('Nessun limite'),
                 TextEntry::make('max_members_per_profession')
                     ->label('Max utenti per professione'),
                 IconEntry::make('enforce_profession_limit')
@@ -164,6 +174,8 @@ class ChapterResource extends Resource
                 TextColumn::make('active_members_count')
                     ->label('Utenti attivi')
                     ->counts('activeMembers')
+                    ->formatStateUsing(fn ($state, Chapter $record): string => $record->max_members !== null ? $state . ' / ' . $record->max_members : (string) $state)
+                    ->color(fn ($state, Chapter $record): ?string => $record->max_members !== null && $state >= $record->max_members ? 'danger' : null)
                     ->sortable(),
                 ImageColumn::make('cover_image')->label('Copertina'),
                 IconColumn::make('is_active')

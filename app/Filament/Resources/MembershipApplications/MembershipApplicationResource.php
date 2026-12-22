@@ -3,11 +3,9 @@
 namespace App\Filament\Resources\MembershipApplications;
 
 use App\Filament\Resources\MembershipApplications\Pages\ListMembershipApplications;
-use App\Mail\MembershipApprovedMail;
-use App\Mail\MembershipRejectedMail;
 use App\Models\Chapter;
 use App\Models\MembershipApplication;
-use App\Models\User;
+use App\Services\PlanetMembership;
 use App\Services\Statute;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -24,12 +22,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
-use Spatie\Permission\Models\Role;
 
 /**
  * Candidature di ammissione a Kommunity (visitatori non registrati,
@@ -188,11 +181,12 @@ class MembershipApplicationResource extends Resource
                     ->form([
                         Select::make('chapter_id')
                             ->label('Pianeta di destinazione')
-                            ->options(fn () => Chapter::query()->where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())
+                            ->options(fn () => Chapter::query()->where('is_active', true)->orderBy('name')->get()
+                                ->mapWithKeys(fn (Chapter $c) => [$c->id => $c->name . ' (membri: ' . $c->occupancyLabel() . ')'])->all())
                             ->default(fn (MembershipApplication $r) => $r->chapter_id)
                             ->searchable()
                             ->required()
-                            ->helperText('Precompilato con il Pianeta proposto: puoi cambiarlo prima di approvare.'),
+                            ->helperText('Precompilato con il Pianeta proposto: puoi cambiarlo prima di approvare. Puoi approvare anche se il Pianeta è al completo.'),
                     ])
                     ->action(function (MembershipApplication $record, array $data): void {
                         static::approve($record, (int) $data['chapter_id']);
@@ -217,23 +211,13 @@ class MembershipApplicationResource extends Resource
                             ->default(false),
                     ])
                     ->action(function (MembershipApplication $record, array $data): void {
-                        $record->update([
-                            'status'              => MembershipApplication::STATUS_REJECTED,
-                            'rejection_reason'    => $data['rejection_reason'] ?? null,
-                            'reviewed_by_user_id' => auth()->id(),
-                            'reviewed_at'         => now(),
-                        ]);
-
-                        if (! empty($data['send_email'])) {
-                            try {
-                                $reason = ! empty($data['include_reason']) ? ($data['rejection_reason'] ?? null) : null;
-                                Mail::to($record->email)
-                                    ->send((new MembershipRejectedMail($record, $reason))
-                                        ->locale($record->mailLocale()));
-                            } catch (\Throwable $e) {
-                                Log::warning('Email rifiuto candidatura non inviata: ' . $e->getMessage(), ['application_id' => $record->id]);
-                            }
-                        }
+                        app(PlanetMembership::class)->rejectApplication(
+                            $record,
+                            auth()->user(),
+                            $data['rejection_reason'] ?? null,
+                            ! empty($data['send_email']),
+                            ! empty($data['include_reason']),
+                        );
 
                         Notification::make()->title('Candidatura rifiutata.')->success()->send();
                     }),
@@ -251,106 +235,30 @@ class MembershipApplicationResource extends Resource
      */
     protected static function approve(MembershipApplication $record, int $chapterId): void
     {
-        if ($record->status !== MembershipApplication::STATUS_PENDING) {
-            Notification::make()->title('Candidatura già revisionata.')->warning()->send();
-
-            return;
-        }
-
-        if (User::query()->where('email', $record->email)->exists()) {
-            Notification::make()
-                ->title('Esiste già un utente con questa email.')
-                ->body('Impossibile creare l\'account: ' . $record->email)
-                ->danger()
-                ->send();
-
-            return;
-        }
-
         try {
-            $user = DB::transaction(function () use ($record, $chapterId): User {
-                // 1. Crea l'utente (password casuale: la imposterà via email)
-                $user = User::create([
-                    'name'               => $record->name,
-                    'email'              => $record->email,
-                    'password'           => Str::password(40),
-                    'invited_by_user_id' => $record->presenter_user_id,
-                    'invited_by_name'    => $record->presenter?->name ?? $record->referrer_name,
-                    'locale'             => $record->mailLocale(),
-                ]);
-
-                // Email verificata: l'ammissione è passata dal vaglio admin e
-                // il link "imposta password" viene spedito proprio a questa email.
-                $user->forceFill(['email_verified_at' => now()])->saveQuietly();
-
-                // Statuto accettato con la candidatura: vale anche per l'account
-                if ($record->statute_accepted_at) {
-                    $user->forceFill([
-                        'statute_accepted_at' => $record->statute_accepted_at,
-                        'statute_version_id'  => $record->statute_version_id,
-                    ])->saveQuietly();
-                }
-
-                $user->assignRole(Role::findOrCreate('membro'));
-
-                // 2. Profilo creato da UserObserver: completa i dati raccolti
-                $profile = $user->memberProfile()->first();
-                $profile?->updateWithAdminOverride([
-                    'phone'             => $record->phone,
-                    'profession_other'  => $record->profession,
-                    'active_chapter_id' => $chapterId,
-                ]);
-
-                // 3. Iscrizione al Pianeta
-                DB::table('chapter_members')->updateOrInsert(
-                    ['chapter_id' => $chapterId, 'user_id' => $user->id],
-                    ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
-                );
-
-                // 4. Aggiorna la candidatura
-                $record->update([
-                    'status'              => MembershipApplication::STATUS_APPROVED,
-                    'chapter_id'          => $chapterId,
-                    'reviewed_by_user_id' => auth()->id(),
-                    'reviewed_at'         => now(),
-                    'created_user_id'     => $user->id,
-                ]);
-
-                return $user;
-            });
+            $result = app(PlanetMembership::class)->approveApplication($record, $chapterId, auth()->user());
         } catch (\Throwable $e) {
             Log::error('Approvazione candidatura fallita: ' . $e->getMessage(), ['application_id' => $record->id]);
-            Notification::make()
-                ->title('Errore durante l\'approvazione.')
-                ->body($e->getMessage())
-                ->danger()
-                ->send();
+            Notification::make()->title('Errore durante l\'approvazione.')->body($e->getMessage())->danger()->send();
 
             return;
         }
 
-        // 5. Email di benvenuto con link "imposta password" (fuori transazione)
-        try {
-            $token = Password::broker()->createToken($user);
-            $setPasswordUrl = route('password.reset', ['token' => $token, 'email' => $user->email]);
-
-            Mail::to($user->email)
-                ->send((new MembershipApprovedMail($record->fresh(['chapter']), $user, $setPasswordUrl))
-                    ->locale($record->mailLocale()));
-
-            Notification::make()
+        match ($result) {
+            'approved' => Notification::make()
                 ->title('Candidatura approvata.')
-                ->body('Account creato e email di benvenuto inviata a ' . $user->email)
-                ->success()
-                ->send();
-        } catch (\Throwable $e) {
-            Log::warning('Email benvenuto candidatura non inviata: ' . $e->getMessage(), ['application_id' => $record->id]);
-            Notification::make()
+                ->body('Account creato e email di benvenuto inviata a ' . $record->email)
+                ->success()->send(),
+            'approved_no_mail' => Notification::make()
                 ->title('Account creato, ma email di benvenuto NON inviata.')
-                ->body('Invita il membro a usare "Password dimenticata" con la sua email: ' . $user->email)
-                ->warning()
-                ->send();
-        }
+                ->body('Invita il membro a usare "Password dimenticata" con la sua email: ' . $record->email)
+                ->warning()->send(),
+            'email_exists' => Notification::make()
+                ->title('Esiste già un utente con questa email.')
+                ->body('Impossibile creare l\'account: ' . $record->email)
+                ->danger()->send(),
+            default => Notification::make()->title('Candidatura già revisionata.')->warning()->send(),
+        };
     }
 
     public static function getPages(): array

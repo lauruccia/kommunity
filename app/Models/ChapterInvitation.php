@@ -102,8 +102,15 @@ class ChapterInvitation extends Model
             && ($this->expires_at === null || $this->expires_at->isFuture());
     }
 
-    /** Accetta l'invito per un utente appena registrato. */
-    public function accept(User $user): void
+    /**
+     * Accetta l'invito.
+     *
+     * Se il Pianeta è al completo si entra subito solo quando l'invito arriva da chi
+     * può decidere (admin o leader); altrimenti la richiesta va in lista d'attesa.
+     *
+     * @return bool true se l'utente è entrato, false se è in lista d'attesa
+     */
+    public function accept(User $user): bool
     {
         $this->update([
             'status'              => 'accepted',
@@ -111,25 +118,26 @@ class ChapterInvitation extends Model
             'accepted_by_user_id' => $user->id,
         ]);
 
-        // Assegna il membro al Pianeta come pianeta attivo senza controllo limite (invito diretto)
-        $user->memberProfile?->updateWithAdminOverride(['active_chapter_id' => $this->chapter_id]);
+        $inviterDecides = ! $this->invited_by_user_id
+            || \App\Support\PlanetAccess::can($this->invitedBy, $this->chapter_id, \App\Support\PlanetAccess::APPROVE);
 
-        // Registra anche in chapter_members
-        \DB::table('chapter_members')->updateOrInsert(
-            ['chapter_id' => $this->chapter_id, 'user_id' => $user->id],
-            ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
-        );
+        $entered = app(\App\Services\PlanetMembership::class)
+            ->join($user, $this->chapter, $this->invitedBy, force: $inviterDecides);
 
-        // Crea un join request marcato come accepted (tracciabilità)
-        ChapterJoinRequest::updateOrCreate(
-            ['chapter_id' => $this->chapter_id, 'user_id' => $user->id],
-            [
-                'status'              => 'accepted',
-                'invited_by_user_id'  => $this->invited_by_user_id,
-                'reviewed_at'         => now(),
-                'message'             => 'Iscrizione tramite invito diretto.',
-            ]
-        );
+        if ($entered) {
+            // Join request marcato come accepted (tracciabilità)
+            ChapterJoinRequest::updateOrCreate(
+                ['chapter_id' => $this->chapter_id, 'user_id' => $user->id],
+                [
+                    'status'              => 'accepted',
+                    'invited_by_user_id'  => $this->invited_by_user_id,
+                    'reviewed_at'         => now(),
+                    'message'             => 'Iscrizione tramite invito diretto.',
+                ]
+            );
+        }
+
+        return $entered;
     }
 
     /** Etichetta italiana dello status. */

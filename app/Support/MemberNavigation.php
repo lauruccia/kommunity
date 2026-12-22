@@ -73,6 +73,11 @@ class MemberNavigation
                 'active' => 'contacts.*',
                 'requires_feature' => 'my_contacts',
             ],
+            'planet_admin' => [
+                'label' => 'nav.planet_admin',
+                'route' => 'planet-admin.index',
+                'active' => 'planet-admin.*',
+            ],
             'leader_stats' => [
                 'label' => 'nav.leader_stats',
                 'route' => 'leader-stats.index',
@@ -165,6 +170,13 @@ class MemberNavigation
             if (! $isLeader) {
                 unset($items['leader_stats']);
             }
+        }
+
+        // Gestione Pianeta: per chi ha almeno un permesso in un Pianeta, sempre visibile
+        unset($items['planet_admin']);
+        $user = auth()->user();
+        if ($user && \App\Support\PlanetAccess::chapterIds($user) !== []) {
+            $items['planet_admin'] = self::items()['planet_admin'];
         }
 
         if (! array_key_exists('faq', $items)) {

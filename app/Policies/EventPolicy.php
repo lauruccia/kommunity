@@ -4,6 +4,7 @@ namespace App\Policies;
 
 use App\Models\Event;
 use App\Models\User;
+use App\Support\PlanetAccess;
 
 class EventPolicy
 {
@@ -21,8 +22,8 @@ class EventPolicy
     }
 
     /**
-     * Può creare eventi: super-admin, admin-community, leader-capitolo (con
-     * almeno un capitolo gestito) oppure permesso esplicito "gestire-eventi".
+     * Può creare eventi: admin, chi ha il permesso "gestire-eventi" oppure
+     * il permesso eventi in almeno un Pianeta (leader e collaboratori).
      */
     public function create(User $user): bool
     {
@@ -34,11 +35,7 @@ class EventPolicy
             return true;
         }
 
-        if ($user->hasRole('leader-capitolo')) {
-            return ! empty($this->managedChapterIds($user));
-        }
-
-        return false;
+        return ! empty($this->managedChapterIds($user));
     }
 
     /**
@@ -81,24 +78,9 @@ class EventPolicy
         return $user->hasAnyRole(['super-admin', 'admin-community']);
     }
 
-    /**
-     * Capitoli gestiti da un leader. La logica è la stessa di
-     * EventController::managedChapterIds() — accetta sia la relazione
-     * `managedChapters` sul modello User, sia l'attributo `managed_chapter_ids`
-     * (per compat con vecchie implementazioni).
-     */
+    /** Pianeti in cui l'utente può gestire gli eventi. */
     protected function managedChapterIds(User $user): array
     {
-        if (method_exists($user, 'managedChapters')) {
-            try {
-                return $user->managedChapters()->pluck('chapters.id')->all();
-            } catch (\Throwable) {
-                // fallback sotto
-            }
-        }
-
-        return is_array($user->managed_chapter_ids ?? null)
-            ? $user->managed_chapter_ids
-            : \App\Models\Chapter::query()->where('leader_id', $user->id)->pluck('id')->all();
+        return PlanetAccess::chapterIds($user, PlanetAccess::EVENTS);
     }
 }

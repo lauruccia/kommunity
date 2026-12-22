@@ -130,6 +130,7 @@ class DashboardController extends Controller
         }
 
         return view('dashboard', [
+            'waitingPlanet'     => app(\App\Services\PlanetMembership::class)->waitingFor($user),
             'toAnswer'          => $toAnswer,
             'upcomingMeetings'  => $upcomingMeetings,
             'unreadMessages'    => $unreadMessages,

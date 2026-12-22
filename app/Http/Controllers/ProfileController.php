@@ -212,8 +212,12 @@ class ProfileController extends Controller
             ])
             ->all();
 
+        $previousProfessionId = $profile->profession_id;
         $request->user()->memberProfile()->update($profileData);
         $profile = $request->user()->memberProfile()->first();
+        if ($profile?->profession_id && (int) $profile->profession_id !== (int) $previousProfessionId) {
+            app(\App\Services\PlanetMembership::class)->reviewProfession($profile);
+        }
         $profile?->companyInterestTypes()->sync($validated['company_interest_type_ids'] ?? []);
         $profile?->categories()->sync($validated['category_ids'] ?? []);
         // Auto-include i padri nella gerarchia: se seleziono "Marketing digitale",

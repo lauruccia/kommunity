@@ -125,7 +125,7 @@ class EventCheckin
             return true;
         }
 
-        return $event->chapter_id !== null && in_array((int) $event->chapter_id, \App\Support\PlanetLeaders::chapterIds($user), true);
+        return $event->chapter_id !== null && \App\Support\PlanetAccess::can($user, (int) $event->chapter_id, \App\Support\PlanetAccess::EVENTS);
     }
 
     /**

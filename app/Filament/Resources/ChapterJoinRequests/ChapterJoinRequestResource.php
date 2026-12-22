@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ChapterJoinRequests;
 use App\Filament\Resources\ChapterJoinRequests\Pages\ListChapterJoinRequests;
 use App\Models\Chapter;
 use App\Models\ChapterJoinRequest;
+use App\Services\PlanetMembership;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -19,7 +20,6 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 
 class ChapterJoinRequestResource extends Resource
 {
@@ -44,7 +44,7 @@ class ChapterJoinRequestResource extends Resource
     /** Badge rosso nel menu con il conteggio delle richieste pending */
     public static function getNavigationBadge(): ?string
     {
-        $count = ChapterJoinRequest::where('status', 'pending')->count();
+        $count = ChapterJoinRequest::whereIn('status', PlanetMembership::OPEN)->count();
         return $count > 0 ? (string) $count : null;
     }
 
@@ -125,7 +125,8 @@ class ChapterJoinRequestResource extends Resource
                         'waitlist' => 'Lista d\'attesa',
                         'moved'    => 'Spostato',
                     ])
-                    ->default('pending'),
+                    ->multiple()
+                    ->default(PlanetMembership::OPEN),
 
                 SelectFilter::make('chapter_id')
                     ->label('Pianeta')
@@ -137,54 +138,14 @@ class ChapterJoinRequestResource extends Resource
                     ->label('Approva')
                     ->icon('heroicon-o-check-circle')
                     ->color('success')
-                    ->visible(fn (ChapterJoinRequest $r) => in_array($r->status, ['pending', 'waitlist']))
+                    ->visible(fn (ChapterJoinRequest $r) => in_array($r->status, PlanetMembership::OPEN))
                     ->requiresConfirmation()
                     ->modalHeading('Approvare la richiesta?')
+                    ->modalDescription(fn (ChapterJoinRequest $r): string => 'Membri attuali: ' . ($r->chapter?->occupancyLabel() ?? '—') . '. L\'utente entra nel Pianeta anche se il limite è già raggiunto, e riceve un avviso.')
                     ->action(function (ChapterJoinRequest $record): void {
-                        $profile = $record->user?->memberProfile;
-                        if (! $profile) {
-                            Notification::make()->title('Profilo utente non trovato.')->danger()->send();
-                            return;
-                        }
-                        $profile->update(['active_chapter_id' => $record->chapter_id]);
-                        $record->update([
-                            'status'              => 'accepted',
-                            'reviewed_by_user_id' => auth()->id(),
-                            'reviewed_at'         => now(),
-                        ]);
-                        DB::table('chapter_members')->updateOrInsert(
-                            ['chapter_id' => $record->chapter_id, 'user_id' => $record->user_id],
-                            ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
-                        );
-                        Notification::make()->title('Richiesta approvata.')->success()->send();
-                    }),
-
-                Action::make('approva_override')
-                    ->label('Approva (override)')
-                    ->icon('heroicon-o-shield-check')
-                    ->color('warning')
-                    ->visible(fn (ChapterJoinRequest $r) => in_array($r->status, ['pending', 'waitlist']))
-                    ->requiresConfirmation()
-                    ->modalHeading('Approvare superando il limite professione?')
-                    ->modalDescription('Supererai il limite massimo per questa categoria. Verrà registrato come override admin.')
-                    ->action(function (ChapterJoinRequest $record): void {
-                        $profile = $record->user?->memberProfile;
-                        if (! $profile) {
-                            Notification::make()->title('Profilo utente non trovato.')->danger()->send();
-                            return;
-                        }
-                        $profile->forceFill(['active_chapter_id' => $record->chapter_id])->save();
-                        $record->update([
-                            'status'              => 'accepted',
-                            'admin_override'      => true,
-                            'reviewed_by_user_id' => auth()->id(),
-                            'reviewed_at'         => now(),
-                        ]);
-                        DB::table('chapter_members')->updateOrInsert(
-                            ['chapter_id' => $record->chapter_id, 'user_id' => $record->user_id],
-                            ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
-                        );
-                        Notification::make()->title('Approvato con override admin.')->warning()->send();
+                        app(PlanetMembership::class)->approveRequest($record, auth()->user())
+                            ? Notification::make()->title('Richiesta approvata.')->success()->send()
+                            : Notification::make()->title('Richiesta già gestita o utente non trovato.')->danger()->send();
                     }),
 
                 Action::make('rifiuta')
@@ -195,15 +156,11 @@ class ChapterJoinRequestResource extends Resource
                     ->form([
                         Textarea::make('rejection_reason')
                             ->label('Motivo rifiuto (opzionale)')
+                            ->helperText('Se lo scrivi, l\'utente lo legge nell\'avviso.')
                             ->placeholder('Inserisci un motivo...'),
                     ])
                     ->action(function (ChapterJoinRequest $record, array $data): void {
-                        $record->update([
-                            'status'              => 'rejected',
-                            'rejection_reason'    => $data['rejection_reason'] ?? null,
-                            'reviewed_by_user_id' => auth()->id(),
-                            'reviewed_at'         => now(),
-                        ]);
+                        app(PlanetMembership::class)->rejectRequest($record, auth()->user(), $data['rejection_reason'] ?? null);
                         Notification::make()->title('Richiesta rifiutata.')->success()->send();
                     }),
 
@@ -211,7 +168,7 @@ class ChapterJoinRequestResource extends Resource
                     ->label('Sposta')
                     ->icon('heroicon-o-arrow-right-circle')
                     ->color('info')
-                    ->visible(fn (ChapterJoinRequest $r) => $r->status === 'pending')
+                    ->visible(fn (ChapterJoinRequest $r) => in_array($r->status, PlanetMembership::OPEN))
                     ->form([
                         Select::make('new_chapter_id')
                             ->label('Nuovo Pianeta')

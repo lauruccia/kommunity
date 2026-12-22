@@ -194,6 +194,13 @@
             </div>
         </section>
 
+        @if ($waitingPlanet)
+            <section class="kd-card" role="status" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08);">
+                <h2 style="margin:0;font-size:1.08rem;font-weight:800;color:#f8fafc;">⏳ {{ __('planet_admin.waiting_title', ['planet' => $waitingPlanet->name]) }}</h2>
+                <p style="margin:.35rem 0 0;color:rgba(226,232,240,.8);line-height:1.55;">{{ __('planet_admin.waiting_text') }}</p>
+            </section>
+        @endif
+
         <div class="kd-grid">
             {{-- ── Colonna principale ─────────────────────────────────────── --}}
             <div class="kd-col">

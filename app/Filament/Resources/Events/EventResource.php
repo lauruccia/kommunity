@@ -60,10 +60,7 @@ class EventResource extends Resource
             return [];
         }
 
-        return Chapter::query()
-            ->where('leader_id', $user->id)
-            ->pluck('id')
-            ->all();
+        return \App\Support\PlanetAccess::chapterIds($user, \App\Support\PlanetAccess::EVENTS);
     }
 
     public static function canViewAny(): bool

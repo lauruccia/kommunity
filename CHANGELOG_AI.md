@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-22 — Gestione Pianeta per i leader, permessi per leader e limite di membri
+
+- File NUOVI: `app/Support/PlanetAccess.php`, `app/Services/PlanetMembership.php`, `app/Http/Controllers/PlanetAdminController.php`, `app/Models/PlanetAnnouncement.php`, `app/Notifications/{PlanetJoinRequest,PlanetJoinDecision,PlanetAnnouncement}Notification.php`, viste `planet-admin/*` e `events/edit`, lang `planet_admin` (it/en), migration `2026_12_22_100001`, `gestione_pianeta.sql`, `tests/Feature/PlanetAdminTest.php`
+- Cosa è cambiato: `chapters.max_members` (vuoto = nessun limite); oltre il limite l'account si crea e la richiesta va in lista d'attesa, decide admin o leader. Pannello `/pianeta/gestione` con richieste, membri, eventi (anche modifica e bozze), comunicazioni, limiti e scheda. Permessi del singolo leader in Pianeti › Leader › Permessi (`chapter_leaders.permissions`, NULL = tutti); i permessi dei Ruoli Pianeta ora hanno effetto.
+- Motivazione: richiesta di Laura (punti 5 e 6 del 22/12)
+- SQL eseguito: no → `gestione_pianeta.sql`, prima del deploy
+- Note: approvazione/rifiuto di candidature e richieste passa sempre da `PlanetMembership`; i controlli sui permessi sempre da `PlanetAccess`.
+
 ## 2026-12-22 — K-Members: ordinamento per cognome A-Z / Z-A in un select
 - File modificati: `app/Http/Controllers/DirectoryController.php`, `app/Services/DirectorySearch.php`, `resources/views/directory/index.blade.php`, `lang/{it,en}/directory.php`, `tests/Feature/NetworkingFeaturesTest.php`
 - Cosa è cambiato: al posto dei pulsanti c'è un select "Ordina" con Cognome A-Z, Cognome Z-A e Più affini a me. Il cognome si ricava dal nome completo: ultima parola più eventuali particelle (De Luca, La Rosa).

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Notifications\NewMembershipApplicationNotification;
 use App\Services\FormSpamGuard;
 use App\Services\Statute;
+use App\Support\PlanetAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -175,15 +176,14 @@ class MembershipApplicationController extends Controller
             ]);
         }
 
-        // ── Notifica gli admin: email + database + push ──────────────────────
+        // ── Notifica admin e leader del Pianeta: email + database + push ──────────────────────
         try {
-            $admins = User::query()
-                ->whereNotNull('email')
-                ->whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'admin-community']))
-                ->get();
+            $deciders = $application->chapter_id
+                ? PlanetAccess::usersWith($application->chapter_id, PlanetAccess::APPROVE, withAdmins: true)
+                : User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'admin-community']))->get();
 
-            foreach ($admins as $admin) {
-                $admin->notify(new NewMembershipApplicationNotification($application));
+            foreach ($deciders->filter(fn (User $u) => filled($u->email)) as $decider) {
+                $decider->notify(new NewMembershipApplicationNotification($application));
             }
         } catch (\Throwable $e) {
             Log::warning('Notifica admin candidatura non inviata: ' . $e->getMessage(), [

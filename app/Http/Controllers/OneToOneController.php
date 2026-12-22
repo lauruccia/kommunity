@@ -580,6 +580,10 @@ class OneToOneController extends Controller
         $q = $request->validate(['q' => ['nullable', 'string', 'max:100']])['q'] ?? '';
         $activePlanetId = $request->user()->memberProfile?->active_chapter_id;
 
+        if (! $activePlanetId && app(\App\Services\PlanetMembership::class)->isLeftOut($request->user())) {
+            return response()->json([]);
+        }
+
         $users = User::query()
             ->select(['id', 'name', 'email'])
             ->with([
