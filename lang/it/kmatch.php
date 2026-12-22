@@ -79,6 +79,7 @@ return [
     'reason_shared_clients'=> 'Lavorate con lo stesso tipo di clienti: :types.',
     'reason_same_city'     => 'Siete entrambi a :city.',
     'reason_same_region'   => 'Siete entrambi in :region.',
+    'reason_same_province' => 'Siete entrambi in provincia di :province.',
     'reason_same_sector'   => 'Stesso settore: :sector.',
     'reason_goals'         => 'Quello che offre risponde ai tuoi obiettivi (:words).',
     'reason_concierge'     => 'Il team Kommunity ha pensato che dovreste conoscervi.',

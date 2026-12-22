@@ -128,18 +128,27 @@ class KMatchScorer
         }
 
         // ── 3. Territorio (15) ───────────────────────────────────────────────
+        // Stesso comune 15, stessa provincia 12, stessa regione 9,
+        // stessa area (Nord / Centro / Sud e isole) 4, altrimenti 0.
         if ($a['city_id'] && $a['city_id'] === $b['city_id']) {
             $breakdown['territory'] = 15;
             $reason = ['key' => 'same_city', 'params' => ['city' => $a['city_name']]];
-            $reasonsA[] = $reason;
-            $reasonsB[] = $reason;
+        } elseif (! empty($a['province_id']) && $a['province_id'] === ($b['province_id'] ?? null)) {
+            $breakdown['territory'] = 12;
+            $reason = ['key' => 'same_province', 'params' => ['province' => $a['province_name'] ?? '']];
         } elseif ($a['region_id'] && $a['region_id'] === $b['region_id']) {
-            $breakdown['territory'] = 10;
+            $breakdown['territory'] = 9;
             $reason = ['key' => 'same_region', 'params' => ['region' => $a['region_name']]];
+        } elseif (! empty($a['area']) && $a['area'] === ($b['area'] ?? null)) {
+            $breakdown['territory'] = 4;
+            $reason = null; // troppo generico per essere citato come motivo
+        } else {
+            $reason = null;
+        }
+        if ($reason) {
             $reasonsA[] = $reason;
             $reasonsB[] = $reason;
         }
-        // Territori diversi: 0 punti (prima 3 "regalati" a tutti, che alzavano ogni percentuale).
 
         // ── 4. Settore (10) ──────────────────────────────────────────────────
         if ($a['sector_id'] && $a['sector_id'] === $b['sector_id']) {
@@ -178,7 +187,7 @@ class KMatchScorer
 
         // Un criterio con peso 0 non viene nemmeno citato tra i motivi.
         $reasonCriterion = ['you_seek' => 'profession', 'seeks_you' => 'profession', 'shared_clients' => 'clients',
-            'same_city' => 'territory', 'same_region' => 'territory', 'same_sector' => 'sector', 'goals' => 'goals'];
+            'same_city' => 'territory', 'same_province' => 'territory', 'same_region' => 'territory', 'same_sector' => 'sector', 'goals' => 'goals'];
         $keep = fn (array $r) => ($weights[$reasonCriterion[$r['key']] ?? ''] ?? 1) > 0;
         $reasonsA = array_values(array_filter($reasonsA, $keep));
         $reasonsB = array_values(array_filter($reasonsB, $keep));
@@ -189,6 +198,28 @@ class KMatchScorer
             'reasons_a' => array_slice($reasonsA, 0, 4),
             'reasons_b' => array_slice($reasonsB, 0, 4),
         ];
+    }
+
+    /** Area geografica della regione (dallo slug): nord, centro, sud oppure null. */
+    public static function areaOf(?string $regionSlug): ?string
+    {
+        if (! $regionSlug) {
+            return null;
+        }
+        $areas = [
+            'nord'   => ['valle', 'aosta', 'piemonte', 'liguria', 'lombardia', 'trentino', 'alto-adige', 'veneto', 'friuli', 'emilia'],
+            'centro' => ['toscana', 'umbria', 'marche', 'lazio'],
+            'sud'    => ['abruzzo', 'molise', 'campania', 'puglia', 'basilicata', 'calabria', 'sicilia', 'sardegna'],
+        ];
+        foreach ($areas as $area => $needles) {
+            foreach ($needles as $needle) {
+                if (str_contains($regionSlug, $needle)) {
+                    return $area;
+                }
+            }
+        }
+
+        return null;
     }
 
     /** 0-10: profilo completo, attivo di recente, ha già fatto 1:1, buone recensioni, meno le penalità. */

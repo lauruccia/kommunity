@@ -573,8 +573,10 @@ class KMatchService
                 'companyInterestTypes:id,name',
                 'categories:id',
                 'sector:id,name',
-                'city:id,name',
-                'region:id,name',
+                'city:id,name,province_id,region_id',
+                'city.province:id,name',
+                'city.region:id,name,slug',
+                'region:id,name,slug',
             ]);
 
         if ($onlyUserIds !== null) {
@@ -653,8 +655,12 @@ class KMatchService
                 'sector_name'          => $p->sector?->name,
                 'city_id'              => $p->city_id ? (int) $p->city_id : null,
                 'city_name'            => $p->city?->name,
-                'region_id'            => $p->region_id ? (int) $p->region_id : null,
-                'region_name'          => $p->region?->name,
+                // Provincia e regione prese dal comune quando c'è (più affidabile del campo regione del profilo).
+                'province_id'          => $p->city?->province_id ? (int) $p->city->province_id : null,
+                'province_name'        => $p->city?->province?->name,
+                'region_id'            => ($rid = $p->city?->region_id ?: $p->region_id) ? (int) $rid : null,
+                'region_name'          => $p->city?->region_id ? $p->city->region?->name : $p->region?->name,
+                'area'                 => \App\Services\KMatch\KMatchScorer::areaOf($p->city?->region_id ? $p->city->region?->slug : $p->region?->slug),
                 'chapter_ids'          => $chapters[$uid] ?? array_filter([(int) $p->active_chapter_id]),
                 'scope'                => $p->match_scope ?: 'italy',
                 'frequency'            => $p->match_frequency ?: 'weekly',
