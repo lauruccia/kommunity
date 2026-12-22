@@ -163,26 +163,39 @@ class NetworkingFeaturesTest extends TestCase
         // Riaprendo la prima pagina dopo un'ora l'ordine cambia.
         $this->assertNotSame($first, $this->directoryPage($me));
 
-        $this->actingAs($me)->get(route('directory.index'))->assertDontSee('Casuale')->assertSee('A-Z');
+        $this->actingAs($me)->get(route('directory.index'))->assertDontSee('Casuale')->assertSee('Cognome A-Z')->assertSee('Cognome Z-A');
     }
 
-    public function test_directory_sorts_by_name_across_pages_and_keeps_the_choice(): void
+    public function test_directory_sorts_by_surname_both_ways_across_pages(): void
     {
-        $me = $this->member('laura cerca');
+        $me = $this->member('zoe abate');
         foreach (range(1, 45) as $i) {
-            $this->member(sprintf('Omonimo %02d', intdiv($i, 3)));
+            $this->member('Marco Neri'); // omonimi: nessuno deve ripetersi o sparire
         }
-        $this->member('anna minuscola');
-        $this->member('Zeno Ultimo');
+        $this->member('Andrea Emilio Falcetta');
+        $this->member('Anna De Luca');
+        $this->member('Luca Àgosti');
+        $this->member("Aldo D'Angelo");
+        $this->member('Bruno Neri');
+        $this->member('Adriano Zeni');
 
-        $page1 = $this->actingAs($me)->get(route('directory.index', ['sort' => 'name']))->assertOk()->viewData('members');
-        $page2 = $this->actingAs($me)->get($page1->nextPageUrl())->assertOk()->viewData('members');
-        $names = $page1->getCollection()->concat($page2->getCollection())->map(fn ($m) => $m->user->name);
+        $read = function (string $sort) use ($me) {
+            $page1 = $this->actingAs($me)->get(route('directory.index', ['sort' => $sort]))->assertOk()->viewData('members');
+            $page2 = $this->actingAs($me)->get($page1->nextPageUrl())->assertOk()->viewData('members');
 
-        $this->assertSame('anna minuscola', $names->first());
-        $this->assertSame('laura cerca', $names->get(1));
-        $this->assertSame('Zeno Ultimo', $names->last());
-        $this->assertCount(48, $page1->getCollection()->concat($page2->getCollection())->pluck('id')->unique());
+            return $page1->getCollection()->concat($page2->getCollection());
+        };
+
+        $az = $read('az');
+        $this->assertCount(52, $az->pluck('id')->unique());
+        $names = $az->map(fn ($m) => $m->user->name);
+        $this->assertSame(
+            ['zoe abate', 'Luca Àgosti', "Aldo D'Angelo", 'Anna De Luca', 'Andrea Emilio Falcetta', 'Bruno Neri', 'Marco Neri'],
+            $names->take(7)->all()
+        );
+        $this->assertSame('Adriano Zeni', $names->last());
+
+        $this->assertSame($az->pluck('id')->reverse()->values()->all(), $read('za')->pluck('id')->all());
     }
 
     public function test_directory_affinity_badge_explains_where_the_percentage_comes_from(): void

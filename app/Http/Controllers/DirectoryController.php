@@ -43,7 +43,13 @@ class DirectoryController extends Controller
         $filters['available'] = $request->boolean('available') ? '1' : null;
         $filters['new'] = $request->boolean('new') ? '1' : null;
         // Senza ordinamento scelto l'elenco è in ordine casuale (non è un'opzione visibile).
-        $filters['sort'] = in_array($filters['sort'] ?? null, ['affinity', 'name'], true) ? $filters['sort'] : null;
+        $filters['sort'] = match ($filters['sort'] ?? null) {
+            'affinity' => 'affinity',
+            'az', 'name' => 'az', // "name": link salvati prima del select
+            'za' => 'za',
+            default => null,
+        };
+        $byName = in_array($filters['sort'], ['az', 'za'], true);
 
         // Ricerca "Chi può aiutarmi?": parole significative, ognuna deve comparire
         // in almeno un campo (nome, azienda, descrizione, servizi, competenze,
@@ -61,24 +67,27 @@ class DirectoryController extends Controller
         // compare in tutti quelli di cui fa parte.
         $activePlanetId = $user->memberProfile?->active_chapter_id;
 
-        // Ordine casuale: gli ID vengono mescolati qui con un seme, così l'ordine
-        // resta identico da una pagina all'altra (e si evita ORDER BY RAND()).
-        $orderedIds = $filters['sort'] === 'name' ? [] : $this->shuffleIds(
-            MemberProfile::query()
-                ->where('is_active', true)
-                ->where('is_visible_in_directory', true)
-                ->when($activePlanetId, fn ($q) =>
-                    $q->whereExists(fn ($sub) => $sub
-                        ->from('chapter_members')
-                        ->whereColumn('chapter_members.user_id', 'member_profiles.user_id')
-                        ->where('chapter_members.chapter_id', $activePlanetId)
-                        ->where('chapter_members.status', 'active')
-                    )
+        // Membri dell'elenco (id del profilo => nome), da mettere in ordine qui:
+        // per cognome, oppure casuale con un seme. Così l'ordine resta identico
+        // da una pagina all'altra (e si evita ORDER BY RAND()).
+        $names = MemberProfile::query()
+            ->join('users', 'users.id', '=', 'member_profiles.user_id')
+            ->where('member_profiles.is_active', true)
+            ->where('member_profiles.is_visible_in_directory', true)
+            ->when($activePlanetId, fn ($q) =>
+                $q->whereExists(fn ($sub) => $sub
+                    ->from('chapter_members')
+                    ->whereColumn('chapter_members.user_id', 'member_profiles.user_id')
+                    ->where('chapter_members.chapter_id', $activePlanetId)
+                    ->where('chapter_members.status', 'active')
                 )
-                ->pluck('id')
-                ->all(),
-            $this->randomSeed($request)
-        );
+            )
+            ->pluck('users.name', 'member_profiles.id')
+            ->all();
+
+        $orderedIds = $byName
+            ? DirectorySearch::sortBySurname($names, $filters['sort'] === 'za')
+            : $this->shuffleIds(array_keys($names), $this->randomSeed($request));
 
         // Ordinamento "Più affini a me": punteggio K-Match tra me e ogni membro del Pianeta.
         $affinityDetails = $filters['sort'] === 'affinity'
@@ -140,11 +149,8 @@ class DirectoryController extends Controller
             ->when($filters['chapter'] ?? null, fn (Builder $q, string $chapter) =>
                 $q->where('active_chapter_id', $chapter)
             )
-            ->when($filters['sort'] === 'name',
-                fn (Builder $q) => $q->orderByRaw('LOWER(TRIM(users.name))'),
-                fn (Builder $q) => $this->orderByIds($q, $affinityOrder !== null ? array_keys($affinityOrder) : $orderedIds)
-            )
-            // A parità di posizione (es. omonimi) l'ordine resta fisso tra le pagine.
+            ->tap(fn (Builder $q) => $this->orderByIds($q, $affinityOrder !== null ? array_keys($affinityOrder) : $orderedIds))
+            // Chi non è nell'elenco ordinato (appena entrato) ha comunque un posto fisso.
             ->orderBy('member_profiles.id')
             ->paginate($perPage)
             ->withQueryString();

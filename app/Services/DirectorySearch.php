@@ -9,6 +9,7 @@ use App\Services\KMatch\KMatchService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 
 /**
  * Ricerca "Chi può aiutarmi?" della directory.
@@ -35,6 +36,49 @@ class DirectorySearch
         'qualcuno', 'qualcosa', 'fa', 'fai', 'fanno', 'sono', 'anche', 'molto', 'mi', 'ci', 'il', 'lo', 'la', 'le',
         'and', 'the', 'for', 'who', 'with', 'need', 'looking', 'someone',
     ];
+
+    /** Particelle che fanno parte del cognome: "De Luca", "Della Valle", "La Rosa". */
+    private const SURNAME_PARTICLES = [
+        'de', 'di', 'da', 'del', 'dello', 'della', 'delle', 'dei', 'degli', 'dal', 'dalla', 'dalle', 'd',
+        'la', 'lo', 'li', 'le', 'san', 'van', 'von', 'der', 'den', 'el',
+    ];
+
+    /**
+     * Ordina i profili per cognome, poi per nome. Il nome completo è un campo solo,
+     * scritto "Nome Cognome": il cognome è l'ultima parola, con le particelle che
+     * la precedono ("Andrea Emilio Falcetta" → Falcetta, "Anna De Luca" → De Luca).
+     *
+     * @param  array<int,string>  $names  id => nome completo
+     * @return array<int,int>  id in ordine
+     */
+    public static function sortBySurname(array $names, bool $descending = false): array
+    {
+        $keys = [];
+        foreach ($names as $id => $name) {
+            [$surname, $first] = self::surnameKey((string) $name);
+            $keys[] = [$surname, $first, (int) $id];
+        }
+        usort($keys, fn (array $a, array $b) => $a <=> $b);
+        $ids = array_column($keys, 2);
+
+        return $descending ? array_reverse($ids) : $ids;
+    }
+
+    /** @return array{0:string,1:string} cognome e nome normalizzati per il confronto (senza accenti, spazi e maiuscole) */
+    public static function surnameKey(string $name): array
+    {
+        $ascii = mb_strtolower(Str::ascii($name));
+        $words = preg_split('/\s+/', $ascii, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = array_values(array_filter(array_map(fn (string $w) => preg_replace('/[^a-z0-9]/', '', $w), $words), fn (string $w) => $w !== ''));
+
+        $start = max(0, count($words) - 1);
+        while ($start > 1 && in_array($words[$start - 1], self::SURNAME_PARTICLES, true)) {
+            $start--;
+        }
+
+        // Prefisso "_": confronto sempre tra testi, anche se il nome è fatto di cifre.
+        return ['_' . implode('', array_slice($words, $start)), '_' . implode(' ', array_slice($words, 0, $start))];
+    }
 
     /** @return array<int,string> parole da cercare (max 6) */
     public static function terms(?string $text): array

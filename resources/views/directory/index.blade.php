@@ -66,6 +66,7 @@
 .kd-chip:hover{background:#fafaf9;border-color:#d6d3d1;}
 .kd-chip.is-on{background:#ecfdf5;border-color:#6ee7b7;color:#065f46;}
 .kd-sort{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.4rem;margin-left:auto;font-size:.78rem;color:#78716c;}
+.kd-select{font-family:inherit;appearance:none;-webkit-appearance:none;cursor:pointer;line-height:1.25rem;padding-right:2rem;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3E%3Cpath stroke='%2378716c' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='m6 8 4 4 4-4'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right .55rem center!important;background-size:1.1rem!important;}
 .kd-note{border-radius:1rem;background:#fffbeb;border:1px solid #fde68a;color:#92400e;padding:.6rem 1rem;font-size:.85rem;}
 .kd-board{border-radius:1.25rem;background:#fff;border:1px solid #e7e5e4;padding:.9rem 1.1rem;box-shadow:0 8px 24px rgba(66,87,103,.06);}
 .kd-board-title{font-size:.8rem;font-weight:600;color:#57534e;margin:0 0 .4rem;}
@@ -276,12 +277,24 @@
                     <a href="{{ $toggleUrl('new', '1') }}" class="kd-chip {{ ($filters['new'] ?? null) ? 'is-on' : '' }}" title="{{ __('directory.chip_new_help', ['days' => \App\Services\DirectorySearch::NEW_MEMBER_DAYS]) }}">
                         ✨ {{ __('directory.chip_new') }}
                     </a>
-                    <span class="kd-sort">
-                        <span>{{ __('directory.sort_label') }}</span>
-                        {{-- Senza scelta l'ordine è casuale: non lo mostriamo. Ricliccando un ordinamento attivo si torna lì. --}}
-                        <a href="{{ $toggleUrl('sort', 'name') }}" class="kd-chip {{ ($filters['sort'] ?? null) === 'name' ? 'is-on' : '' }}" title="{{ __('directory.sort_name_help') }}">{{ __('directory.sort_name') }}</a>
-                        <a href="{{ $toggleUrl('sort', 'affinity') }}" class="kd-chip {{ ($filters['sort'] ?? null) === 'affinity' ? 'is-on' : '' }}" title="{{ __('directory.sort_affinity_help') }}">💡 {{ __('directory.sort_affinity') }}</a>
-                    </span>
+                    <form method="GET" class="kd-sort">
+                        @foreach(['search','profession','region','province','city','chapter','available','new'] as $_sk)
+                            @if($filters[$_sk] ?? null)
+                                <input type="hidden" name="{{ $_sk }}" value="{{ $filters[$_sk] }}">
+                            @endif
+                        @endforeach
+                        @if(request()->filled('per_page'))
+                            <input type="hidden" name="per_page" value="{{ $perPage }}">
+                        @endif
+                        <label for="kd-sort-select">{{ __('directory.sort_label') }}</label>
+                        {{-- La prima voce è l'ordine predefinito (casuale): non lo diciamo. --}}
+                        <select id="kd-sort-select" name="sort" onchange="this.form.submit()" class="kd-chip kd-select {{ ($filters['sort'] ?? null) ? 'is-on' : '' }}">
+                            <option value="">{{ __('directory.sort_choose') }}</option>
+                            @foreach(['az' => 'sort_az', 'za' => 'sort_za', 'affinity' => 'sort_affinity'] as $_sv => $_sl)
+                                <option value="{{ $_sv }}" @selected(($filters['sort'] ?? null) === $_sv)>{{ __('directory.' . $_sl) }}</option>
+                            @endforeach
+                        </select>
+                    </form>
                 </div>
 
                 @if ($terms && $partial)

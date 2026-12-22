@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-22 — K-Members: ordinamento per cognome A-Z / Z-A in un select
+- File modificati: `app/Http/Controllers/DirectoryController.php`, `app/Services/DirectorySearch.php`, `resources/views/directory/index.blade.php`, `lang/{it,en}/directory.php`, `tests/Feature/NetworkingFeaturesTest.php`
+- Cosa è cambiato: al posto dei pulsanti c'è un select "Ordina" con Cognome A-Z, Cognome Z-A e Più affini a me. Il cognome si ricava dal nome completo: ultima parola più eventuali particelle (De Luca, La Rosa).
+- Motivazione: richiesta di Laura.
+- SQL eseguito: no
+- Note: non esiste un campo cognome separato; doppi cognomi e nomi scritti "Cognome Nome" finiscono sotto l'ultima parola.
+
 ## 2026-12-22 — K-Members: ordine casuale non mostrato e ordinamento A-Z
 - File modificati: `app/Http/Controllers/DirectoryController.php`, `app/Services/DirectorySearch.php`, `resources/views/directory/index.blade.php`, `lang/{it,en}/directory.php`, `tests/Feature/NetworkingFeaturesTest.php`
 - Cosa è cambiato: l'elenco resta in ordine casuale se non si sceglie un ordinamento, ma la voce "Casuale" non compare più; nuovo ordinamento "A-Z" per nome. L'ordine casuale è diverso per ogni persona e resta fisso mentre sfoglia le pagine (seme in sessione, rinnovato dopo 60 minuti riaprendo la prima pagina). Il filtro "Nuovi membri" passa da 30 a 7 giorni; nelle statistiche leader "Nuovo" resta 30 giorni.
