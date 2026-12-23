@@ -65,6 +65,16 @@
             </script>
         @endif
 
+        @if ($quickQuestions)
+            <section class="km-dark-card km-box" style="margin-bottom:1.2rem;border:1px solid rgba(139,197,63,.45);display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;align-items:center;justify-content:space-between;">
+                <div style="flex:1 1 260px;min-width:0;">
+                    <h2>⚡ {{ trans_choice('quick_setup.box_title', $quickQuestions, ['n' => $quickQuestions]) }}</h2>
+                    <p style="margin:0;">{{ __('quick_setup.box_text') }}</p>
+                </div>
+                <a href="{{ route('kmatch.quick-setup') }}" class="km-cta-primary">{{ __('quick_setup.box_cta') }}</a>
+            </section>
+        @endif
+
         @if (\App\Services\KMatch\NeedFinder::enabled())
             @include('kmatch._need_form', ['need' => ''])
         @endif

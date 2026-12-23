@@ -85,6 +85,13 @@
                 background: conic-gradient(#8bc53f calc(var(--p) * 1%), rgba(255,255,255,.08) 0); }
             .kd-ring span { width: 46px; height: 46px; border-radius: 50%; background: #0a1a21; display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 900; color: #fff; }
 
+            /* Una cosa da fare per volta */
+            .kd-next { display: flex; align-items: center; gap: 1.1rem; border-color: rgba(139,197,63,.4); background: linear-gradient(135deg, rgba(139,197,63,.16), rgba(45,212,191,.06)); }
+            .kd-next-ico { width: 54px; height: 54px; flex-shrink: 0; border-radius: 17px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; background: rgba(2,11,18,.45); }
+            .kd-next-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+            .kd-next h2 { margin: .25rem 0 0; font-size: 1.2rem; font-weight: 800; line-height: 1.3; color: #f8fafc; }
+            .kd-next p { margin: .25rem 0 0; font-size: .9rem; line-height: 1.5; color: rgba(226,232,240,.78); }
+
             /* Pianeta */
             .kd-chat { display: grid; gap: .45rem; margin: .2rem 0 .9rem; }
             .kd-chat-msg { font-size: .8rem; color: rgba(226,232,240,.78); line-height: 1.35; padding: .5rem .7rem; border-radius: 12px; background: rgba(255,255,255,.04); }
@@ -103,6 +110,9 @@
                 .kd-hero { padding: 1.2rem 1.1rem; border-radius: 22px; }
                 .kd-card { padding: 1rem; border-radius: 18px; }
                 .kd-item { flex-wrap: wrap; }
+                .kd-next { flex-wrap: wrap; align-items: flex-start; gap: .9rem; }
+                .kd-next-ico { width: 44px; height: 44px; font-size: 1.2rem; }
+                .kd-next .kd-btn { width: 100%; justify-content: center; }
                 .kd-item-actions { width: 100%; justify-content: flex-end; }
             }
         </style>
@@ -193,6 +203,28 @@
                 </a>
             </div>
         </section>
+
+        @if ($nextMove)
+            <section class="kd-card kd-next" aria-label="{{ __('next_move.eyebrow') }}">
+                <span class="kd-next-ico" aria-hidden="true">{{ $nextMove['icon'] }}</span>
+                <div class="kd-next-body">
+                    <span class="kd-eyebrow">{{ __('next_move.eyebrow') }}</span>
+                    <h2>{{ $nextMove['title'] }}</h2>
+                    <p>{{ $nextMove['text'] }}</p>
+                </div>
+                <a href="{{ $nextMove['url'] }}" class="kd-btn {{ str_starts_with($nextMove['key'], 'done') ? 'kd-btn-ghost' : 'kd-btn-primary' }}">{{ $nextMove['cta'] }}</a>
+            </section>
+        @elseif ($quickQuestions)
+            <section class="kd-card kd-next">
+                <span class="kd-next-ico" aria-hidden="true">⚡</span>
+                <div class="kd-next-body">
+                    <span class="kd-eyebrow">{{ __('quick_setup.eyebrow') }}</span>
+                    <h2>{{ trans_choice('quick_setup.box_title', $quickQuestions, ['n' => $quickQuestions]) }}</h2>
+                    <p>{{ __('quick_setup.box_text') }}</p>
+                </div>
+                <a href="{{ route('kmatch.quick-setup') }}" class="kd-btn kd-btn-primary">{{ __('quick_setup.box_cta') }}</a>
+            </section>
+        @endif
 
         @if ($waitingPlanet)
             <section class="kd-card" role="status" style="border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.08);">

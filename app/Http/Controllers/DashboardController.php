@@ -10,7 +10,9 @@ use App\Models\Event;
 use App\Models\OneToOneRequest;
 use App\Models\Referral;
 use App\Services\Features;
+use App\Services\KMatch\QuickSetup;
 use App\Services\MemberAnalyticsService;
+use App\Services\NextMove;
 use App\Services\ProfileCompletionService;
 use App\Services\ProfileEssentials;
 use Illuminate\Contracts\View\View;
@@ -127,7 +129,14 @@ class DashboardController extends Controller
             ];
         }
 
+        // Con il profilo ancora da completare la mossa è una sola, e ha già il suo riquadro
+        $nextMove = NextMove::enabled() && ! $needsOnboarding
+            ? app(NextMove::class)->for($user, $toAnswer, $unreadMessages)
+            : null;
+
         return view('dashboard', [
+            'nextMove'          => $nextMove,
+            'quickQuestions'    => $nextMove ? 0 : count(app(QuickSetup::class)->toAsk($user)),
             'waitingPlanet'     => app(\App\Services\PlanetMembership::class)->waitingFor($user),
             'toAnswer'          => $toAnswer,
             'upcomingMeetings'  => $upcomingMeetings,

@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — K-Match in un minuto e La tua prossima mossa
+- File NUOVI: `app/Services/KMatch/{QuickSetup,PickerOptions}.php`, `app/Services/NextMove.php`, `app/Http/Controllers/QuickSetupController.php`, viste `kmatch/{quick_setup,_picker,_picker_assets}`, `lang/{it,en}/{quick_setup,next_move}.php`, migration `2026_12_23_500001_kmatch_quick_setup_and_next_move`, `un_minuto_e_prossima_mossa.sql`, `tests/Feature/QuickSetupAndNextMoveTest.php`
+- File modificati: `DashboardController`, `ProfileEssentialsController`, `KMatchController`, `KMatchNetworkController`, `MemberProfile`, viste dashboard, `kmatch/index`, `kmatch/can_introduce`, `routes/web.php`; in `aiuto_e_seguito_presentazioni.sql` corretto solo il controllo finale (errore #1109 di phpMyAdmin)
+- Cosa è cambiato, i due flag spenti all'inizio: `kmatch_quick_setup` (pagina `/k-match/un-minuto`: professionisti da conoscere, clienti tipo, orari per i 1:1; si chiede solo quello che manca, le scelte già fatte non si toccano; compare dopo il primo profilo, in dashboard e in K-Match; "Più tardi" o una risposta parziale = 14 giorni di pausa); `dashboard_next_move` (in dashboard una sola cosa da fare, prima le persone che aspettano una risposta, solo dalle funzioni accese).
+- Motivazione: richiesta di Laura (punti 2 e 5 dell'ultimo elenco)
+- SQL eseguito: DA ESEGUIRE `un_minuto_e_prossima_mossa.sql` prima dell'aggiornamento
+
 ## 2026-12-23 — K-Match: chi manca, seguito delle presentazioni, rete cresciuta, richieste di aiuto, conosciuti a un evento
 - File NUOVI: `app/Services/KMatch/{MissingNeeds,IntroductionOutcomes,KMatchHelp,EventAcquaintances}.php`, `app/Models/{KMatchMissingNeed,KMatchHelpRequest,KMatchHelpReply,EventAcquaintance}.php`, `app/Http/Controllers/KMatchHelpController.php`, `app/Notifications/{KMatchHelpNotification,EventAcquaintanceNotification}.php`, `app/Filament/Resources/MissingNeeds/*`, `IntroductionFunnelWidget`, viste `kmatch/{help,_event_met}` e `filament/introduction-funnel`, `lang/{it,en}/{kmatch_help,kmatch_events}.php`, migration `2026_12_23_400001_kmatch_help_outcomes_and_events`, `aiuto_e_seguito_presentazioni.sql`, `tests/Feature/KMatchHelpAndOutcomesTest.php`
 - File modificati: `MemberNetwork`, `NeedFinder`, `KMatchService`, `KMatchReliability`, `PlanetDigest`, `SendWeeklyDigest`, `WeeklyDigestNotification`, `KMatchMaintenance`, controller e viste K-Match, 1:1, eventi, `AdminHelp`, `EmailPreferences`, `routes/web.php`, testi

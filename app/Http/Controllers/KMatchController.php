@@ -44,6 +44,7 @@ class KMatchController extends Controller
             'profile'    => $request->user()->memberProfile,
             'professions' => \App\Services\Features::enabled('kmatch_weekly_goal')
                 ? \App\Models\Profession::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect(),
+            'quickQuestions' => count(app(\App\Services\KMatch\QuickSetup::class)->toAsk($request->user())),
             'helpToDo'   => KMatchHelp::enabled() ? KMatchHelpReply::query()->waitingFor((int) $request->user()->id)->count() : 0,
             'introsToDo' => MemberIntroduction::query()->where('introducer_id', $request->user()->id)
                 ->where('status', MemberIntroduction::PENDING)->count()

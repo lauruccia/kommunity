@@ -248,6 +248,8 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/k-match/rete', [KMatchNetworkController::class, 'network'])->name('kmatch.network');
     Route::get('/k-match/posso-presentare', [KMatchNetworkController::class, 'editIntroductions'])->name('kmatch.can-introduce');
     Route::put('/k-match/posso-presentare', [KMatchNetworkController::class, 'updateIntroductions'])->middleware('throttle:20,1')->name('kmatch.can-introduce.update');
+    Route::get('/k-match/un-minuto', [\App\Http\Controllers\QuickSetupController::class, 'edit'])->name('kmatch.quick-setup');
+    Route::post('/k-match/un-minuto', [\App\Http\Controllers\QuickSetupController::class, 'update'])->middleware('throttle:20,1')->name('kmatch.quick-setup.update');
     Route::get('/k-match/cerca', [KMatchNetworkController::class, 'need'])->name('kmatch.need');
     Route::post('/k-match/cerca', [KMatchNetworkController::class, 'search'])->middleware('throttle:20,1')->name('kmatch.need.search');
     Route::get('/k-match/aiuto', [KMatchHelpController::class, 'index'])->name('kmatch.help');

@@ -2,10 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\CompanyInterestType;
 use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
-use App\Models\Profession;
 use App\Models\User;
 use App\Services\Features;
 use App\Services\KMatch\EventAcquaintances;
@@ -16,6 +14,7 @@ use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\MemberNetwork;
 use App\Services\KMatch\MissingNeeds;
 use App\Services\KMatch\NeedFinder;
+use App\Services\KMatch\PickerOptions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -150,28 +149,14 @@ class KMatchNetworkController extends Controller
         abort_unless(KMatchService::enabled() && Features::enabled(KMatchScorer::INTRO_FLAG), 404);
         $profile = $request->user()->memberProfile()->with(['introProfessions:id', 'introClientTypes:id'])->firstOrFail();
 
-        // Chi ha selezionato quasi tutte le professioni non ne cerca una in particolare
-        $threshold = Profession::openToAllThreshold(Profession::query()->active()->count()) ?? PHP_INT_MAX;
-        $openToAll = DB::table('member_profile_profession_interest')->groupBy('member_profile_id')
-            ->havingRaw('COUNT(*) >= ?', [$threshold])->pluck('member_profile_id');
-        $soughtProfessions = DB::table('member_profile_profession_interest')
-            ->whereNotIn('member_profile_id', $openToAll)->where('member_profile_id', '!=', $profile->id)
-            ->groupBy('profession_id')->selectRaw('profession_id, COUNT(*) as n')->pluck('n', 'profession_id');
-        $soughtClients = DB::table('company_interest_type_member_profile')->where('member_profile_id', '!=', $profile->id)
-            ->groupBy('company_interest_type_id')->selectRaw('company_interest_type_id, COUNT(*) as n')->pluck('n', 'company_interest_type_id');
-
-        $options = fn ($rows, $sought) => $rows
-            ->map(fn ($row) => ['id' => (int) $row->id, 'name' => $row->name, 'sought' => (int) ($sought[$row->id] ?? 0)])
-            ->sortBy([['sought', 'desc'], ['name', 'asc']])->values();
-
         return view('kmatch.can_introduce', [
             'lists' => [
                 'clients' => [
-                    'options'  => $options(CompanyInterestType::query()->where('is_active', true)->get(['id', 'name']), $soughtClients),
+                    'options'  => PickerOptions::clients($profile->id),
                     'selected' => $profile->introClientTypes->pluck('id')->all(),
                 ],
                 'professions' => [
-                    'options'  => $options(Profession::query()->active()->get(['id', 'name']), $soughtProfessions),
+                    'options'  => PickerOptions::professions($profile->id),
                     'selected' => $profile->introProfessions->pluck('id')->all(),
                 ],
             ],

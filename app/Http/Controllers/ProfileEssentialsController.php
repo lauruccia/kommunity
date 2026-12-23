@@ -6,6 +6,7 @@ use App\Models\City;
 use App\Models\MembershipApplication;
 use App\Models\Profession;
 use App\Models\ProfileSuggestion;
+use App\Services\KMatch\QuickSetup;
 use App\Services\PlanetMembership;
 use App\Services\ProfileEssentials;
 use Illuminate\Contracts\View\View;
@@ -116,6 +117,11 @@ class ProfileEssentialsController extends Controller
                 ['user_id' => $user->id, 'type' => 'profession', 'value' => $other],
                 ['status' => 'pending'],
             );
+        }
+
+        // "K-Match in un minuto": poi si torna comunque alla sezione che stava aprendo
+        if (app(QuickSetup::class)->toAsk($user->setRelation('memberProfile', $profile)) !== []) {
+            return redirect()->route('kmatch.quick-setup')->with('success', __('profile_essentials.saved'));
         }
 
         // Torna alla sezione che stava aprendo, altrimenti alla dashboard.

@@ -120,6 +120,6 @@ WHERE NOT EXISTS (SELECT 1 FROM (SELECT `migration` FROM `migrations`) m
 
 -- 8. Controllo finale: 2 colonne, 4 tabelle e 5 interruttori con is_enabled = 0
 SHOW COLUMNS FROM `member_introductions` WHERE Field IN ('met_at', 'referral_at');
-SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()
-  AND TABLE_NAME IN ('kmatch_missing_needs', 'kmatch_help_requests', 'kmatch_help_replies', 'event_acquaintances');
+SHOW TABLES LIKE 'kmatch\_%';
+SHOW TABLES LIKE 'event\_acquaintances';
 SELECT `key`, `name`, `is_enabled` FROM `feature_flags` WHERE `key` IN ('kmatch_missing', 'kmatch_intro_outcome', 'kmatch_network_growth', 'kmatch_help', 'kmatch_event_network');
