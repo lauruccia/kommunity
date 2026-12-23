@@ -318,4 +318,19 @@ return [
     'guide_q2_help'     => 'One or two names each is enough.',
     'guide_q3'          => 'What is the first step, and by when?',
     'guide_q3_help'     => 'Keep the last ten minutes to decide it together: even a small one, but with a date.',
+
+    'guide_introduces' => 'Who they can introduce you to',
+
+    'steps_page_title' => 'My first steps',
+    'steps_page_intro' => 'What you promised after your 1:1s and what others promised you.',
+    'steps_page_empty' => 'The first steps you write after a 4 or 5 star 1:1 appear here.',
+    'steps_kept_of' => ':kept of :due',
+    'steps_kept_help' => 'of your first steps confirmed',
+    'steps_community' => 'steps kept across Kommunity',
+    'steps_group_todo' => 'To do',
+    'steps_group_answer' => 'Promised to you: how did it go?',
+    'steps_group_waiting' => 'Waiting for confirmation',
+    'steps_group_kept' => 'Kept',
+    'steps_for' => 'For :name',
+    'steps_from' => 'From :name',
 ];

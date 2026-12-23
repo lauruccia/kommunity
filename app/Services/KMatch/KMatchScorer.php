@@ -27,6 +27,11 @@ class KMatchScorer
         'reliability' => [10, 'peso_affidabilita'],
     ];
 
+    /** "Chi posso presentare": punti se uno può presentare chi l'altro cerca, e se vale per entrambi. */
+    public const INTRO_FLAG = 'kmatch_can_introduce';
+    private const INTRO_ONE_SIDE = 8;
+    private const INTRO_BOTH_SIDES = 12;
+
     /** Calcolo migliorato: punti in più a chi si cerca a vicenda. */
     public const MUTUAL_BONUS = 15;
 
@@ -172,7 +177,7 @@ class KMatchScorer
     /** Impronta delle impostazioni, per le chiavi di cache dei punteggi. */
     public function signature(): string
     {
-        return json_encode([$this->weights(), $this->improved(), $this->usesReciprocal(), $this->readsProfiles()]);
+        return json_encode([$this->weights(), $this->improved(), $this->usesReciprocal(), $this->readsProfiles(), \App\Services\Features::isOn(self::INTRO_FLAG)]);
     }
 
     /**
@@ -235,7 +240,68 @@ class KMatchScorer
      */
     public function score(array $a, array $b): array
     {
-        return $this->usesReciprocal() ? $this->reciprocal($a, $b) : $this->classic($a, $b);
+        return $this->usesReciprocal() ? $this->reciprocal($a, $b) : $this->withIntroductions($a, $b, $this->classic($a, $b));
+    }
+
+    /**
+     * "Chi posso presentare": i contatti di uno incrociati con le professioni e i clienti che cerca
+     * l'altro. Senza scelte nel profilo (o con la funzione spenta) il risultato non cambia.
+     */
+    private function withIntroductions(array $a, array $b, array $result): array
+    {
+        $aHelpsB = $this->introducible($a, $b);
+        $bHelpsA = $this->introducible($b, $a);
+        if ((! $aHelpsB && ! $bHelpsA) || $this->competitors($a, $b)) {
+            return $result;
+        }
+
+        $bonus = $aHelpsB && $bHelpsA ? self::INTRO_BOTH_SIDES : self::INTRO_ONE_SIDE;
+        $before = $result['score'];
+        $result['score'] = min(100, $before + $bonus);
+        $result['breakdown']['introductions'] = $result['score'] - $before;
+        if (isset($result['sides'])) {
+            $result['sides'] = array_map(fn (int $side) => min(100, $side + $bonus), $result['sides']);
+            $result['professional'] = true;
+        }
+
+        // Subito dopo il primo motivo; prima quello che si riceve, poi quello che si dà
+        foreach (['reasons_a' => [$bHelpsA, $aHelpsB], 'reasons_b' => [$aHelpsB, $bHelpsA]] as $side => [$gets, $gives]) {
+            $new = [];
+            foreach (['can_introduce' => $gets, 'you_introduce' => $gives] as $key => $names) {
+                if ($names) {
+                    $new[] = ['key' => $key, 'params' => ['names' => implode(', ', array_slice($names, 0, 3))]];
+                }
+            }
+            array_splice($result[$side], 1, 0, $new);
+            $result[$side] = array_slice($result[$side], 0, 4);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Chi può presentare una persona, per mostrarlo nelle pagine (vuoto se la funzione è spenta).
+     *
+     * @return array<int,string>
+     */
+    public static function introduces(?\App\Models\MemberProfile $profile, int $limit = 8): array
+    {
+        if (! $profile || ! \App\Services\Features::enabled(self::INTRO_FLAG)) {
+            return [];
+        }
+
+        return $profile->introClientTypes->pluck('name')->merge($profile->introProfessions->pluck('name'))->take($limit)->values()->all();
+    }
+
+    /** Nomi di chi $x può presentare a $y, tra professioni e clienti che $y cerca. */
+    private function introducible(array $x, array $y): array
+    {
+        $seeks = array_flip([...$y['interest_ids'], ...array_filter([$y['goal_profession_id'] ?? null])]);
+        // Se è $x stesso a fare quel mestiere conta già come professione cercata
+        $professions = array_diff_key(array_intersect_key($x['intro_profession_names'] ?? [], $seeks), array_flip($x['profession_ids']));
+        $clients = array_intersect_key($x['intro_client_names'] ?? [], array_flip($y['client_type_ids']));
+
+        return array_values([...array_values($clients), ...array_values($professions)]);
     }
 
     /**
@@ -297,14 +363,14 @@ class KMatchScorer
             'reliability' => 0,
         ];
 
-        return [
+        return $this->withIntroductions($a, $b, [
             'score'        => $score,
             'breakdown'    => $breakdown,
             'reasons_a'    => $this->reciprocalReasons($context['reasons_a'], $aNeedsB, $bNeedsA, $w),
             'reasons_b'    => $this->reciprocalReasons($context['reasons_b'], $bNeedsA, $aNeedsB, $w),
             'sides'        => [$sideA, $sideB],
             'professional' => $aNeedsB['points'] > 0 || $bNeedsA['points'] > 0,
-        ];
+        ]);
     }
 
     /** Quanto l'incontro serve a una persona (0-60): trovare chi cerca vale più che essere cercati. */

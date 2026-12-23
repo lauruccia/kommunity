@@ -7,6 +7,7 @@ use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
 use App\Models\MemberMatchInterest;
 use App\Models\User;
+use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\KMatchProfileApplier;
 use App\Services\KMatch\KMatchProfileCoach;
 use App\Services\KMatch\KMatchReliability;
@@ -34,14 +35,42 @@ class KMatchController extends Controller
             'cards'   => app(\App\Services\PersonCards::class)->build($request->user(), $open->pluck('matchedUser'), false),
             'open'    => $matches->filter(fn (MemberMatch $m) => $m->isOpen()),
             'past'    => $matches->reject(fn (MemberMatch $m) => $m->isOpen()),
+            'doors'   => $this->kmatch->doorsFor((int) $request->user()->id, $open->pluck('matched_user_id')->all()),
             'enabled' => KMatchService::enabled(),
             'goalOn'     => \App\Services\Features::enabled('kmatch_weekly_goal'),
             'profile'    => $request->user()->memberProfile,
             'professions' => \App\Services\Features::enabled('kmatch_weekly_goal')
                 ? \App\Models\Profession::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect(),
             'introsToDo' => MemberIntroduction::query()->where('introducer_id', $request->user()->id)
-                ->where('status', MemberIntroduction::PENDING)->count(),
+                ->where('status', MemberIntroduction::PENDING)->count()
+                + (KMatchPresentations::enabled() ? MemberIntroduction::query()->waitingFor((int) $request->user()->id)->count() : 0),
         ]);
+    }
+
+    /** "In ferie o troppi match?": pausa, ripresa e frequenza dalla pagina K-Match. */
+    public function pause(Request $request): RedirectResponse
+    {
+        abort_unless(KMatchService::enabled() && \App\Services\Features::enabled('kmatch_pause_box'), 404);
+        $profile = $request->user()->memberProfile;
+        abort_unless($profile, 422);
+
+        $data = $request->validate([
+            'action'    => ['required', Rule::in(['pause', 'resume', 'frequency'])],
+            'weeks'     => ['required_if:action,pause', 'nullable', Rule::in(['1', '2', '4', '8'])],
+            'frequency' => ['required_if:action,frequency', 'nullable', Rule::in(array_keys(KMatchService::FREQUENCY_DAYS))],
+        ]);
+
+        if ($data['action'] === 'frequency') {
+            $profile->update(['match_frequency' => $data['frequency']]);
+
+            return back()->with('success', __('kmatch_network.pause_frequency_saved'));
+        }
+        $until = $data['action'] === 'pause' ? today()->addWeeks((int) $data['weeks']) : null;
+        $profile->update(['match_paused_until' => $until?->toDateString()]);
+
+        return back()->with('success', $until
+            ? __('kmatch_network.pause_saved', ['date' => $until->translatedFormat('j F')])
+            : __('kmatch_network.pause_resumed'));
     }
 
     /** Obiettivo della settimana: salva, cancella o salta questa settimana. */
@@ -192,12 +221,21 @@ class KMatchController extends Controller
     {
         abort_unless(KMatchService::enabled(), 404);
         $uid = $request->user()->id;
-        $with = ['requester.memberProfile.professions', 'target.memberProfile.professions', 'introducer'];
+        $with = ['requester.memberProfile.professions', 'target.memberProfile.professions', 'requester.memberProfile.city', 'target.memberProfile.city',
+            'requester.memberOnepage', 'target.memberOnepage', 'introducer'];
+
+        // Senza le colonne nuove (SQL non ancora lanciato) la funzione è spenta e la pagina resta quella di prima
+        $presentations = KMatchPresentations::enabled();
 
         return view('kmatch.introductions', [
+            'offers'     => $presentations ? MemberIntroduction::query()->waitingFor($uid)->with($with)->latest()->get() : collect(),
+            'canPresent' => $presentations,
+            'candidates' => $presentations ? app(KMatchPresentations::class)->candidates($uid) : collect(),
             'toDo' => MemberIntroduction::query()->where('introducer_id', $uid)->where('status', MemberIntroduction::PENDING)->with($with)->latest()->get(),
             'done' => MemberIntroduction::query()->where('introducer_id', $uid)->where('status', '!=', MemberIntroduction::PENDING)->with($with)->latest()->limit(20)->get(),
-            'sent' => MemberIntroduction::query()->where('requester_id', $uid)->with($with)->latest()->limit(20)->get(),
+            'sent' => MemberIntroduction::query()->where('requester_id', $uid)
+                ->when(MemberIntroduction::hasOrigin(), fn ($q) => $q->where('origin', MemberIntroduction::ORIGIN_REQUEST))
+                ->with($with)->latest()->limit(20)->get(),
         ]);
     }
 
@@ -376,6 +414,8 @@ class KMatchController extends Controller
             'canReportNoResp' => $this->kmatch->canReportNoResponse($memberMatch),
             'iWrote'          => $this->kmatch->hasWritten($memberMatch->user_id, $memberMatch->matched_user_id, $memberMatch->created_at),
             'mutual'          => $this->kmatch->mutualConnections($memberMatch->user_id, $memberMatch->matched_user_id),
+            'doors'           => $this->kmatch->doorsFor($memberMatch->user_id, [$memberMatch->matched_user_id])[$memberMatch->matched_user_id] ?? 0,
+            'introduces'      => \App\Services\KMatch\KMatchScorer::introduces($memberMatch->matchedUser?->memberProfile),
             'otherLevel'      => app(KMatchReliability::class)->publicLevel($memberMatch->matched_user_id),
         ]);
     }

@@ -13,7 +13,7 @@
         <h3>{{ __('oto.guide_offers') }}</h3>
         <p class="ko-text" style="margin-bottom:1rem;">{{ $guide['services'] }}</p>
     @endif
-    @foreach ([['seeks', 'guide_seeks'], ['clients', 'guide_clients']] as [$key, $label])
+    @foreach ([['seeks', 'guide_seeks'], ['clients', 'guide_clients'], ['introduces', 'guide_introduces']] as [$key, $label])
         @if ($guide[$key])
             <h3>{{ __('oto.' . $label) }}</h3>
             <div class="ko-chips" style="margin:.1rem 0 1rem;">

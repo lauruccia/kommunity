@@ -30,6 +30,7 @@ use App\Http\Controllers\PlanetChatController;
 use App\Http\Controllers\PlanetContextController;
 use App\Http\Controllers\EmailPreferencesController;
 use App\Http\Controllers\KMatchController;
+use App\Http\Controllers\KMatchNetworkController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\EventCheckinController;
 use App\Http\Controllers\LeaderStatsController;
@@ -192,6 +193,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/one-to-one', [OneToOneController::class, 'index'])->name('one-to-ones.index');
     // Percorso 1:1: prenotazione unica, pagina del singolo incontro, feedback
     Route::get('/one-to-one/prenota/{user}', [\App\Http\Controllers\OneToOnePageController::class, 'book'])->whereNumber('user')->name('one-to-ones.book');
+    Route::get('/one-to-one/primi-passi', [\App\Http\Controllers\OneToOnePageController::class, 'commitments'])->name('one-to-ones.commitments');
     Route::get('/one-to-one/{oneToOneRequest}', [\App\Http\Controllers\OneToOnePageController::class, 'show'])->whereNumber('oneToOneRequest')->name('one-to-ones.show');
     Route::post('/one-to-one/{oneToOneRequest}/feedback', [\App\Http\Controllers\OneToOnePageController::class, 'feedback'])->whereNumber('oneToOneRequest')->middleware('throttle:10,1')->name('one-to-ones.feedback');
     Route::post('/one-to-one/{oneToOneRequest}/primo-passo/{commitment}', [\App\Http\Controllers\OneToOnePageController::class, 'commitment'])->whereNumber(['oneToOneRequest', 'commitment'])->middleware('throttle:20,1')->name('one-to-ones.commitment');
@@ -230,6 +232,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     // ── K-Match ──────────────────────────────────────────────────────────────
     Route::get('/k-match', [KMatchController::class, 'index'])->name('kmatch.index');
     Route::get('/k-match/guida', [KMatchController::class, 'guide'])->name('kmatch.guide');
+    Route::post('/k-match/pausa', [KMatchController::class, 'pause'])->middleware('throttle:20,1')->name('kmatch.pause');
     Route::get('/k-match/scopri', [KMatchController::class, 'discover'])->name('kmatch.discover');
     Route::get('/k-match/tavoli', [KMatchController::class, 'tables'])->name('kmatch.tables');
     Route::post('/k-match/tavoli/{table}', [KMatchController::class, 'tableRespond'])->middleware('throttle:10,1')->name('kmatch.tables.respond');
@@ -239,6 +242,13 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/k-match/presentazioni', [KMatchController::class, 'introductions'])->name('kmatch.introductions');
     Route::post('/k-match/presentazioni', [KMatchController::class, 'requestIntroduction'])->middleware('throttle:5,1')->name('kmatch.introductions.store');
     Route::post('/k-match/presentazioni/{memberIntroduction}/rispondi', [KMatchController::class, 'respondIntroduction'])->middleware('throttle:10,1')->name('kmatch.introductions.respond');
+    Route::post('/k-match/presentazioni/proponi', [KMatchNetworkController::class, 'offer'])->middleware('throttle:10,1')->name('kmatch.presentations.offer');
+    Route::post('/k-match/presentazioni/{memberIntroduction}/scelta', [KMatchNetworkController::class, 'answer'])->middleware('throttle:10,1')->name('kmatch.presentations.answer');
+    Route::get('/k-match/rete', [KMatchNetworkController::class, 'network'])->name('kmatch.network');
+    Route::get('/k-match/posso-presentare', [KMatchNetworkController::class, 'editIntroductions'])->name('kmatch.can-introduce');
+    Route::put('/k-match/posso-presentare', [KMatchNetworkController::class, 'updateIntroductions'])->middleware('throttle:20,1')->name('kmatch.can-introduce.update');
+    Route::get('/k-match/cerca', [KMatchNetworkController::class, 'need'])->name('kmatch.need');
+    Route::post('/k-match/cerca', [KMatchNetworkController::class, 'search'])->middleware('throttle:20,1')->name('kmatch.need.search');
     Route::post('/k-match/guida/consigli-ai', [KMatchController::class, 'coach'])->middleware('throttle:3,1')->name('kmatch.coach');
     Route::post('/k-match/guida/applica', [KMatchController::class, 'applyPropose'])->middleware('throttle:3,1')->name('kmatch.apply');
     Route::get('/k-match/guida/anteprima', [KMatchController::class, 'applyPreview'])->name('kmatch.apply.preview');

@@ -13,6 +13,9 @@ use Illuminate\Support\Str;
  * Presentazione calda.
  * $kind = 'request' (all'intermediario: "X vorrebbe conoscere Y, li presenti?")
  *       | 'declined' (a chi ha chiesto: l'intermediario non può presentarvi)
+ *       | 'offer' ("Vi presento", a ognuna delle due persone)
+ *       | 'offer_made' (a chi presenta: hanno accettato entrambe)
+ *       | 'offer_closed' (a chi presenta: non va avanti, senza dire chi ha rifiutato)
  */
 class KMatchIntroductionNotification extends Notification implements ShouldQueue
 {
@@ -26,7 +29,7 @@ class KMatchIntroductionNotification extends Notification implements ShouldQueue
     }
 
     /** @return array<string,string> */
-    private function params(): array
+    private function params(object $notifiable): array
     {
         $this->intro->loadMissing(['requester', 'target', 'introducer']);
 
@@ -34,12 +37,13 @@ class KMatchIntroductionNotification extends Notification implements ShouldQueue
             'requester'  => (string) $this->intro->requester?->name,
             'target'     => (string) $this->intro->target?->name,
             'introducer' => (string) $this->intro->introducer?->name,
+            'other'      => (string) $this->intro->otherFor((int) $notifiable->id)?->name,
         ];
     }
 
     public function toMail(object $notifiable): MailMessage
     {
-        $p = $this->params();
+        $p = $this->params($notifiable);
         $mail = (new MailMessage)
             ->subject(__("kmatch_intro.mail_{$this->kind}_subject", $p))
             ->greeting(__('kmatch.mail_greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
@@ -47,6 +51,10 @@ class KMatchIntroductionNotification extends Notification implements ShouldQueue
 
         if ($this->kind === 'request' && filled($this->intro->message)) {
             $mail->line('“' . Str::limit((string) $this->intro->message, 500) . '”');
+        }
+
+        if ($this->kind === 'offer') {
+            $mail->line('“' . $this->intro->introducer_note . '”')->line(__('kmatch_intro.mail_offer_after', $p));
         }
 
         return $mail
@@ -58,7 +66,7 @@ class KMatchIntroductionNotification extends Notification implements ShouldQueue
     {
         return [
             'type'  => 'kmatch_intro_' . $this->kind,
-            'title' => __("kmatch_intro.mail_{$this->kind}_subject", $this->params()),
+            'title' => __("kmatch_intro.mail_{$this->kind}_subject", $this->params($notifiable)),
             'body'  => '',
             'url'   => route('kmatch.introductions'),
             'icon'  => '🤝',

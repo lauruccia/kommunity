@@ -64,6 +64,12 @@
                 <h1>{{ __('oto.agenda_title') }}</h1>
             </div>
             <div class="ka-hero-actions">
+                @if (\App\Services\OneToOne\OneToOneCommitments::enabled())
+                    @php
+                        $stepsToAnswer = app(\App\Services\OneToOne\OneToOneCommitments::class)->toAnswer((int) auth()->id());
+                    @endphp
+                    <a href="{{ route('one-to-ones.commitments') }}" class="ko-btn">{{ __('oto.steps_page_title') }} @if ($stepsToAnswer)<span class="ka-count is-hot">{{ $stepsToAnswer }}</span>@endif</a>
+                @endif
                 <a href="{{ route('directory.index') }}" class="ko-btn">{{ __('oto.find_people') }}</a>
                 <button type="button" id="open-one-to-one-create-modal" class="ko-btn ko-btn-primary">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>

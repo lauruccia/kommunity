@@ -51,4 +51,6 @@ return [
     'empty_board_cta'       => "Ask your Planet on the board",
     'empty_board_help'      => "You publish a ready-made “Looking for” post: every member of your Planet sees it and replies privately.",
     'board_prefill'         => "Looking for: :q",
+
+    'affinity_part_introductions' => "introductions",
 ];

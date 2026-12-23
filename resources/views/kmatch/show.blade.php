@@ -50,6 +50,9 @@
                         @foreach ($reasons as $reason)
                             <li>{{ $reason }}</li>
                         @endforeach
+                        @if ($doors > 0 && $match->isOpen())
+                            <li>{{ trans_choice('kmatch_network.doors', $doors, ['name' => $firstName, 'n' => $doors]) }}</li>
+                        @endif
                     </ul>
                 </section>
 
@@ -80,6 +83,14 @@
                         <div class="km-slot-list">
                             @foreach ($p->companyInterestTypes as $type)
                                 <span class="km-badge">{{ $type->name }}</span>
+                            @endforeach
+                        </div>
+                    @endif
+                    @if ($introduces)
+                        <p style="margin-bottom:.4rem;"><strong style="color:var(--km-text);">{{ __('kmatch_network.can_introduce_you', ['name' => $firstName]) }}</strong></p>
+                        <div class="km-slot-list">
+                            @foreach ($introduces as $name)
+                                <span class="km-badge">{{ $name }}</span>
                             @endforeach
                         </div>
                     @endif

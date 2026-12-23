@@ -18,6 +18,12 @@
                             <span style="display:inline-grid;place-items:center;min-width:1.3rem;height:1.3rem;border-radius:999px;background:#f59e0b;color:#1c1917;font-size:.75rem;font-weight:700;margin-left:.35rem;">{{ $introsToDo }}</span>
                         @endif
                     </a>
+                    @if (\App\Services\Features::enabled(\App\Services\KMatch\MemberNetwork::FLAG))
+                        <a href="{{ route('kmatch.network') }}" class="km-cta-secondary">{{ __('kmatch_network.title') }}</a>
+                    @endif
+                    @if (\App\Services\Features::enabled(\App\Services\KMatch\KMatchScorer::INTRO_FLAG))
+                        <a href="{{ route('kmatch.can-introduce') }}" class="km-cta-secondary">{{ __('kmatch_network.intro_title') }}</a>
+                    @endif
                 </div>
             @endif
             <p class="km-page-links">
@@ -26,6 +32,34 @@
                 · <a href="{{ route('profile.notifications.edit') }}">{{ __('kmatch.prefs_link') }}</a>
             </p>
         </div>
+
+        @if ($enabled && $profile && \App\Services\Features::enabled('kmatch_pause_box'))
+            @include('kmatch._pause_box')
+        @endif
+        @if ($enabled && \App\Services\KMatch\MemberNetwork::bridgeChoiceOn() && ($profile?->match_bridge ?? true))
+            {{-- Avviso da chiudere una volta: chi non vuole fare da ponte lo toglie dalle preferenze --}}
+            <div class="km-dark-card km-box" id="km-bridge-note" hidden style="margin-bottom:1.2rem;display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;justify-content:space-between;">
+                <p style="margin:0;flex:1 1 260px;">{{ __('kmatch_network.bridge_note') }} <a href="{{ route('profile.notifications.edit') }}#presentazioni" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.bridge_change') }}</a></p>
+                <button type="button" class="km-cta-secondary">{{ __('kmatch_network.bridge_ok') }}</button>
+            </div>
+            <script>
+                (() => {
+                    const note = document.getElementById('km-bridge-note'), key = 'km-bridge-note';
+                    let seen = null;
+                    try { seen = localStorage.getItem(key); } catch (e) {}
+                    note.style.display = seen ? 'none' : 'flex';
+                    note.hidden = !!seen;
+                    note.querySelector('button').addEventListener('click', () => {
+                        note.style.display = 'none';
+                        try { localStorage.setItem(key, '1'); } catch (e) {}
+                    });
+                })();
+            </script>
+        @endif
+
+        @if (\App\Services\KMatch\NeedFinder::enabled())
+            @include('kmatch._need_form', ['need' => ''])
+        @endif
 
         @if ($enabled && $goalOn && $profile)
             @php
@@ -96,6 +130,7 @@
                         <x-slot:badges>
                             <span class="pc-chip" style="border-color:rgba(139,197,63,.45);color:#b5e27a;">{{ $m->displayStatusLabel() }}</span>
                             @if ($m->source === 'concierge')<span class="pc-chip">{{ __('kmatch.concierge_badge') }}</span>@endif
+                            @if ($doorsN = $doors[$m->matched_user_id] ?? 0)<span class="pc-chip">{{ trans_choice('kmatch_network.doors_chip', $doorsN, ['n' => $doorsN]) }}</span>@endif
                             @if ($m->expires_at)<span class="pc-chip">{{ __('kmatch.expires_in', ['days' => max(0, (int) now()->diffInDays($m->expires_at, false))]) }}</span>@endif
                         </x-slot:badges>
                         <x-slot:actions>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\EmailPreferences;
 use App\Services\KMatch\KMatchService;
+use App\Services\KMatch\MemberNetwork;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,8 @@ class EmailPreferencesController extends Controller
                 'match_scope'     => $data['match_scope'] ?? 'italy',
                 'match_per_week'  => (int) ($data['match_per_week'] ?? 1),
                 'match_paused_until' => $data['match_paused_until'] ?? null,
-            ] + ($request->has('match_tables') ? ['match_tables' => $request->boolean('match_tables')] : []));
+            ] + ($request->has('match_tables') ? ['match_tables' => $request->boolean('match_tables')] : [])
+              + (MemberNetwork::bridgeChoiceOn() && $request->has('match_bridge') ? ['match_bridge' => $request->boolean('match_bridge')] : []));
         }
 
         return back()->with('success', __('email_prefs.saved'));

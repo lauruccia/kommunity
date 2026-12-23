@@ -16,6 +16,9 @@ class OneToOneCommitments
     /** Voto da cui si chiede il primo passo; con 5 stelle è obbligatorio. */
     public const MIN_RATING = 4;
 
+    /** Risposte necessarie prima di mostrare la percentuale di tutta Kommunity. */
+    public const COMMUNITY_MIN = 20;
+
     public static function enabled(): bool
     {
         return Features::enabled(self::FLAG);
@@ -137,6 +140,23 @@ class OneToOneCommitments
 
             return false;
         }
+    }
+
+    /** Quanti passi su cento vengono mantenuti in tutta la community; null finché le risposte sono poche. */
+    public function communityRate(): ?int
+    {
+        $answers = OneToOneCommitment::query()->whereNotNull('outcome')->count();
+
+        return $answers < self::COMMUNITY_MIN ? null
+            : (int) round(OneToOneCommitment::query()->whereIn('outcome', OneToOneCommitment::KEPT)->count() * 100 / $answers);
+    }
+
+    /** Primi passi degli altri che aspettano la risposta di questa persona. */
+    public function toAnswer(int $userId): int
+    {
+        return self::enabled()
+            ? OneToOneCommitment::query()->where('recipient_id', $userId)->whereNull('outcome')->where('due_on', '<=', today())->count()
+            : 0;
     }
 
     /** Passi mantenuti da una persona nell'ultimo anno (contano per l'affidabilità). */

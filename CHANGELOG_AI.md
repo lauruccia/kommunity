@@ -15,6 +15,15 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — K-Match attraverso le persone: Vi presento, La tua rete, Di cosa hai bisogno?, primi passi e pausa
+- File NUOVI: `app/Services/KMatch/{MemberNetwork,KMatchPresentations,NeedFinder}.php`, `app/Http/Controllers/KMatchNetworkController.php`, `resources/views/kmatch/{network,_network_person,can_introduce,need,_need_form,_ask_intro,_pause_box}.blade.php`, `resources/views/one-to-ones/commitments.blade.php`, `lang/{it,en}/kmatch_network.php`, `database/migrations/2026_12_23_300001_kmatch_presentations_and_network.php`, `vi_presento_e_rete.sql`, `tests/Feature/KMatchNetworkTest.php`
+- File modificati: `KMatchService`, `KMatchScorer`, `KMatchController`, `OneToOnePageController`, `EmailPreferencesController`, `OneToOneCommitments`, `OneToOneGuide`, `MemberIntroduction`, `MemberProfile`, `KMatchIntroductionNotification`, viste K-Match, 1:1, profilo e preferenze, `routes/web.php`, `lang/{it,en}/{kmatch,kmatch_intro,oto,directory}.php`
+- Cosa è cambiato, ogni flag spento all'inizio: `kmatch_present` (chi conosce due persone le presenta, il match nasce solo se accettano entrambe); `kmatch_can_introduce` (professioni e clienti che si possono presentare, +8 o +12 punti); `kmatch_network` (tre cerchi, per professione, attraverso chi, filtri); `kmatch_need` (chi risolve un problema o chi può presentarmi qualcuno, con la zona); `kmatch_doors` (a parità di affinità viene prima chi avvicina più persone nuove); `kmatch_pause_box` (pausa e frequenza in cima ai K-Match). Con `one_to_one_commitments` acceso c'è anche la pagina `/one-to-one/primi-passi`.
+- Chi conosce chi: 1:1, messaggi con risposta in conversazioni a due (si tolgono con `kmatch_network` › `conta_messaggi` = 0), presentazioni accettate, referenze, inviti, "Ci conosciamo già". Il tipo di legame lo vedono solo i due interessati. `member_profiles.match_bridge`: chi lo toglie non compare tra chi può presentare.
+- Motivazione: richiesta di Laura (proposte 4, 5, 6, 7 del video e sei proposte dalle schermate)
+- SQL eseguito: DA ESEGUIRE `vi_presento_e_rete.sql` prima dell'aggiornamento
+- Note: "Non ho saputo più nulla" non si mostra mai all'autore, nemmeno nella pagina dei primi passi. In Blade non mescolare `@php(...)` in linea con un blocco `@php … @endphp` più sotto nello stesso file: si rompe la compilazione.
+
 ## 2026-12-23 — Email al leader quando entra un nuovo iscritto nel Pianeta
 - File NUOVI: `app/Notifications/PlanetNewMemberNotification.php`, `tests/Feature/PlanetNewMemberTest.php`
 - File modificati: `app/Services/PlanetMembership.php`, `app/Support/PlanetLeaders.php`, `app/Models/ChapterInvitation.php`, `app/Filament/Resources/Chapters/RelationManagers/JoinRequestsRelationManager.php`, `lang/{it,en}/planet_admin.php`

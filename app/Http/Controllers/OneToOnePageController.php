@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Notifications\OneToOneCommitmentNotification;
 use App\Notifications\OneToOneStatusChangedNotification;
 use App\Services\Calendar\IcsCalendar;
+use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\KMatchService;
 use App\Services\OneToOne\OneToOneBooking;
 use App\Services\OneToOne\OneToOneCommitments;
@@ -40,6 +41,33 @@ class OneToOnePageController extends Controller
         private readonly OneToOneJourney $journey,
         private readonly OneToOneCommitments $commitments,
     ) {}
+
+    /** "I miei primi passi": tutti gli impegni presi dopo gli incontri. */
+    public function commitments(Request $request): View
+    {
+        abort_unless(OneToOneCommitments::enabled(), 404);
+        $me = (int) $request->user()->id;
+        $with = ['author.memberProfile', 'recipient.memberProfile'];
+        $mine = OneToOneCommitment::query()->with($with)->where('author_id', $me)->orderBy('due_on')->get();
+        $theirs = OneToOneCommitment::query()->with($with)->where('recipient_id', $me)->orderBy('due_on')->get();
+
+        $kept = $mine->filter->isKept();
+        // "Non ho saputo più nulla" non si dice all'autore: per lui resta in attesa di conferma
+        $waiting = $mine->reject(fn (OneToOneCommitment $c) => $c->isKept() || $c->due_on->gte(today()));
+
+        return view('one-to-ones.commitments', [
+            'me'        => $me,
+            'groups'    => [
+                'todo'    => $mine->filter(fn (OneToOneCommitment $c) => ! $c->isKept() && $c->due_on->gte(today())),
+                'answer'  => $theirs->filter(fn (OneToOneCommitment $c) => $c->outcome === null),
+                'waiting' => $waiting->sortByDesc('due_on'),
+                'kept'    => $kept->sortByDesc('answered_at')->take(20),
+            ],
+            'kept'      => $kept->count(),
+            'due'       => $kept->count() + $waiting->count(),
+            'community' => $this->commitments->communityRate(),
+        ]);
+    }
 
     public function book(Request $request, User $user): View|RedirectResponse
     {
@@ -139,6 +167,10 @@ class OneToOnePageController extends Controller
             'match'        => $match,
             'commitments'  => $this->commitments->for($oto, $me),
             'guide'        => OneToOneGuide::visible($oto, $me) ? app(OneToOneGuide::class)->for($oto, $me, $match) : null,
+            // "Vi presento": dopo il proprio feedback, chi conosco che potrebbe servire a questa persona
+            'presentTo'    => $other && in_array($journey['next'], ['referral', 'done'], true) && KMatchPresentations::enabled()
+                ? app(KMatchPresentations::class)->candidates($me, (int) $other->id)
+                : collect(),
             'calendar'     => $calendar,
             'acceptSlots'  => $acceptSlots,
             'privateNote'  => $oto->notes->first()?->note,
@@ -265,7 +297,9 @@ class OneToOnePageController extends Controller
         $data = $request->validate(['outcome' => ['required', Rule::in($commitment->allowedOutcomes())]]);
         $this->commitments->answer($commitment, $data['outcome']);
 
-        return redirect()->to(route('one-to-ones.show', $oneToOneRequest) . '#primi-passi')
+        return redirect()->to($request->boolean('from_list')
+            ? route('one-to-ones.commitments')
+            : route('one-to-ones.show', $oneToOneRequest) . '#primi-passi')
             ->with('success', __('oto.step_answer_saved'));
     }
 }

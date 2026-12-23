@@ -73,6 +73,7 @@ class MemberProfile extends Model
         'match_goal_profession_id',
         'match_goal_set_at',
         'match_tables',
+        'match_bridge',
         'is_active',
         'onboarding_completed',
         'status',
@@ -96,6 +97,7 @@ class MemberProfile extends Model
             'profile_reminders_sent' => 'integer',
             'profile_reminded_at' => 'datetime',
             'match_tables' => 'boolean',
+            'match_bridge' => 'boolean',
             'is_active' => 'boolean',
             'onboarding_completed' => 'boolean',
             'intro_video_duration_minutes' => 'integer',
@@ -301,6 +303,18 @@ class MemberProfile extends Model
             'member_profile_id',
             'profession_id'
         );
+    }
+
+    /** Professioni a cui il membro può presentare gli altri (K-Match, "Chi posso presentare"). */
+    public function introProfessions(): BelongsToMany
+    {
+        return $this->belongsToMany(Profession::class, 'member_profile_intro_profession');
+    }
+
+    /** Tipi di cliente a cui il membro può presentare gli altri. */
+    public function introClientTypes(): BelongsToMany
+    {
+        return $this->belongsToMany(CompanyInterestType::class, 'member_profile_intro_client_type');
     }
 
     /**

@@ -57,7 +57,21 @@ class KMatchService
 
     private ?KMatchLearning $learning = null;
 
+    /** Chi conosce chi, letto una volta sola per ogni calcolo. */
+    private ?MemberNetwork $network = null;
+
     public function __construct(private readonly KMatchScorer $scorer) {}
+
+    private function network(): MemberNetwork
+    {
+        return $this->network ??= app(MemberNetwork::class);
+    }
+
+    /** Persone nuove che l'incontro avvicina ai due, insieme (0 se la funzione è spenta). */
+    private function doors(int $a, int $b): int
+    {
+        return Features::isOn(MemberNetwork::DOORS_FLAG) ? $this->network()->opens($a, $b) + $this->network()->opens($b, $a) : 0;
+    }
 
     /** Cosa si è imparato da voti, rifiuti e scarti (nessun effetto se è spento). */
     private function learning(): KMatchLearning
@@ -108,6 +122,7 @@ class KMatchService
     public function run(?int $onlyUserId = null, bool $respectFrequency = true): MemberMatchRun
     {
         $settings = $this->settings();
+        $this->network = null;
         $this->learning = null; // i voti arrivati nel frattempo contano da subito
         $run = MemberMatchRun::query()->create(['started_at' => now()]);
 
@@ -193,7 +208,7 @@ class KMatchService
                 if ($result['score'] < $settings['min_score']) {
                     continue;
                 }
-                $candidates[] = ['b' => $b, 'result' => $result];
+                $candidates[] = ['b' => $b, 'result' => $result, 'doors' => $this->doors($aId, $bId)];
             }
 
             if ($candidates === []) {
@@ -305,8 +320,10 @@ class KMatchService
                     continue;
                 }
                 $results[MemberMatch::pairKey($aId, $bId)] = [$aId, $bId, $result];
-                // A parità di affinità, meglio chi è più affidabile.
-                $edges[$aId][$bId] = $edges[$bId][$aId] = $result['score'] + ($this->scorer->reliability($a) + $this->scorer->reliability($b)) / 100;
+                // A parità di affinità, meglio chi è più affidabile e chi avvicina più persone nuove.
+                $edges[$aId][$bId] = $edges[$bId][$aId] = $result['score']
+                    + ($this->scorer->reliability($a) + $this->scorer->reliability($b)) / 100
+                    + min($this->doors($aId, $bId), 50) / 500;
             }
         }
 
@@ -973,12 +990,14 @@ class KMatchService
      */
     public function snapshots(array $settings, ?array $onlyUserIds = null, bool $ignoreEligibility = false): array
     {
+        $introOn = Features::isOn(KMatchScorer::INTRO_FLAG);
         $query = MemberProfile::query()
             ->with([
                 'user:id,name,email_verified_at,last_seen_at',
                 'professions:id,name',
                 'professionsOfInterest:id,name',
                 'companyInterestTypes:id,name',
+                ...($introOn ? ['introProfessions:id,name', 'introClientTypes:id,name'] : []),
                 'categories:id,name',
                 'sector:id,name',
                 'city:id,name,province_id,region_id',
@@ -1071,6 +1090,8 @@ class KMatchService
                 'interest_names'       => $interestIds ? $p->professionsOfInterest->pluck('name', 'id')->all() : [],
                 'client_type_ids'      => $p->companyInterestTypes->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'client_type_names'    => $p->companyInterestTypes->pluck('name', 'id')->all(),
+                'intro_profession_names' => $introOn ? $p->introProfessions->pluck('name', 'id')->all() : [],
+                'intro_client_names'   => $introOn ? $p->introClientTypes->pluck('name', 'id')->all() : [],
                 'category_ids'         => $p->categories->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'category_names'       => $p->categories->pluck('name', 'id')->all(),
                 'sector_id'            => $p->sector_id ? (int) $p->sector_id : null,
@@ -1146,13 +1167,14 @@ class KMatchService
      * Sceglie il candidato secondo il criterio; se "variety" non trova nessuno
      * di diverso, ripiega sulla massima affinità.
      *
-     * @param  array<int,array{b:array,result:array}>  $candidates
+     * @param  array<int,array{b:array,result:array,doors?:int}>  $candidates
      * @param  array{count:int,categories:array,professions:array}  $history
      * @return array{0:array{b:array,result:array},1:string}
      */
     public function pick(array $candidates, string $criterion, array $history): array
     {
-        $byScore = fn ($x, $y) => $y['result']['score'] <=> $x['result']['score'];
+        // A parità di affinità viene prima chi avvicina più persone nuove
+        $byScore = fn ($x, $y) => [$y['result']['score'], $y['doors'] ?? 0] <=> [$x['result']['score'], $x['doors'] ?? 0];
 
         if ($criterion === 'variety') {
             $different = array_values(array_filter($candidates, fn ($c) => ! array_intersect($c['b']['category_ids'], $history['categories'])
@@ -1166,8 +1188,8 @@ class KMatchService
         }
 
         if ($criterion === 'active') {
-            usort($candidates, fn ($x, $y) => [(int) $y['b']['active_recently'], $this->scorer->reliability($y['b']), $y['result']['score']]
-                <=> [(int) $x['b']['active_recently'], $this->scorer->reliability($x['b']), $x['result']['score']]);
+            usort($candidates, fn ($x, $y) => [(int) $y['b']['active_recently'], $this->scorer->reliability($y['b']), $y['result']['score'], $y['doors'] ?? 0]
+                <=> [(int) $x['b']['active_recently'], $this->scorer->reliability($x['b']), $x['result']['score'], $x['doors'] ?? 0]);
 
             return [$candidates[0], 'active'];
         }
@@ -1259,7 +1281,27 @@ class KMatchService
     }
 
     /**
+     * "Incontrare Carla ti avvicina a 9 persone nuove": da mostrare nei match ancora aperti.
+     *
+     * @param  array<int,int>  $otherIds
+     * @return array<int,int> persona => quante persone nuove
+     */
+    public function doorsFor(int $viewerId, array $otherIds): array
+    {
+        if (! Features::enabled(MemberNetwork::DOORS_FLAG)) {
+            return [];
+        }
+        $out = [];
+        foreach ($otherIds as $id) {
+            $out[(int) $id] = $this->network()->opens($viewerId, (int) $id);
+        }
+
+        return array_filter($out);
+    }
+
+    /**
      * Conoscenze in comune: persone con cui entrambi avete fatto (o fissato) un 1:1.
+     * Con "La tua rete" accesa contano anche referenze, inviti e "Ci conosciamo già".
      *
      * @return \Illuminate\Support\Collection<int,User>
      */
@@ -1275,6 +1317,12 @@ class KMatchService
         };
 
         $common = array_diff(array_intersect($partners($a), $partners($b)), [$a, $b]);
+        if (Features::enabled(MemberNetwork::FLAG)) {
+            $common = array_unique([...$common, ...$this->network()->mutual($a, $b)]);
+        }
+        if (MemberNetwork::bridgeChoiceOn()) {
+            $common = array_filter($common, $this->network()->isBridge(...));
+        }
         if ($common === []) {
             return collect();
         }
@@ -1445,7 +1493,7 @@ class KMatchService
         $this->notifyUser($intro->requester_id, new KMatchIntroductionNotification($intro, 'declined'));
     }
 
-    private function notifyUser(int $userId, $notification): void
+    public function notifyUser(int $userId, $notification): void
     {
         try {
             $user = User::find($userId);
@@ -1494,7 +1542,8 @@ class KMatchService
         return $last->lte(now()->subDays($days));
     }
 
-    private function compatibleScope(array $a, array $b): bool
+    /** $b rientra nella zona in cui $a vuole ricevere match? */
+    public function compatibleScope(array $a, array $b): bool
     {
         return match ($a['scope']) {
             'planet' => (bool) array_intersect($a['chapter_ids'], $b['chapter_ids']),

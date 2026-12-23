@@ -43,6 +43,7 @@ class MemberMatchSuggestionResource extends Resource
         'profession' => 'Professioni', 'clients' => 'Clienti', 'territory' => 'Territorio',
         'sector' => 'Settore', 'goals' => 'Obiettivi', 'reliability' => 'Affidabilità',
         'mutual' => 'Si cercano a vicenda', 'goal' => 'Obiettivo della settimana',
+        'introductions' => 'Persone da presentare',
         'learning' => 'Voti e rifiuti precedenti',
     ];
 

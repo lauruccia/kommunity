@@ -401,4 +401,14 @@
 @if (auth()->check() && auth()->id() !== $user->id)
     @include('members._interactions')
     @include('kmatch._intro_request')
+    @if (\App\Services\KMatch\KMatchService::enabled() && ($introduces = \App\Services\KMatch\KMatchScorer::introduces($user->memberProfile)))
+        <div class="km-panel p-6">
+            <h3 class="text-sm font-semibold uppercase tracking-[0.18em] text-stone-500">{{ __('kmatch_network.can_introduce_you', ['name' => explode(' ', trim((string) $user->name))[0]]) }}</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem;">
+                @foreach ($introduces as $name)
+                    <span style="padding:.3rem .7rem;border-radius:999px;background:#eef6e2;color:#3f6212;font-size:.8rem;font-weight:600;">{{ $name }}</span>
+                @endforeach
+            </div>
+        </div>
+    @endif
 @endif

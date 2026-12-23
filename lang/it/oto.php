@@ -318,4 +318,19 @@ return [
     'guide_q2_help'     => 'Bastano uno o due nomi a testa.',
     'guide_q3'          => 'Qual è il primo passo, ed entro quando?',
     'guide_q3_help'     => 'Tieni gli ultimi dieci minuti per deciderlo insieme: anche piccolo, ma con una data.',
+
+    'guide_introduces' => 'Chi può presentarti',
+
+    'steps_page_title' => 'I miei primi passi',
+    'steps_page_intro' => 'Quello che hai promesso dopo i tuoi 1:1 e quello che gli altri hanno promesso a te.',
+    'steps_page_empty' => 'Qui compaiono i primi passi che scrivi dopo un 1:1 da 4 o 5 stelle.',
+    'steps_kept_of' => ':kept su :due',
+    'steps_kept_help' => 'i tuoi primi passi confermati',
+    'steps_community' => 'passi mantenuti in tutta Kommunity',
+    'steps_group_todo' => 'Da fare',
+    'steps_group_answer' => 'Promessi a te: com\'è andata?',
+    'steps_group_waiting' => 'In attesa di conferma',
+    'steps_group_kept' => 'Mantenuti',
+    'steps_for' => 'Per :name',
+    'steps_from' => 'Da :name',
 ];

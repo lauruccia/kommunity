@@ -286,6 +286,9 @@
                      x-data="kmMultiSelect(@js($clientTypeOptions), @js($selectedClientTypeIds), 'company_interest_type_ids')">
                     <x-input-label :value="__('profile.client_types_label')" />
                     <p class="mt-1 text-xs text-stone-500">{{ __('profile.client_types_help') }}</p>
+                    @if (\App\Services\KMatch\KMatchService::enabled() && \App\Services\Features::enabled(\App\Services\KMatch\KMatchScorer::INTRO_FLAG))
+                        <p class="mt-1 text-sm"><a href="{{ route('kmatch.can-introduce') }}" class="font-semibold underline">{{ __('kmatch_network.intro_profile_link') }}</a></p>
+                    @endif
                     @if (empty($clientTypeOptions))
                         <p class="mt-2 text-xs text-stone-500">{{ __('profile.client_types_empty') }}</p>
                     @else

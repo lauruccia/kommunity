@@ -158,4 +158,7 @@ return [
     'value_subject'      => 'Did a referral come from your match with :name?',
     'value_line'         => 'Some time ago K-Match introduced you to :name. If a referral or deal came out of it, record it: you will see the value your network generates.',
     'value_cta'          => 'Record the referral',
+
+    'reason_can_introduce' => ':name can introduce you to: :names.',
+    'reason_you_introduce' => 'You can introduce :name to: :names.',
 ];

@@ -161,4 +161,7 @@ return [
     'value_subject'      => 'Dal match con :name è nata una referenza?',
     'value_line'         => 'Un po\' di tempo fa K-Match ti ha presentato :name. Se tra voi è nata una referenza o un affare, registralo: così vedi il valore che genera la tua rete.',
     'value_cta'          => 'Registra la referenza',
+
+    'reason_can_introduce' => ':name può presentarti: :names.',
+    'reason_you_introduce' => 'Puoi presentare a :name: :names.',
 ];

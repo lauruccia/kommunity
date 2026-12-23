@@ -75,6 +75,13 @@
                             @endif
                         </span>
                     </div>
+                    @if (\App\Services\KMatch\MemberNetwork::bridgeChoiceOn())
+                        <label class="km-toggle-row" id="presentazioni">
+                            <input type="hidden" name="match_bridge" value="0">
+                            <input type="checkbox" name="match_bridge" value="1" @checked($profile->match_bridge ?? true)>
+                            <div><strong>{{ __('kmatch_network.bridge_pref') }}</strong><span>{{ __('kmatch_network.bridge_pref_help') }}</span></div>
+                        </label>
+                    @endif
                     @if (\App\Services\KMatch\KMatchTables::enabled())
                         <label class="km-toggle-row">
                             <input type="hidden" name="match_tables" value="0">

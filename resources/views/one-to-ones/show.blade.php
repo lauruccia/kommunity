@@ -193,6 +193,34 @@
                     @include('one-to-ones._commitments')
                 @endif
 
+                {{-- "Vi presento": conosci qualcuno a cui presentare questa persona? --}}
+                @if ($presentTo->isNotEmpty())
+                    <section class="ko-card" id="presenta">
+                        <h2>{{ __('kmatch_intro.offer_ask', ['name' => $otherFirst]) }}</h2>
+                        <p class="ko-help" style="margin:-.4rem 0 1rem;">{{ __('kmatch_intro.offer_help') }}</p>
+                        <form method="POST" action="{{ route('kmatch.presentations.offer') }}">
+                            @csrf
+                            <input type="hidden" name="first_id" value="{{ $other->id }}">
+                            <div class="ko-field">
+                                <label for="ko-present-who">{{ __('kmatch_intro.offer_to', ['name' => $otherFirst]) }}</label>
+                                <select id="ko-present-who" name="second_id" class="ko-input" required style="color-scheme:dark;">
+                                    <option value="">{{ __('kmatch_intro.offer_choose') }}</option>
+                                    @foreach ($presentTo as $person)
+                                        <option value="{{ $person->id }}" @selected((int) old('second_id') === $person->id)>{{ $person->name }}{{ ($job = $person->memberProfile?->professions->first()?->name) ? ' · ' . $job : '' }}</option>
+                                    @endforeach
+                                </select>
+                                @error('second_id') <p class="ko-help" style="color:#fca5a5;">{{ $message }}</p> @enderror
+                            </div>
+                            <div class="ko-field">
+                                <label for="ko-present-note">{{ __('kmatch_intro.offer_note') }}</label>
+                                <textarea id="ko-present-note" name="note" rows="2" minlength="10" maxlength="300" required class="ko-input" placeholder="{{ __('kmatch_intro.note_placeholder') }}">{{ old('note') }}</textarea>
+                                @error('note') <p class="ko-help" style="color:#fca5a5;">{{ $message }}</p> @enderror
+                            </div>
+                            <button type="submit" class="ko-btn ko-btn-primary">{{ __('kmatch_intro.offer_submit') }}</button>
+                        </form>
+                    </section>
+                @endif
+
                 {{-- Feedback già dato: si può modificare --}}
                 @if ($canFeedback && $next !== 'feedback' && $journey['my_ref'])
                     <section class="ko-card" id="feedback">

@@ -8,6 +8,7 @@ use App\Models\OneToOneRequest;
 use App\Models\Profession;
 use App\Notifications\KMatchText;
 use App\Services\Features;
+use App\Services\KMatch\KMatchScorer;
 use Illuminate\Support\Str;
 
 /**
@@ -26,7 +27,7 @@ class OneToOneGuide
             && Features::enabled(self::FLAG);
     }
 
-    /** @return array{services:?string, seeks:array<int,string>, clients:array<int,string>, reasons:array<int,string>} */
+    /** @return array{services:?string, seeks:array<int,string>, clients:array<int,string>, introduces:array<int,string>, reasons:array<int,string>} */
     public function for(OneToOneRequest $oto, int $userId, ?MemberMatch $match): array
     {
         $other = $oto->counterpartFor($userId);
@@ -44,6 +45,7 @@ class OneToOneGuide
             'services' => $services !== '' ? Str::limit($services, 220) : null,
             'seeks'    => $seeks->take(6)->values()->all(),
             'clients'  => ($profile?->companyInterestTypes->pluck('name') ?? collect())->take(6)->values()->all(),
+            'introduces' => KMatchScorer::introduces($profile),
             'reasons'  => $match ? KMatchText::reasons($match, $other?->name) : [],
         ];
     }

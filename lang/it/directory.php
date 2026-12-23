@@ -51,4 +51,6 @@ return [
     'empty_board_cta'       => "Chiedi al Pianeta in bacheca",
     'empty_board_help'      => "Pubblichi un annuncio “Cerco” già compilato: lo vedono tutti i membri del Pianeta e ti rispondono in privato.",
     'board_prefill'         => "Cerco: :q",
+
+    'affinity_part_introductions' => "persone da presentarsi",
 ];
