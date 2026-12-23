@@ -1,8 +1,8 @@
 <x-guest-layout>
     <div class="mb-6">
-        <p class="text-xs uppercase tracking-[0.24em] text-stone-500">Verifica email</p>
-        <h1 class="mt-3 font-serif text-2xl font-semibold sm:text-3xl lg:text-4xl text-stone-950">Attiva il tuo account</h1>
-        <p class="mt-3 text-sm leading-7 text-stone-600">Clicca sul link ricevuto per email per verificare il tuo indirizzo e attivare l'account. Potrai quindi accedere alla tua area riservata.</p>
+        <p class="km-portal-eyebrow">Verifica email</p>
+        <h1 class="km-portal-title mt-3 text-3xl sm:text-4xl">Attiva il tuo account</h1>
+        <p class="km-portal-muted mt-3 text-sm leading-7">Clicca sul link ricevuto per email per verificare il tuo indirizzo e attivare l'account. Potrai quindi accedere alla tua area riservata.</p>
     </div>
 
     @if (session('status') == 'verification-link-sent')

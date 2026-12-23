@@ -70,4 +70,25 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_password_messages_are_translated(): void
+    {
+        foreach (['it' => 'Non troviamo nessun account', 'en' => 'find an account'] as $locale => $text) {
+            // Come in produzione: nessun ripiego su un'altra lingua.
+            app('translator')->setFallback($locale);
+
+            $this->withSession(['locale' => $locale])
+                ->from('/forgot-password')
+                ->followingRedirects()
+                ->post('/forgot-password', ['email' => 'nessuno@example.com'])
+                ->assertOk()
+                ->assertSee($text)
+                ->assertDontSee('passwords.user');
+
+            foreach (['reset', 'sent', 'throttled', 'token', 'user'] as $key) {
+                $this->assertFileExists(lang_path("{$locale}/passwords.php"));
+                $this->assertArrayHasKey($key, require lang_path("{$locale}/passwords.php"));
+            }
+        }
+    }
 }

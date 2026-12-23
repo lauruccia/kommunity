@@ -51,4 +51,21 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    public function test_login_lockout_message_shows_minutes(): void
+    {
+        $this->freezeTime();
+        $user = User::factory()->create();
+        $login = fn () => $this->withSession(['locale' => 'it'])
+            ->post('/login', ['email' => $user->email, 'password' => 'wrong-password']);
+
+        for ($i = 0; $i < 5; $i++) {
+            $login();
+        }
+
+        $login()->assertSessionHasErrors(['email' => "Troppi tentativi di accesso: per sicurezza l'accesso è bloccato per poco. Riprova tra 15 minuti."]);
+
+        $this->travel(850)->seconds();
+        $login()->assertSessionHasErrors(['email' => "Troppi tentativi di accesso: per sicurezza l'accesso è bloccato per poco. Riprova tra 1 minuto."]);
+    }
 }

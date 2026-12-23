@@ -3,7 +3,7 @@
 return [
     'failed'   => 'Le credenziali inserite non corrispondono ai nostri archivi.',
     'password' => 'La password inserita non è corretta.',
-    'throttle' => 'Troppi tentativi di accesso. Riprova tra :seconds secondi.',
+    'throttle' => 'Troppi tentativi di accesso: per sicurezza l\'accesso è bloccato per poco. Riprova tra :minutes minuto.|Troppi tentativi di accesso: per sicurezza l\'accesso è bloccato per poco. Riprova tra :minutes minuti.',
 
     'login'               => 'Accedi',
     'register'            => 'Registrati',

@@ -78,11 +78,10 @@ class LoginRequest extends FormRequest
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
+        $minutes = max(1, (int) ceil($seconds / 60));
+
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
-                'seconds' => $seconds,
-                'minutes' => ceil($seconds / 60),
-            ]),
+            'email' => trans_choice('auth.throttle', $minutes, ['minutes' => $minutes]),
         ]);
     }
 

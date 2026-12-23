@@ -20,6 +20,8 @@
             caret-color: #f1f5f9 !important;
             border-color: rgba(255,255,255,.18) !important;
         }
+        /* Messaggi di errore leggibili sul pannello scuro */
+        .km-portal-panel .text-red-600 { color: #fca5a5; }
         /* Nasconde il pulsante occhio nativo di Edge/Chrome per usare quello custom */
         input::-ms-reveal,
         input::-ms-clear { display: none !important; }

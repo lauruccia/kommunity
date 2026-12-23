@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Messaggi di errore di accesso e recupero password
+- File NUOVI: `lang/{it,en}/passwords.php`
+- File modificati: `lang/{it,en}/auth.php`, `lang/it/validation.php`, `app/Http/Requests/Auth/LoginRequest.php`, `resources/views/auth/{forgot-password,reset-password,confirm-password,verify-email}.blade.php`, `resources/views/layouts/guest.blade.php`, `tests/Feature/Auth/{AuthenticationTest,PasswordResetTest}.php`
+- Cosa è cambiato: al posto di `passwords.user` compare una frase chiara; il blocco dopo troppi tentativi indica i minuti (limite invariato: 5 tentativi, 15 minuti); titoli ed errori leggibili sul fondo scuro.
+- Motivazione: segnalazione di Laura; mancava il file di traduzione `passwords`.
+- SQL eseguito: no, non serve
+
 ## 2026-12-22 — K-Members: logo al posto dell'iniziale se manca la foto
 - File modificati: `app/Models/MemberProfile.php`, `resources/views/directory/index.blade.php`, `resources/views/members/show.blade.php`, `tests/Feature/NetworkingFeaturesTest.php`
 - Cosa è cambiato: l'elenco usa la stessa immagine della scheda membro (foto profilo o, se manca, logo aziendale), con `MemberProfile::displayImageUrl()`.

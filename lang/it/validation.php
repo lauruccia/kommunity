@@ -20,6 +20,7 @@ return [
     ],
     'boolean'              => 'Il campo :attribute deve essere vero o falso.',
     'confirmed'            => 'Il campo di conferma :attribute non corrisponde.',
+    'current_password'     => 'La password attuale non è corretta.',
     'date'                 => 'Il campo :attribute non è una data valida.',
     'date_equals'          => 'Il campo :attribute deve essere uguale a :date.',
     'date_format'          => 'Il campo :attribute non corrisponde al formato :format.',
@@ -53,6 +54,7 @@ return [
     'ipv4'                 => 'Il campo :attribute deve essere un indirizzo IPv4 valido.',
     'ipv6'                 => 'Il campo :attribute deve essere un indirizzo IPv6 valido.',
     'json'                 => 'Il campo :attribute deve essere una stringa JSON valida.',
+    'lowercase'            => 'Il campo :attribute deve essere scritto in minuscolo.',
     'lt'                   => [
         'numeric' => 'Il campo :attribute deve essere minore di :value.',
         'file'    => 'Il campo :attribute deve essere minore di :value kilobyte.',

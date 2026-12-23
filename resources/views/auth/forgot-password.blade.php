@@ -1,8 +1,8 @@
 <x-guest-layout>
     <div class="mb-6">
-        <p class="text-xs uppercase tracking-[0.24em] text-stone-500">Recupero accesso</p>
-        <h1 class="mt-3 font-serif text-2xl font-semibold sm:text-3xl lg:text-4xl text-stone-950">Reimposta la password</h1>
-        <p class="mt-3 text-sm leading-7 text-stone-600">Inserisci il tuo indirizzo email. Ti invieremo un link per scegliere una nuova password.</p>
+        <p class="km-portal-eyebrow">Recupero accesso</p>
+        <h1 class="km-portal-title mt-3 text-3xl sm:text-4xl">Reimposta la password</h1>
+        <p class="km-portal-muted mt-3 text-sm leading-7">Inserisci il tuo indirizzo email. Ti invieremo un link per scegliere una nuova password.</p>
     </div>
 
     <x-auth-session-status class="mb-4" :status="session('status')" />
@@ -12,7 +12,7 @@
 
         <div>
             <x-input-label for="email" :value="'Email'" />
-            <x-text-input id="email" class="mt-1 block w-full" type="email" name="email" :value="old('email')" required autofocus />
+            <x-text-input id="email" class="km-portal-input mt-1 block w-full" type="email" name="email" :value="old('email')" required autofocus />
             <x-input-error :messages="$errors->get('email')" class="mt-2" />
         </div>
 
