@@ -38,6 +38,8 @@ class ImpersonateController extends Controller
         // Salva l'ID admin originale in sessione
         Session::put('impersonating_admin_id', $admin->id);
 
+        // Il pannello admin confronta l'impronta della password in sessione: va azzerata al cambio utente
+        Session::forget('password_hash_web');
         Auth::login($user);
 
         return redirect()->route('dashboard')
@@ -60,6 +62,7 @@ class ImpersonateController extends Controller
             return redirect()->route('login');
         }
 
+        Session::forget('password_hash_web');
         Auth::login($admin);
 
         return redirect('/admin/users')

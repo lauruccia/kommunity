@@ -342,6 +342,7 @@ class UserResource extends Resource
                     ->modalDescription('Accederai all\'area utenti come questo utente. Un banner giallo in cima alla pagina ti permetterà di uscire.')
                     ->action(function (User $record): void {
                         $adminId = auth()->id();
+                        session()->forget('password_hash_web');
                         \Illuminate\Support\Facades\Auth::login($record);
                         session()->put('impersonating_admin_id', $adminId);
                     })

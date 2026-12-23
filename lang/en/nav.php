@@ -36,4 +36,6 @@ return [
     'leader_stats' => 'Planet stats',
     'planet_admin' => 'Manage Planet',
     'group_leader' => 'Leader',
+    'impersonating_as' => 'You are browsing as',
+    'impersonate_stop' => 'Stop impersonating',
 ];

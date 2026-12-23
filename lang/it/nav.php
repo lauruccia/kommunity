@@ -36,4 +36,6 @@ return [
     'leader_stats' => 'Statistiche Pianeta',
     'planet_admin' => 'Gestione Pianeta',
     'group_leader' => 'Leader',
+    'impersonating_as' => 'Stai navigando come',
+    'impersonate_stop' => "Esci dall'impersonificazione",
 ];

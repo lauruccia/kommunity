@@ -44,15 +44,13 @@
     <body class="font-sans antialiased text-stone-900 @stack('body-class')">
         <div class="min-h-screen @auth @unless($hideNavigation ?? false) km-with-sidebar @endunless @endauth">
             @if(session('impersonating_admin_id'))
-                <div class="bg-amber-500 text-white text-sm font-semibold px-4 py-2 flex items-center justify-between sticky top-0 z-50 shadow">
+                <div class="km-impersonate-bar">
                     <span>
-                        Stai navigando come <strong>{{ auth()->user()->name }}</strong> ({{ auth()->user()->email }}).
+                        {{ __('nav.impersonating_as') }} <strong>{{ auth()->user()?->name }}</strong> ({{ auth()->user()?->email }})
                     </span>
-                    <form method="POST" action="/admin/impersonate/stop" class="inline">
+                    <form method="POST" action="{{ route('admin.impersonate.stop') }}">
                         @csrf
-                        <button type="submit" class="ml-4 bg-white text-amber-700 rounded px-3 py-1 text-xs font-bold hover:bg-amber-100 transition">
-                            Esci dall'impersonificazione
-                        </button>
+                        <button type="submit">{{ __('nav.impersonate_stop') }}</button>
                     </form>
                 </div>
             @endif

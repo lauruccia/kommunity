@@ -322,15 +322,17 @@ Route::middleware([
     });
 
 // ── Admin: impersona utente (start: solo super-admin | stop: qualsiasi auth) ──
-Route::middleware(['auth', 'verified'])
-    ->prefix('admin')
+// "stop" va dichiarata PRIMA di "{user}", altrimenti "stop" viene cercato come utente (404).
+// Niente "verified" su stop: si deve poter uscire anche da un membro con email non verificata.
+Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
+        Route::post('/impersonate/stop', [ImpersonateController::class, 'stop'])
+            ->name('impersonate.stop')
+            ->middleware('auth');
         Route::post('/impersonate/{user}', [ImpersonateController::class, 'start'])
             ->name('impersonate.start')
-            ->middleware('role:super-admin');
-        Route::post('/impersonate/stop', [ImpersonateController::class, 'stop'])
-            ->name('impersonate.stop');
+            ->middleware(['auth', 'verified', 'role:super-admin']);
     });
 
 require __DIR__.'/auth.php';

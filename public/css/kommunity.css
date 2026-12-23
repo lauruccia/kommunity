@@ -762,3 +762,10 @@ nav .space-x-8 > a { flex-shrink: 0; }
 .km-dash-kmatch .km-eyebrow { display: block; }
 .km-dash-kmatch strong { display: block; font-size: 1rem; margin-top: .2rem; }
 .km-form-row .km-dark-input, .km-form-row input, .km-form-row select, .km-form-row textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+
+/* Barra "Stai navigando come…" (impersonificazione admin) */
+.km-impersonate-bar { position: sticky; top: 0; z-index: 50; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding: .5rem 1.2rem;
+    background: var(--km-amber); color: #1c1917; font-size: .875rem; font-weight: 600; box-shadow: var(--km-shadow-sm); }
+.km-impersonate-bar span { min-width: 0; overflow-wrap: anywhere; }
+.km-impersonate-bar button { background: #1c1917; color: #fff; border: 0; border-radius: 8px; padding: .4rem .9rem; font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; transition: background var(--km-transition); }
+.km-impersonate-bar button:hover { background: #44403c; }

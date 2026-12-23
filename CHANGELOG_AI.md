@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Uscita dall'impersonificazione (404)
+- File NUOVI: `tests/Feature/ImpersonateTest.php`
+- File modificati: `routes/web.php`, `app/Http/Controllers/Admin/ImpersonateController.php`, `app/Filament/Resources/Users/UserResource.php`, `resources/views/layouts/app.blade.php`, `public/css/kommunity.css`, `lang/{it,en}/nav.php`
+- Cosa è cambiato: "Esci dall'impersonificazione" riporta al proprio account admin; funziona anche da un membro con email non verificata; passando da un account all'altro il pannello admin non disconnette più; barra leggibile e tradotta.
+- Motivazione: segnalazione di Laura; la rotta `/admin/impersonate/{user}` intercettava `/admin/impersonate/stop`.
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Messaggi di errore di accesso e recupero password
 - File NUOVI: `lang/{it,en}/passwords.php`
 - File modificati: `lang/{it,en}/auth.php`, `lang/it/validation.php`, `app/Http/Requests/Auth/LoginRequest.php`, `resources/views/auth/{forgot-password,reset-password,confirm-password,verify-email}.blade.php`, `resources/views/layouts/guest.blade.php`, `tests/Feature/Auth/{AuthenticationTest,PasswordResetTest}.php`
