@@ -26,7 +26,9 @@
     </x-slot>
 
     <div class="km-portal-bg km-portal-page pb-12 pt-6">
-        <div class="km-shell grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+        {{-- La tabella delle risposte scorre nel suo riquadro, senza allargare la pagina sul telefono --}}
+        <style>.ev-layout > * { min-width:0; }</style>
+        <div class="km-shell ev-layout grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
 
             {{-- ════════════════════════════════════════
                  COLONNA SINISTRA: info + partecipanti
@@ -179,6 +181,8 @@
                 @include('events._checkin_box')
 
                 @include('kmatch._event_meet')
+
+                @include('kmatch._event_met')
 
                 {{-- Gestione evento (solo manager) --}}
                 @if ($canManageEvent)

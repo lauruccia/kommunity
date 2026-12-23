@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-23 — K-Match, seguito della rete: `MissingNeeds` (ricerche senza risposta, Admin › Chi manca in Kommunity), `IntroductionOutcomes` (seguito delle presentazioni e numeri in admin), rete cresciuta dopo un 1:1, `KMatchHelp` (richieste di aiuto con consenso), `EventAcquaintances` (conosciuti a un evento). Flag spenti: `kmatch_missing`, `kmatch_intro_outcome`, `kmatch_network_growth`, `kmatch_help`, `kmatch_event_network`. SQL: `aiuto_e_seguito_presentazioni.sql`. Dettagli in `CHANGELOG_AI.md`.
+
 Data: 2026-12-23 — K-Match attraverso le persone: `MemberNetwork` (chi conosce chi), `KMatchPresentations`, `NeedFinder`, pagina primi passi, pausa in evidenza. Flag spenti: `kmatch_present`, `kmatch_can_introduce`, `kmatch_network`, `kmatch_need`, `kmatch_doors`, `kmatch_pause_box`. SQL: `vi_presento_e_rete.sql`. Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-12-23 — Primi passi dopo il 1:1 (`one_to_one_commitments`), traccia dell'incontro (`one_to_one_guide`), K-Match che impara (`ai_matching` › `impara_dai_voti`, `KMatchLearning`) e percorso dei match in admin (`KMatchFunnel`). Tutto spento tranne i numeri. SQL: `primi_passi_1to1.sql`. Dettagli in `CHANGELOG_AI.md`.

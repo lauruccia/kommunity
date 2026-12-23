@@ -21,6 +21,14 @@
                     @if (\App\Services\Features::enabled(\App\Services\KMatch\MemberNetwork::FLAG))
                         <a href="{{ route('kmatch.network') }}" class="km-cta-secondary">{{ __('kmatch_network.title') }}</a>
                     @endif
+                    @if (\App\Services\KMatch\KMatchHelp::enabled())
+                        <a href="{{ route('kmatch.help') }}" class="km-cta-secondary">
+                            {{ __('kmatch_help.title') }}
+                            @if ($helpToDo > 0)
+                                <span style="display:inline-grid;place-items:center;min-width:1.3rem;height:1.3rem;border-radius:999px;background:#f59e0b;color:#1c1917;font-size:.75rem;font-weight:700;margin-left:.35rem;">{{ $helpToDo }}</span>
+                            @endif
+                        </a>
+                    @endif
                     @if (\App\Services\Features::enabled(\App\Services\KMatch\KMatchScorer::INTRO_FLAG))
                         <a href="{{ route('kmatch.can-introduce') }}" class="km-cta-secondary">{{ __('kmatch_network.intro_title') }}</a>
                     @endif

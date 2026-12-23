@@ -62,6 +62,13 @@ class WeeklyDigestNotification extends Notification implements ShouldQueue
             }
         }
 
+        if (! empty($d['network'])) {
+            $mail->line('**' . __('digest.network_title') . '**');
+            foreach ($d['network'] as $n) {
+                $mail->line('• ' . trans_choice('digest.network_line', $n['count'], ['n' => $n['count'], 'name' => $n['name']]) . ' [' . __('digest.network_cta') . '](' . $n['url'] . ')');
+            }
+        }
+
         if (($d['open_matches'] ?? 0) > 0) {
             $mail->line(trans_choice('digest.open_matches', $d['open_matches'], ['n' => $d['open_matches']]));
         }
@@ -108,6 +115,10 @@ class WeeklyDigestNotification extends Notification implements ShouldQueue
         }
         if ($n = count($d['events'])) {
             $parts[] = trans_choice('digest.sum_events', $n, ['n' => $n]);
+        }
+
+        if (! empty($d['network'])) {
+            $parts[] = __('digest.sum_network');
         }
 
         return $parts ? implode(' · ', $parts) : __('digest.sum_none');

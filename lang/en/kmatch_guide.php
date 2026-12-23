@@ -96,4 +96,5 @@ return [
     'field_services' => "Services",
     'field_skills' => "Skills",
     'field_networking_goals' => "Networking goals",
+    'rel_intros' => '{1} 1 of your introductions led to a meeting|[2,*] :n of your introductions led to a meeting',
 ];

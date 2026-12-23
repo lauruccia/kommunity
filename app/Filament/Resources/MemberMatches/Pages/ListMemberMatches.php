@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MemberMatches\Pages;
 
 use App\Filament\Resources\MemberMatches\MemberMatchResource;
+use App\Filament\Resources\MemberMatches\Widgets\IntroductionFunnelWidget;
 use App\Filament\Resources\MemberMatches\Widgets\MatchFunnelWidget;
 use App\Models\MemberMatch;
 use App\Models\User;
@@ -58,7 +59,7 @@ class ListMemberMatches extends ListRecords
 
     protected function getHeaderWidgets(): array
     {
-        return [MatchFunnelWidget::class];
+        return [MatchFunnelWidget::class, IntroductionFunnelWidget::class];
     }
 
     protected function getHeaderActions(): array

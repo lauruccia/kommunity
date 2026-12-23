@@ -52,9 +52,16 @@ class AdminHelp
             'L\'audience decide chi vede l\'evento e può partecipare: tutti, un Pianeta, una professione o un ruolo.',
             'Un evento non pubblicato non è visibile ai membri.',
         ],
+        R\MissingNeeds\MissingNeedResource::class => [
+            'Le ricerche di "Di cosa hai bisogno?" che non hanno trovato nessuno: ti dicono quali professionisti invitare.',
+            'Il nome di chi cercava non viene salvato. La stessa ricerca fatta più volte resta su una riga sola, con il conteggio.',
+            '"Gestita" la toglie dall\'elenco. Se qualcuno la cerca di nuovo, ricompare.',
+            'Si riempie solo con "Chi manca in Kommunity" acceso in Feature flags.',
+        ],
         R\MemberMatches\MemberMatchResource::class => [
             'I match K-Match già arrivati ai membri: chi è stato presentato a chi e com\'è andata.',
             '"Il percorso dei match": quanti diventano incontri, voti alti e primi passi mantenuti. Dove il numero crolla c\'è da lavorare.',
+            '"Le presentazioni": quante sono state proposte e accettate dai membri, quante hanno portato a un incontro o a una referenza.',
             '"Presenta due persone": scegli tu una coppia e il match parte subito, con notifica a entrambi.',
             '"Calcola ora": fa partire il calcolo senza aspettare lunedì. Prima di confermare leggi se le coppie passano dall\'approvazione.',
         ],

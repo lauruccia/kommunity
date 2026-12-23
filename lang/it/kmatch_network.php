@@ -106,4 +106,12 @@ return [
     'introduce_found' => 'Chi può presentarti la persona giusta',
     'introduce_knows' => 'Conosce :name (:profession).',
     'introduce_declares' => 'Può presentarti: :names.',
+    'how_event' => 'Vi siete conosciuti a un evento',
+    'missing_title' => 'Conosci qualcuno che lo fa?',
+    'missing_text' => 'Invitalo in Kommunity: servirà a te e a chi lo cercherà dopo di te.',
+    'missing_cta' => 'Invita una persona',
+    'missing_note' => 'Abbiamo segnalato la ricerca al team, senza il tuo nome, così sappiamo chi manca.',
+    'grown_title' => 'La tua rete è cresciuta',
+    'grown_text' => '{1} Ora :name può presentarti una persona nuova.|[2,*] Ora :name può presentarti :n persone nuove.',
+    'grown_all' => 'Vedi tutte le persone',
 ];

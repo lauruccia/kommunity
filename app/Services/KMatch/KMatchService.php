@@ -1317,7 +1317,7 @@ class KMatchService
         };
 
         $common = array_diff(array_intersect($partners($a), $partners($b)), [$a, $b]);
-        if (Features::enabled(MemberNetwork::FLAG)) {
+        if (MemberNetwork::findsMutual()) {
             $common = array_unique([...$common, ...$this->network()->mutual($a, $b)]);
         }
         if (MemberNetwork::bridgeChoiceOn()) {
@@ -1453,6 +1453,12 @@ class KMatchService
         }
 
         return true;
+    }
+
+    /** @return array<int,int> persone che $other può presentare a $viewer e che si possono ancora chiedere */
+    public function reachableThrough(int $viewer, int $other): array
+    {
+        return array_values(array_filter($this->network()->through($viewer, $other), fn (int $id) => $this->canRequestIntroduction($viewer, $id)));
     }
 
     public function requestIntroduction(int $requesterId, int $targetId, int $introducerId, ?string $message): MemberIntroduction

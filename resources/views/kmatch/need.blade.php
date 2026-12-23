@@ -55,6 +55,33 @@
                 </div>
             @endif
 
+            @if ($reported)
+                {{-- Chi cerca può invitare una persona adatta che conosce fuori da Kommunity --}}
+                <section class="km-dark-card km-box" style="margin-top:1rem;">
+                    <h2>{{ __('kmatch_network.missing_title') }}</h2>
+                    <p style="margin:0 0 .8rem;">{{ __('kmatch_network.missing_text') }}</p>
+                    <a href="{{ route('my.invites') }}" class="km-cta-primary">{{ __('kmatch_network.missing_cta') }}</a>
+                    <p class="km-help" style="margin:.7rem 0 0;">{{ __('kmatch_network.missing_note') }}</p>
+                </section>
+            @endif
+
+            @if ($helpRequest)
+                <section class="km-dark-card km-box" style="margin-top:1.4rem;">
+                    <p style="margin:0;">✓ {{ __('kmatch_help.already') }} <a href="{{ route('kmatch.help') }}" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_help.see') }}</a></p>
+                </section>
+            @elseif ($helpers)
+                <section class="km-dark-card km-box" style="margin-top:1.4rem;">
+                    <h2>{{ __('kmatch_help.ask_title') }}</h2>
+                    <p style="margin:0 0 .8rem;">{{ trans_choice('kmatch_help.ask_text', $helpers, ['n' => $helpers]) }}</p>
+                    <form method="POST" action="{{ route('kmatch.help.store') }}" style="display:grid;gap:.8rem;justify-items:start;">
+                        @csrf
+                        <label style="display:flex;gap:.6rem;align-items:flex-start;cursor:pointer;color:var(--km-text);"><input type="checkbox" name="consent" value="1" required style="margin-top:.25rem;accent-color:#8bc53f;">{{ __('kmatch_help.consent') }}</label>
+                        @error('consent') <p class="km-help" style="color:#fca5a5;margin:0;">{{ $message }}</p> @enderror
+                        <button type="submit" class="km-cta-primary">{{ __('kmatch_help.ask_submit') }}</button>
+                    </form>
+                </section>
+            @endif
+
             @if ($board)
                 <details class="km-dark-card km-box" style="margin-top:1.4rem;" @if (! $results) open @endif>
                     <summary style="cursor:pointer;font-weight:700;color:var(--km-text);">{{ $results ? __('kmatch_network.board_title') : __('kmatch_network.board_title_none') }}</summary>

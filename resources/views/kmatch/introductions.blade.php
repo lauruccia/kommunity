@@ -44,7 +44,7 @@
                                 <a href="{{ route('members.show', $person->memberOnepage->slug) }}" class="km-cta-secondary">{{ __('kmatch.profile_link') }}</a>
                             @endif
                         </form>
-                        <p class="km-help" style="margin:.6rem 0 0;">{{ __('kmatch_intro.offer_private') }}</p>
+                        <p class="km-help" style="margin:.6rem 0 0;">{{ __('kmatch_intro.offer_private') }} @if ($tellsOutcome){{ __('kmatch_intro.outcome_disclosure') }}@endif</p>
                     </div>
                 @endforeach
             </div>
@@ -133,10 +133,13 @@
 
         @if ($done->isNotEmpty())
             <p class="km-section-title" style="margin-top:1.6rem;">{{ __('kmatch_intro.done_section') }}</p>
+            @if ($tellsOutcome)<p class="km-muted" style="margin:0 0 .8rem;">{{ __('kmatch_intro.outcome_help') }}</p>@endif
             <div class="km-dark-card km-box">
                 <ul style="margin:0;padding:0;list-style:none;display:grid;gap:.6rem;">
                     @foreach ($done as $intro)
-                        <li>{{ $intro->requester?->name }} → {{ $intro->target?->name }} · <span class="km-badge">{{ __('kmatch_intro.status_' . $intro->status) }}</span></li>
+                        <li>{{ $intro->requester?->name }} → {{ $intro->target?->name }} · <span class="km-badge">{{ __('kmatch_intro.status_' . $intro->status) }}</span>
+                            @if ($outcomes[$intro->id]['met'] ?? null)<span class="km-badge" style="border-color:rgba(139,197,63,.6);color:#b5e27a;">✓ {{ __('kmatch_intro.outcome_met') }}</span>@endif
+                            @if ($outcomes[$intro->id]['referral'] ?? null)<span class="km-badge" style="border-color:rgba(251,191,36,.6);color:#fcd34d;">★ {{ __('kmatch_intro.outcome_referral') }}</span>@endif</li>
                     @endforeach
                 </ul>
             </div>

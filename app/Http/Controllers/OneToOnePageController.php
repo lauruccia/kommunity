@@ -12,8 +12,10 @@ use App\Models\User;
 use App\Notifications\OneToOneCommitmentNotification;
 use App\Notifications\OneToOneStatusChangedNotification;
 use App\Services\Calendar\IcsCalendar;
+use App\Services\Features;
 use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\KMatchService;
+use App\Services\KMatch\MemberNetwork;
 use App\Services\OneToOne\OneToOneBooking;
 use App\Services\OneToOne\OneToOneCommitments;
 use App\Services\OneToOne\OneToOneGuide;
@@ -35,6 +37,9 @@ use Illuminate\Validation\Rule;
 class OneToOnePageController extends Controller
 {
     use AuthorizesRequests;
+
+    /** Persone mostrate in "La tua rete è cresciuta". */
+    private const GROWN_SHOWN = 4;
 
     public function __construct(
         private readonly OneToOneBooking $booking,
@@ -121,6 +126,14 @@ class OneToOnePageController extends Controller
         ]);
     }
 
+    /** @return array{total:int, people:\Illuminate\Support\Collection<int,\App\Models\User>}|null */
+    private function grown(int $me, int $other): ?array
+    {
+        $ids = app(KMatchService::class)->reachableThrough($me, $other);
+
+        return $ids ? ['total' => count($ids), 'people' => app(MemberNetwork::class)->people(array_slice($ids, 0, self::GROWN_SHOWN))] : null;
+    }
+
     public function show(Request $request, OneToOneRequest $oneToOneRequest): View
     {
         $this->authorize('view', $oneToOneRequest);
@@ -171,6 +184,10 @@ class OneToOnePageController extends Controller
             'presentTo'    => $other && in_array($journey['next'], ['referral', 'done'], true) && KMatchPresentations::enabled()
                 ? app(KMatchPresentations::class)->candidates($me, (int) $other->id)
                 : collect(),
+            // "La tua rete è cresciuta": chi mi può presentare la persona incontrata
+            'grown'        => $other && $oto->status === OneToOneStatus::Completed && KMatchService::enabled() && Features::enabled(MemberNetwork::GROWTH_FLAG)
+                ? $this->grown($me, (int) $other->id)
+                : null,
             'calendar'     => $calendar,
             'acceptSlots'  => $acceptSlots,
             'privateNote'  => $oto->notes->first()?->note,

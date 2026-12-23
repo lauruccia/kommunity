@@ -3,10 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\AvailabilitySlot;
+use App\Models\KMatchHelpReply;
 use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
 use App\Models\MemberMatchInterest;
 use App\Models\User;
+use App\Services\KMatch\IntroductionOutcomes;
+use App\Services\KMatch\KMatchHelp;
 use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\KMatchProfileApplier;
 use App\Services\KMatch\KMatchProfileCoach;
@@ -41,6 +44,7 @@ class KMatchController extends Controller
             'profile'    => $request->user()->memberProfile,
             'professions' => \App\Services\Features::enabled('kmatch_weekly_goal')
                 ? \App\Models\Profession::query()->where('is_active', true)->orderBy('name')->get(['id', 'name']) : collect(),
+            'helpToDo'   => KMatchHelp::enabled() ? KMatchHelpReply::query()->waitingFor((int) $request->user()->id)->count() : 0,
             'introsToDo' => MemberIntroduction::query()->where('introducer_id', $request->user()->id)
                 ->where('status', MemberIntroduction::PENDING)->count()
                 + (KMatchPresentations::enabled() ? MemberIntroduction::query()->waitingFor((int) $request->user()->id)->count() : 0),
@@ -227,12 +231,17 @@ class KMatchController extends Controller
         // Senza le colonne nuove (SQL non ancora lanciato) la funzione è spenta e la pagina resta quella di prima
         $presentations = KMatchPresentations::enabled();
 
+        $done = MemberIntroduction::query()->where('introducer_id', $uid)->where('status', '!=', MemberIntroduction::PENDING)->with($with)->latest()->limit(20)->get();
+        $tellsOutcome = IntroductionOutcomes::enabled();
+
         return view('kmatch.introductions', [
+            'tellsOutcome' => $tellsOutcome,
+            'outcomes'     => $tellsOutcome ? app(IntroductionOutcomes::class)->for($done) : [],
             'offers'     => $presentations ? MemberIntroduction::query()->waitingFor($uid)->with($with)->latest()->get() : collect(),
             'canPresent' => $presentations,
             'candidates' => $presentations ? app(KMatchPresentations::class)->candidates($uid) : collect(),
             'toDo' => MemberIntroduction::query()->where('introducer_id', $uid)->where('status', MemberIntroduction::PENDING)->with($with)->latest()->get(),
-            'done' => MemberIntroduction::query()->where('introducer_id', $uid)->where('status', '!=', MemberIntroduction::PENDING)->with($with)->latest()->limit(20)->get(),
+            'done' => $done,
             'sent' => MemberIntroduction::query()->where('requester_id', $uid)
                 ->when(MemberIntroduction::hasOrigin(), fn ($q) => $q->where('origin', MemberIntroduction::ORIGIN_REQUEST))
                 ->with($with)->latest()->limit(20)->get(),

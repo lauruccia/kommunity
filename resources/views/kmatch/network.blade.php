@@ -30,6 +30,18 @@
             <p>{{ __('kmatch_network.intro') }}</p>
         </div>
 
+        @if ($events->isNotEmpty())
+            <div class="km-dark-card km-box" style="margin-bottom:1.2rem;">
+                <h2>{{ __('kmatch_events.recent_title') }}</h2>
+                <p class="km-muted" style="margin:0 0 .6rem;">{{ __('kmatch_events.recent_text') }}</p>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem;">
+                    @foreach ($events as $event)
+                        <a href="{{ route('events.show', $event) }}#conosciuti" class="km-cta-secondary">{{ $event->title }} · {{ $event->starts_at->translatedFormat('j F') }}</a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="kn-counts">
             @foreach (['first', 'second', 'third'] as $circle)
                 <a href="#{{ $circle }}" class="km-dark-card kn-count"><strong style="color:{{ $colors[$circle] }};">{{ $totals[$circle] }}</strong><span>{{ __('kmatch_network.' . $circle) }}</span></a>

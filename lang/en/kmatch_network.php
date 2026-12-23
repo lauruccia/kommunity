@@ -106,4 +106,12 @@ return [
     'introduce_found' => 'Who can introduce you to the right person',
     'introduce_knows' => 'Knows :name (:profession).',
     'introduce_declares' => 'Can introduce you to: :names.',
+    'how_event' => 'You met at an event',
+    'missing_title' => 'Do you know someone who does this?',
+    'missing_text' => 'Invite them to Kommunity: it will help you and the next person looking for them.',
+    'missing_cta' => 'Invite someone',
+    'missing_note' => 'We told the team what was searched for, without your name, so we know who is missing.',
+    'grown_title' => 'Your network has grown',
+    'grown_text' => '{1} :name can now introduce you to one new person.|[2,*] :name can now introduce you to :n new people.',
+    'grown_all' => 'See everyone',
 ];

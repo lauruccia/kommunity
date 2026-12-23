@@ -93,6 +93,7 @@ class SendWeeklyDigest extends Command
             'unread'       => $d['unread']->map(fn ($u) => (array) $u)->all(),
             'unread_total' => $d['unread_total'],
             'open_matches' => $d['open_matches'],
+            'network'      => $d['network']->map(fn ($n) => (array) $n)->all(),
         ];
     }
 }

@@ -8,10 +8,13 @@ use App\Models\MemberMatch;
 use App\Models\Profession;
 use App\Models\User;
 use App\Services\Features;
+use App\Services\KMatch\EventAcquaintances;
+use App\Services\KMatch\KMatchHelp;
 use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\KMatchScorer;
 use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\MemberNetwork;
+use App\Services\KMatch\MissingNeeds;
 use App\Services\KMatch\NeedFinder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +86,7 @@ class KMatchNetworkController extends Controller
     }
 
     /** "La tua rete": chi conosci, chi ti possono presentare, chi è a due passaggi. */
-    public function network(Request $request, MemberNetwork $network): View
+    public function network(Request $request, MemberNetwork $network, EventAcquaintances $acquaintances): View
     {
         abort_unless(KMatchService::enabled() && Features::enabled(MemberNetwork::FLAG), 404);
         $me = (int) $request->user()->id;
@@ -135,6 +138,7 @@ class KMatchNetworkController extends Controller
                 ->groupBy('id')->map(fn ($same) => ['name' => $same->first()->name, 'n' => $same->count()])->sortByDesc('n')->take(self::TOP),
             'byFriend'    => array_slice($friends, 0, self::TOP, true),
             'isBridge'    => $network->isBridge($me),
+            'events'      => EventAcquaintances::enabled() ? $acquaintances->recentFor($me) : collect(),
             'matches'     => MemberMatch::query()->where('user_id', $me)->pluck('id', 'matched_user_id'),
             'requested'   => MemberIntroduction::query()->where('requester_id', $me)->where('status', MemberIntroduction::PENDING)->pluck('target_id')->flip(),
         ]);
@@ -210,18 +214,29 @@ class KMatchNetworkController extends Controller
         $request->session()->put('kmatch.need', [
             'need' => trim($data['need']), 'mode' => $data['mode'] ?? 'solve', 'zone' => $data['zone'] ?? 'all',
         ]);
+        // Una ricerca conta una volta, anche se poi si ricarica la pagina
+        $request->session()->flash('kmatch.need_new', true);
 
         return redirect()->route('kmatch.need');
     }
 
-    public function need(Request $request, NeedFinder $finder, MemberNetwork $network): View
+    public function need(Request $request, NeedFinder $finder, MemberNetwork $network, MissingNeeds $missing, KMatchHelp $help): View
     {
         abort_unless(NeedFinder::enabled(), 404);
         $me = (int) $request->user()->id;
         ['need' => $need, 'mode' => $mode, 'zone' => $zone] = $request->session()->get('kmatch.need', ['need' => '', 'mode' => 'solve', 'zone' => 'all']);
         $results = $need === '' ? [] : ($mode === 'introduce' ? $finder->findIntroducers($me, $need, $zone) : $finder->find($me, $need, $zone));
 
+        $reported = $need !== '' && $results === [] && MissingNeeds::enabled();
+        if ($reported && $request->session()->get('kmatch.need_new')) {
+            $missing->record($request->user(), $need, $mode, $zone);
+        }
+        $helpOn = $need !== '' && KMatchHelp::enabled();
+
         return view('kmatch.need', [
+            'reported'    => $reported,
+            'helpRequest' => $helpOn ? $help->openRequest($me, $need) : null,
+            'helpers'     => $helpOn && $results ? count($help->recipients($me, $need, $mode, $zone)) : 0,
             'need'    => $need,
             'mode'    => $mode,
             'zone'    => $zone,

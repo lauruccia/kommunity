@@ -20,4 +20,8 @@ return [
     'sum_board'          => '{1} 1 annuncio per te|[2,*] :n annunci per te',
     'sum_events'         => '{1} 1 evento in arrivo|[2,*] :n eventi in arrivo',
     'sum_none'           => 'Nessuna novità questa settimana.',
+    'network_title' => 'La tua rete è cresciuta',
+    'network_line' => '{1} Ora :name può presentarti una persona nuova.|[2,*] Ora :name può presentarti :n persone nuove.',
+    'network_cta' => 'Chiedi una presentazione',
+    'sum_network' => 'la tua rete è cresciuta',
 ];

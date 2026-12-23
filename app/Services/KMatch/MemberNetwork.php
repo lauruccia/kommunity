@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\DB;
  * Chi conosce chi, dentro Kommunity (pagina "La tua rete", flag kmatch_network).
  *
  * Due persone si conoscono se hanno fatto un 1:1, si sono scambiate una referenza o dei messaggi,
- * qualcuno le ha presentate, una ha invitato l'altra o hanno risposto "Ci conosciamo già" a un K-Match.
+ * qualcuno le ha presentate, una ha invitato l'altra, hanno risposto "Ci conosciamo già" a un K-Match
+ * o hanno confermato entrambe di essersi conosciute a un evento (flag kmatch_event_network).
  *
  * I messaggi contano solo se hanno scritto entrambe, in una conversazione a due. Il tipo di legame
  * si mostra solo ai diretti interessati: agli altri si dice chi può presentare, mai perché.
@@ -26,6 +27,9 @@ class MemberNetwork
 
     /** "Chi ti apre più porte": a parità di affinità conta quante persone nuove avvicina l'incontro. */
     public const DOORS_FLAG = 'kmatch_doors';
+
+    /** "La tua rete è cresciuta": dopo un 1:1, chi può presentare la persona incontrata. */
+    public const GROWTH_FLAG = 'kmatch_network_growth';
 
     /** @var array<int,array<int,string>>|null persona => [persona conosciuta => come] */
     private ?array $graph = null;
@@ -39,7 +43,14 @@ class MemberNetwork
     /** Le funzioni che mostrano chi può presentare: con una di queste accesa vale la scelta di ognuno. */
     public static function bridgeChoiceOn(): bool
     {
-        return Features::enabled(self::FLAG) || Features::enabled(NeedFinder::FLAG) || Features::enabled(self::DOORS_FLAG);
+        return Features::enabled(self::FLAG) || Features::enabled(NeedFinder::FLAG)
+            || Features::enabled(self::DOORS_FLAG) || Features::enabled(self::GROWTH_FLAG);
+    }
+
+    /** I contatti in comune si cercano in tutta la rete, non solo tra i 1:1. */
+    public static function findsMutual(): bool
+    {
+        return Features::enabled(self::FLAG) || Features::enabled(self::GROWTH_FLAG);
     }
 
     /** Questa persona accetta che le chiedano di presentare chi conosce? */
@@ -54,14 +65,18 @@ class MemberNetwork
     /** Quante persone nuove si avvicinano a $viewerId se incontra $otherId. */
     public function opens(int $viewerId, int $otherId): int
     {
-        if (! $this->isBridge($otherId)) {
-            return 0;
-        }
-
-        return count(array_diff_key(array_intersect_key($this->known($otherId), $this->visible()), $this->known($viewerId), [$viewerId => true]));
+        return count($this->through($viewerId, $otherId));
     }
 
-    /** @return array<int,string> persona => one_to_one | referral | intro | message | invite | know */
+    /** @return array<int,int> persone che $otherId può presentare a $viewerId */
+    public function through(int $viewerId, int $otherId): array
+    {
+        return $this->isBridge($otherId)
+            ? array_keys(array_diff_key(array_intersect_key($this->known($otherId), $this->visible()), $this->known($viewerId), [$viewerId => true]))
+            : [];
+    }
+
+    /** @return array<int,string> persona => one_to_one | referral | intro | message | event | invite | know */
     public function known(int $userId): array
     {
         return $this->graph()[$userId] ?? [];
@@ -147,6 +162,12 @@ class MemberNetwork
         $this->link(DB::table('users')->whereNotNull('invited_by_user_id')->get(['id as a', 'invited_by_user_id as b']), 'invite');
         $this->link(DB::table('member_matches')->where('status', MemberMatch::STATUS_DECLINED)->where('decline_reason', 'already_know')
             ->get(['user_id as a', 'matched_user_id as b']), 'know');
+        if (Features::isOn(EventAcquaintances::FLAG)) {
+            $this->link(DB::table('event_acquaintances as x')
+                ->join('event_acquaintances as y', fn ($join) => $join->on('y.event_id', '=', 'x.event_id')
+                    ->on('y.user_id', '=', 'x.other_id')->on('y.other_id', '=', 'x.user_id'))
+                ->where('x.met', true)->where('y.met', true)->get(['x.user_id as a', 'x.other_id as b']), 'event');
+        }
         if ((string) (Features::settings(self::FLAG)['conta_messaggi'] ?? '1') !== '0') {
             $this->link($this->conversations(), 'message');
         }

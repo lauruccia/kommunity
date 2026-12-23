@@ -2,13 +2,16 @@
 
 namespace App\Services;
 
+use App\Enums\OneToOneStatus;
 use App\Models\ChapterMember;
 use App\Models\Event;
 use App\Models\MemberMatch;
+use App\Models\OneToOneRequest;
 use App\Models\OpportunityPost;
 use App\Models\User;
 use App\Services\KMatch\KMatchScorer;
 use App\Services\KMatch\KMatchService;
+use App\Services\KMatch\MemberNetwork;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -24,8 +27,11 @@ class PlanetDigest
     public const DAYS = 7;
     public const EVENT_DAYS = 21;
 
+    /** Un'istanza sola per tutti i riepiloghi: chi conosce chi si calcola una volta. */
+    private ?KMatchService $kmatch = null;
+
     /**
-     * @return array{planet: ?string, new_members: Collection, board: Collection, events: Collection, unread: Collection, unread_total: int, open_matches: int}
+     * @return array{planet: ?string, new_members: Collection, board: Collection, events: Collection, unread: Collection, unread_total: int, open_matches: int, network: Collection}
      */
     public function forUser(User $user, int $days = self::DAYS): array
     {
@@ -40,6 +46,7 @@ class PlanetDigest
             'unread'       => $unread = $this->unreadBySender($user),
             'unread_total' => (int) $unread->sum('count'),
             'open_matches' => $this->openMatches($user),
+            'network'      => $this->networkGrowth($user, $since),
         ];
     }
 
@@ -48,6 +55,7 @@ class PlanetDigest
         return $digest['new_members']->isEmpty()
             && $digest['board']->isEmpty()
             && $digest['events']->isEmpty()
+            && $digest['network']->isEmpty()
             && $digest['unread_total'] === 0;
     }
 
@@ -166,6 +174,30 @@ class PlanetDigest
                 'count' => (int) $r->c,
                 'url'   => route('conversations.show', $r->conversation_id),
             ]);
+    }
+
+    /**
+     * "La tua rete è cresciuta": chi ho incontrato nel periodo e quante persone può presentarmi.
+     *
+     * @return Collection<int, object{name:string, count:int, url:string}>
+     */
+    public function networkGrowth(User $user, $since, int $limit = 3): Collection
+    {
+        if (! KMatchService::enabled($user) || ! Features::isOn(MemberNetwork::GROWTH_FLAG) || ! Features::allows(MemberNetwork::GROWTH_FLAG, $user)) {
+            return collect();
+        }
+        $this->kmatch ??= app(KMatchService::class);
+
+        return OneToOneRequest::query()->where('status', OneToOneStatus::Completed->value)->where('completed_at', '>=', $since)
+            ->where(fn ($q) => $q->where('requester_id', $user->id)->orWhere('recipient_id', $user->id))
+            ->with(['requester:id,name', 'recipient:id,name'])->latest('completed_at')->get()
+            ->map(function (OneToOneRequest $oto) use ($user): ?object {
+                $other = (int) $oto->requester_id === (int) $user->id ? $oto->recipient : $oto->requester;
+                $count = $other ? count($this->kmatch->reachableThrough((int) $user->id, (int) $other->id)) : 0;
+
+                return $count > 0 ? (object) ['name' => $other->name, 'count' => $count, 'url' => route('one-to-ones.show', $oto) . '#rete'] : null;
+            })
+            ->filter()->unique('name')->take($limit)->values();
     }
 
     /** Match K-Match ancora da vedere o da contattare. */

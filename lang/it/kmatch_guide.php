@@ -96,4 +96,5 @@ return [
     'field_services' => "Servizi",
     'field_skills' => "Competenze",
     'field_networking_goals' => "Obiettivi di networking",
+    'rel_intros' => '{1} 1 tua presentazione ha portato a un incontro|[2,*] :n tue presentazioni hanno portato a un incontro',
 ];

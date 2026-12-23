@@ -30,7 +30,8 @@ class MemberIntroduction extends Model
 
     protected function casts(): array
     {
-        return ['responded_at' => 'datetime', 'requester_ok_at' => 'datetime', 'target_ok_at' => 'datetime'];
+        return ['responded_at' => 'datetime', 'requester_ok_at' => 'datetime', 'target_ok_at' => 'datetime',
+            'met_at' => 'datetime', 'referral_at' => 'datetime'];
     }
 
     /** La colonna arriva con vi_presento_e_rete.sql: prima di allora esistono solo le richieste. */

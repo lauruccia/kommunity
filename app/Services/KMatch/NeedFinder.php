@@ -98,6 +98,21 @@ class NeedFinder
         ], $found);
     }
 
+    /**
+     * Le persone a cui può essere utile girare la richiesta, dalla più adatta.
+     *
+     * @return array<int,int>
+     */
+    public function suitable(int $viewerId, string $need, string $mode, string $zone): array
+    {
+        if ($mode === 'introduce') {
+            return array_column($this->findIntroducers($viewerId, $need, $zone), 'user_id');
+        }
+        [$me, $people] = $this->people($viewerId);
+
+        return $me === null ? [] : array_column($this->rank($me, $this->inZone($me, $people, $zone), $need, $this->rarity($people, $need)), 'user_id');
+    }
+
     /** Le zone che questa persona può scegliere, in base al suo profilo. @return array<int,string> */
     public function zones(?MemberProfile $profile): array
     {

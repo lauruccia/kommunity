@@ -193,6 +193,26 @@
                     @include('one-to-ones._commitments')
                 @endif
 
+                {{-- "La tua rete è cresciuta": chi può presentarmi la persona incontrata --}}
+                @if ($grown)
+                    <section class="ko-card" id="rete">
+                        <h2>{{ __('kmatch_network.grown_title') }}</h2>
+                        <p class="ko-help" style="margin:-.4rem 0 1rem;">{{ trans_choice('kmatch_network.grown_text', $grown['total'], ['n' => $grown['total'], 'name' => $otherFirst]) }}</p>
+                        <style>.kn-ask summary::-webkit-details-marker { display:none; }</style>
+                        <div style="display:grid;gap:1.1rem;">
+                            @foreach ($grown['people'] as $person)
+                                <div style="display:grid;gap:.6rem;">
+                                    @include('kmatch._network_person', ['person' => $person])
+                                    @include('kmatch._ask_intro', ['target' => $person, 'via' => [$other->id => $other->name]])
+                                </div>
+                            @endforeach
+                        </div>
+                        @if ($grown['total'] > $grown['people']->count() && \App\Services\Features::enabled(\App\Services\KMatch\MemberNetwork::FLAG))
+                            <p style="margin:1rem 0 0;"><a href="{{ route('kmatch.network', ['tramite' => $other->id]) }}#second" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.grown_all') }}</a></p>
+                        @endif
+                    </section>
+                @endif
+
                 {{-- "Vi presento": conosci qualcuno a cui presentare questa persona? --}}
                 @if ($presentTo->isNotEmpty())
                     <section class="ko-card" id="presenta">

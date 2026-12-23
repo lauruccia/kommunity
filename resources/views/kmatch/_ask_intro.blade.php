@@ -18,6 +18,7 @@
             <label for="kn-msg-{{ $target->id }}">{{ count($via) === 1 ? __('kmatch_network.message_for', ['name' => reset($via)]) : __('kmatch_intro.box_message') }}</label>
             <textarea id="kn-msg-{{ $target->id }}" name="message" rows="3" maxlength="1000" class="km-dark-input">{{ __('kmatch_intro.box_default', ['name' => $target->name]) }}</textarea>
         </div>
+        @if (\App\Services\KMatch\IntroductionOutcomes::enabled())<p class="km-help" style="margin:0;">{{ __('kmatch_intro.outcome_disclosure') }}</p>@endif
         <button type="submit" class="km-cta-primary" style="justify-self:start;">{{ __('kmatch_network.send') }}</button>
     </form>
 </details>

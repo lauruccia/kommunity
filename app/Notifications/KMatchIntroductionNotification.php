@@ -16,6 +16,7 @@ use Illuminate\Support\Str;
  *       | 'offer' ("Vi presento", a ognuna delle due persone)
  *       | 'offer_made' (a chi presenta: hanno accettato entrambe)
  *       | 'offer_closed' (a chi presenta: non va avanti, senza dire chi ha rifiutato)
+ *       | 'met' (a chi presenta: si sono incontrate) | 'referral' (a chi presenta: è nata una referenza)
  */
 class KMatchIntroductionNotification extends Notification implements ShouldQueue
 {
