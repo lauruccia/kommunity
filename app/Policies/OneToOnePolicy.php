@@ -3,7 +3,6 @@
 namespace App\Policies;
 
 use App\Enums\OneToOneStatus;
-use App\Models\AvailabilitySlot;
 use App\Models\OneToOneRequest;
 use App\Models\User;
 
@@ -70,14 +69,6 @@ class OneToOnePolicy
         }
 
         return $request->status !== OneToOneStatus::Completed;
-    }
-
-    /**
-     * Può eliminare uno slot di disponibilità solo il proprietario.
-     */
-    public function deleteSlot(User $user, AvailabilitySlot $slot): bool
-    {
-        return $slot->user_id === $user->id;
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

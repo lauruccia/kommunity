@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Admin: errore 500 su Disponibilità
+- File NUOVI: `app/Policies/AvailabilitySlotPolicy.php`, `tests/Feature/AdminPagesSmokeTest.php`
+- File modificati: `app/Policies/OneToOnePolicy.php`, `app/Providers/AppServiceProvider.php`
+- Cosa è cambiato: gli slot hanno una policy propria; elenco e modifica si aprono e gli admin possono gestire gli slot di tutti. Dal sito ognuno elimina solo i propri, come prima.
+- Motivazione: segnalazione di Laura; gli slot usavano la policy dei one-to-one, che accetta solo richieste one-to-one.
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Uscita dall'impersonificazione (404)
 - File NUOVI: `tests/Feature/ImpersonateTest.php`
 - File modificati: `routes/web.php`, `app/Http/Controllers/Admin/ImpersonateController.php`, `app/Filament/Resources/Users/UserResource.php`, `resources/views/layouts/app.blade.php`, `public/css/kommunity.css`, `lang/{it,en}/nav.php`

@@ -8,6 +8,7 @@ use App\Models\OneToOneRequest;
 use App\Models\User;
 use App\Notifications\Channels\WebPushChannel;
 use App\Observers\UserObserver;
+use App\Policies\AvailabilitySlotPolicy;
 use App\Policies\ConversationPolicy;
 use App\Policies\OneToOnePolicy;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -42,7 +43,7 @@ class AppServiceProvider extends ServiceProvider
         // può impedire l'auto-discovery delle policy Laravel.
         Gate::policy(Conversation::class, ConversationPolicy::class);
         Gate::policy(OneToOneRequest::class, OneToOnePolicy::class);
-        Gate::policy(AvailabilitySlot::class, OneToOnePolicy::class);
+        Gate::policy(AvailabilitySlot::class, AvailabilitySlotPolicy::class);
 
         // ── Limite invii candidature (rotta pubblica /candidatura) ───────────
         // Per IP: max 3 invii ogni 10 minuti e 10 al giorno.
