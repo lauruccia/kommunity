@@ -46,8 +46,17 @@ class KMatchScorer
 
     private ?bool $reciprocal = null;
 
+    private ?bool $readsProfiles = null;
+
+    private ?ProfileTopics $topics = null;
+
+    /** @var array<string,array{main:array<string,string>, offers:array<string,string>, wants:array<string,string>, seeks:array<string,string>, offer:string, goals:string}> */
+    private array $readCache = [];
+
     /** Punti massimi del calcolo reciproco: quanto uno serve all'altro conta più di tutto il resto insieme. */
     private const RECIPROCAL_MAX = ['need' => 60, 'clients' => 20, 'territory' => 12, 'sector' => 8];
+
+    private const PROFESSION_REASONS = ['you_seek', 'seeks_you', 'you_seek_near', 'seeks_near', 'complementary'];
 
     /** Il lato più debole della coppia pesa il 70%: un match deve servire a entrambi. */
     private const WEAK_SIDE = 0.7;
@@ -81,7 +90,73 @@ class KMatchScorer
     /** Calcolo migliorato, acceso da Admin › Feature flags › ai_matching con calcolo_migliorato = 1. */
     public function improved(): bool
     {
-        return $this->improved ??= (bool) (int) (\App\Services\Features::settings('ai_matching')['calcolo_migliorato'] ?? 0);
+        return $this->improved ??= (bool) (int) (\App\Services\Features::settings('ai_matching')['calcolo_migliorato'] ?? 0)
+            || $this->readsProfiles();
+    }
+
+    /**
+     * Lettura dei testi del profilo (bio compresa), ambiti simili e professioni complementari.
+     * Accesa da Admin › Feature flags › ai_matching con leggi_profili = 1 (accende anche il
+     * calcolo migliorato). Tutto a regole: nessun testo esce dal sito.
+     */
+    public function readsProfiles(): bool
+    {
+        return $this->readsProfiles ??= (bool) (int) (\App\Services\Features::settings('ai_matching')['leggi_profili'] ?? 0);
+    }
+
+    /**
+     * Cosa si capisce dai testi di una persona: ambito principale (dalle professioni o, se non
+     * dicono nulla, dai testi), ambiti offerti, ambiti che vuole incontrare e professioni cercate.
+     *
+     * @return array{main:array<string,string>, offers:array<string,string>, wants:array<string,string>, seeks:array<string,string>, offer:string, goals:string}
+     */
+    private function read(array $p): array
+    {
+        $key = md5(serialize([$p['offer'], $p['bio'] ?? '', $p['goals'], $p['profession_names'] ?? [], $p['interest_names'] ?? []]));
+        if (isset($this->readCache[$key])) {
+            return $this->readCache[$key];
+        }
+        $t = $this->topics ??= new ProfileTopics();
+
+        [$bioOffers, $bioWants] = $t->split($p['bio'] ?? '');
+        [$offers, $served] = $t->split($p['offer']);
+        $byProfession = $t->in(implode("\n", $p['profession_names'] ?? []));
+        $byText = $t->in($offers) + $t->in($bioOffers);
+        $main = $byProfession ?: $byText;
+
+        return $this->readCache[$key] = [
+            'main'   => $main,
+            'offers' => $main + $byText,
+            // Il proprio ambito negli obiettivi ("farmi conoscere come fotografo") non è una ricerca.
+            'wants'  => array_diff_key($t->in($p['goals']) + $t->in($bioWants) + $t->in($served), $main),
+            'seeks'  => $t->in(implode("\n", $p['interest_names'] ?? [])),
+            // Per le parole in comune la bio serve solo a chi ha lasciato vuoti gli altri campi.
+            'offer'  => ($p['offer_empty'] ?? false) ? trim($p['offer'] . "\n" . $bioOffers) : (string) $p['offer'],
+            'goals'  => trim(strip_tags((string) $p['goals'])) === '' ? $bioWants : (string) $p['goals'],
+        ];
+    }
+
+    /** Stesso mestiere e nessuno dei due cerca l'altro: sono concorrenti, non un buon match. */
+    private function competitors(array $a, array $b): bool
+    {
+        $common = array_intersect($a['profession_ids'], $b['profession_ids']);
+
+        return $common !== []
+            && (count($common) === count($a['profession_ids']) || count($common) === count($b['profession_ids']))
+            && ! array_intersect($a['interest_ids'], $b['profession_ids'])
+            && ! array_intersect($b['interest_ids'], $a['profession_ids']);
+    }
+
+    /** L'obiettivo della settimana trova risposta in quello che $b offre? */
+    public function goalMatches(string $goal, array $b): bool
+    {
+        $offer = ($b['offer'] ?? '') . ' ' . implode(' ', $b['profession_names'] ?? []) . ' ' . implode(' ', $b['client_type_names'] ?? []);
+        if ($this->sharedWords($goal, $offer)) {
+            return true;
+        }
+
+        return $this->readsProfiles()
+            && array_intersect_key(($this->topics ??= new ProfileTopics())->in($goal), $this->read($b)['main']) !== [];
     }
 
     /** Per i test o per confrontare i due calcoli. */
@@ -97,7 +172,7 @@ class KMatchScorer
     /** Impronta delle impostazioni, per le chiavi di cache dei punteggi. */
     public function signature(): string
     {
-        return json_encode([$this->weights(), $this->improved(), $this->usesReciprocal()]);
+        return json_encode([$this->weights(), $this->improved(), $this->usesReciprocal(), $this->readsProfiles()]);
     }
 
     /**
@@ -241,8 +316,10 @@ class KMatchScorer
     /**
      * Quanto $x cerca quello che $y offre: professione cercata (anche nell'obiettivo della
      * settimana) 50, parole degli obiettivi nella professione o almeno due nell'offerta 40, una 25.
+     * Leggendo i profili: ambito cercato negli obiettivi o nella bio 40 (25 se $y lo cita soltanto),
+     * professione vicina a quella cercata 35, professioni che si completano 20.
      *
-     * @return array{points:int, profession:bool, words:array<int,string>, weekly:?string}
+     * @return array{points:int, profession:bool, words:array<int,string>, weekly:?string, near:bool, partners:bool}
      */
     private function need(array $x, array $y, array $weights): array
     {
@@ -261,10 +338,15 @@ class KMatchScorer
             $weekly = $goal !== '' ? $goal : ($y['profession_names'][$goalProfession] ?? '');
         }
 
-        if ($weights['goals'] > 0) {
+        $reads = $this->readsProfiles();
+        $competitors = $reads && $this->competitors($x, $y);
+        $readX = $reads ? $this->read($x) : null;
+        $readY = $reads ? $this->read($y) : null;
+
+        if ($weights['goals'] > 0 && ! $competitors) {
             $names = implode(' ', $y['profession_names'] ?? []);
-            $offer = $y['offer'] . ' ' . $names;
-            foreach (['goals' => (string) $x['goals'], 'weekly' => $goal] as $kind => $wanted) {
+            $offer = ($readY['offer'] ?? $y['offer']) . ' ' . $names;
+            foreach (['goals' => $readX['goals'] ?? (string) $x['goals'], 'weekly' => $goal] as $kind => $wanted) {
                 $hits = $this->plain->sharedWords($wanted, $offer);
                 if ($hits === []) {
                     continue;
@@ -277,9 +359,30 @@ class KMatchScorer
                     $weekly ??= $goal;
                 }
             }
+
+            if ($reads) {
+                $asPro = array_intersect_key($readX['wants'], $readY['main']);
+                $mentioned = array_intersect_key($readX['wants'], $readY['offers']);
+                if ($mentioned) {
+                    $points = max($points, $asPro ? 40 : 25);
+                    $words = $words ?: array_slice(array_values(array_unique($asPro ?: $mentioned)), 0, 3);
+                }
+                if ($weekly === null && $goal !== '' && $this->plain->goalMatches($goal, ['client_type_names' => []] + $y)) {
+                    $points = max($points, 40);
+                    $weekly = $goal;
+                }
+            }
         }
 
-        return ['points' => $points, 'profession' => $profession || ($weekly !== null && $points === 50), 'words' => $words, 'weekly' => $weekly];
+        $near = $partners = false;
+        if ($reads && ! $competitors && ! $profession && $weights['profession'] > 0) {
+            $near = array_intersect_key($readX['seeks'], $readY['main']) !== [];
+            $partners = $this->topics->complementary($readX['main'], $readY['main']);
+            $points = max($points, $near ? 35 : 0, $partners ? 20 : 0);
+        }
+
+        return ['points' => $points, 'profession' => $profession || $near || $partners || ($weekly !== null && $points === 50),
+            'words' => $words, 'weekly' => $weekly, 'near' => $near, 'partners' => $partners];
     }
 
     /**
@@ -295,7 +398,7 @@ class KMatchScorer
             $reasons[] = ['key' => 'weekly_goal', 'params' => ['goal' => $mine['weekly']]];
         }
         foreach ($context as $reason) {
-            if (in_array($reason['key'], ['you_seek', 'seeks_you'], true)) {
+            if (in_array($reason['key'], self::PROFESSION_REASONS, true)) {
                 $reasons[] = $reason;
             }
         }
@@ -306,7 +409,7 @@ class KMatchScorer
             $reasons[] = ['key' => 'seeks_offer', 'params' => ['words' => implode(', ', $theirs['words'])]];
         }
         foreach ($context as $reason) {
-            if (! in_array($reason['key'], ['you_seek', 'seeks_you', 'goals'], true)) {
+            if (! in_array($reason['key'], [...self::PROFESSION_REASONS, 'goals'], true)) {
                 $reasons[] = $reason;
             }
         }
@@ -317,7 +420,8 @@ class KMatchScorer
     /** Un criterio con peso 0 non viene nemmeno citato tra i motivi. */
     private function withoutIgnored(array $reasons, array $weights): array
     {
-        $criterion = ['you_seek' => 'profession', 'seeks_you' => 'profession', 'shared_clients' => 'clients',
+        $criterion = ['you_seek' => 'profession', 'seeks_you' => 'profession',
+            'you_seek_near' => 'profession', 'seeks_near' => 'profession', 'complementary' => 'profession', 'shared_clients' => 'clients',
             'same_city' => 'territory', 'same_province' => 'territory', 'same_region' => 'territory', 'same_sector' => 'sector',
             'goals' => 'goals', 'seeks_offer' => 'goals'];
 
@@ -353,6 +457,38 @@ class KMatchScorer
             $prof = $a['profession_names'][$bWantsA[0]] ?? '';
             $reasonsB[] = ['key' => 'you_seek', 'params' => ['profession' => $prof]];
             $reasonsA[] = ['key' => 'seeks_you', 'params' => ['profession' => $prof]];
+        }
+
+        // Leggendo i profili: professione vicina a quella cercata (18, 25 se vale per entrambi) o
+        // professioni che si completano (12). Chi è già cercato da un lato arriva a 30.
+        $reads = $this->readsProfiles();
+        $competitors = $reads && $this->competitors($a, $b);
+        $readA = $reads ? $this->read($a) : null;
+        $readB = $reads ? $this->read($b) : null;
+        if ($reads && ! $competitors) {
+            $aNear = ! $aWantsB && array_intersect_key($readA['seeks'], $readB['main']);
+            $bNear = ! $bWantsA && array_intersect_key($readB['seeks'], $readA['main']);
+            $partners = $this->topics->complementary($readA['main'], $readB['main']);
+            $nameA = (string) (array_values($a['profession_names'] ?? [])[0] ?? '');
+            $nameB = (string) (array_values($b['profession_names'] ?? [])[0] ?? '');
+            if ($aWantsB || $bWantsA) {
+                $breakdown['profession'] = $aNear || $bNear || $partners ? max(30, $breakdown['profession']) : $breakdown['profession'];
+            } elseif ($aNear || $bNear) {
+                $breakdown['profession'] = $aNear && $bNear ? 25 : 18;
+            } elseif ($partners) {
+                $breakdown['profession'] = 12;
+            }
+            if ($aNear && $nameB !== '') {
+                $reasonsA[] = ['key' => 'you_seek_near', 'params' => ['profession' => $nameB]];
+                $reasonsB[] = ['key' => 'seeks_near', 'params' => ['profession' => $nameB]];
+            }
+            if ($bNear && $nameA !== '') {
+                $reasonsB[] = ['key' => 'you_seek_near', 'params' => ['profession' => $nameA]];
+                $reasonsA[] = ['key' => 'seeks_near', 'params' => ['profession' => $nameA]];
+            }
+            if ($partners && ! $reasonsA && $nameA !== '' && $nameB !== '') {
+                $reasonsA[] = $reasonsB[] = ['key' => 'complementary', 'params' => ['first' => $nameA, 'second' => $nameB]];
+            }
         }
 
         // ── 2. Clienti in comune (20) ────────────────────────────────────────
@@ -411,10 +547,24 @@ class KMatchScorer
         }
 
         // ── 5. Obiettivi ↔ offerta (10) ──────────────────────────────────────
-        $aGoalHits = $this->sharedWords($a['goals'], $b['offer']);
-        $bGoalHits = $this->sharedWords($b['goals'], $a['offer']);
+        $aGoalHits = $this->sharedWords($readA['goals'] ?? $a['goals'], $readB['offer'] ?? $b['offer']);
+        $bGoalHits = $this->sharedWords($readB['goals'] ?? $b['goals'], $readA['offer'] ?? $a['offer']);
         $hits = max(count($aGoalHits), count($bGoalHits));
         $breakdown['goals'] = min(10, $hits * 3);
+        if ($reads) {
+            // Stesso ambito detto con parole diverse: 7 se è il mestiere dell'altro, 3 se lo cita soltanto.
+            foreach ([[$readA, $readB, &$aGoalHits], [$readB, $readA, &$bGoalHits]] as [$x, $y, &$found]) {
+                $asPro = array_intersect_key($x['wants'], $y['main']);
+                $mentioned = array_intersect_key($x['wants'], $y['offers']);
+                $breakdown['goals'] = max($breakdown['goals'], $asPro ? 7 : ($mentioned ? 3 : 0));
+                $found = $found ?: array_values(array_unique($asPro ?: $mentioned));
+            }
+            unset($found);
+        }
+        if ($competitors) { // stesso mestiere: parole e categorie uguali non sono un motivo per incontrarsi
+            $aGoalHits = $bGoalHits = [];
+            $breakdown['goals'] = $breakdown['sector'] = 0;
+        }
         if ($aGoalHits) {
             $reasonsA[] = ['key' => 'goals', 'params' => ['words' => implode(', ', array_slice($aGoalHits, 0, 3))]];
         }
@@ -530,6 +680,9 @@ class KMatchScorer
                 continue;
             }
             $root = self::root($lower);
+            if ($root === 'consulent' && $this->readsProfiles()) {
+                continue; // "consulenti" da solo non dice di cosa: lo riconosce ProfileTopics
+            }
             if (in_array($lower, self::SHORT_WORDS, true)) {
                 $out[$root] ??= mb_strlen($lower) <= 3 ? mb_strtoupper($lower) : $lower;
             } elseif (mb_strlen($lower) >= 5 && ! ctype_digit($lower) && ! isset($stopRoots[$root])) {

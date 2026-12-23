@@ -101,6 +101,9 @@ class MemberMatchSuggestionResource extends Resource
                 return match ($r['key'] ?? '') {
                     'you_seek'       => "{$a} cerca " . ($p['profession'] ?? ''),
                     'seeks_you'      => "{$b} cerca " . ($p['profession'] ?? ''),
+                    'you_seek_near'  => "{$a} cerca un ambito vicino a " . ($p['profession'] ?? ''),
+                    'seeks_near'     => "{$b} cerca un ambito vicino a " . ($p['profession'] ?? ''),
+                    'complementary'  => 'mestieri che si completano',
                     'weekly_goal'    => "obiettivo della settimana di {$a}: " . ($p['goal'] ?? ''),
                     'goals'          => "obiettivi di {$a}: " . ($p['words'] ?? ''),
                     'seeks_offer'    => "obiettivi di {$b}: " . ($p['words'] ?? ''),

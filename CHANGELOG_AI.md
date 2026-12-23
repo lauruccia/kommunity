@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — K-Match legge i testi del profilo a regole (spento di default)
+- File NUOVI: `app/Services/KMatch/ProfileTopics.php` (ambiti, parole e mestieri che si completano), `tests/Feature/KMatchProfileReadingTest.php`
+- File modificati: `app/Services/KMatch/{KMatchScorer,KMatchService}.php`, `app/Filament/Resources/{FeatureFlags/FeatureFlagResource,MemberMatchSuggestions/MemberMatchSuggestionResource}.php`, `lang/{it,en}/kmatch.php`
+- Cosa è cambiato: con Feature flags › ai_matching › `leggi_profili` = 1 il calcolo legge anche la bio, distingue cosa uno offre da chi cerca, riconosce lo stesso ambito detto con parole diverse, abbina professioni vicine o complementari e mette da parte i concorrenti. Accende anche `calcolo_migliorato`.
+- Nessun servizio esterno: i testi non escono dal sito. Senza la chiave i punteggi restano quelli di prima.
+- Motivazione: richiesta di Laura (qualità dei match, senza AI)
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Admin: spiegazione in alto su ogni pagina e righe dei match leggibili
 - File NUOVI: `app/Filament/Support/AdminHelp.php` (tutti i testi), `resources/views/filament/{page-help,match-details}.blade.php`
 - File modificati: `app/Providers/Filament/AdminPanelProvider.php`, `app/Filament/Resources/{MatchComparisons,MemberMatchSuggestions}/*`, `tests/Feature/AdminPagesSmokeTest.php`

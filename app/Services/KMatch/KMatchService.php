@@ -33,6 +33,7 @@ use Illuminate\Support\Facades\Schema;
  *   peso_professione/peso_clienti/peso_territorio/peso_settore/peso_obiettivi/peso_affidabilita
  *   (pesi dell'affinità, vedi KMatchScorer),
  *   calcolo_migliorato (1/0, default 0: parole simili, sigle, chi si cerca a vicenda, vedi KMatchScorer),
+ *   leggi_profili (1/0, default 0: legge anche la bio, ambiti simili e professioni complementari, vedi ProfileTopics),
  *   calcolo_reciproco (0 / confronto / 1: nuovo calcolo, vedi KMatchScorer::reciprocalMode()),
  *   pubblico (tutti/admin/volontari) e volontari (email o ID): chi vede e riceve K-Match,
  *   approvazione_admin (1/0: i match calcolati aspettano l'ok in Admin › Match da approvare).
@@ -963,7 +964,7 @@ class KMatchService
             ->with([
                 'user:id,name,email_verified_at,last_seen_at',
                 'professions:id,name',
-                'professionsOfInterest:id',
+                'professionsOfInterest:id,name',
                 'companyInterestTypes:id,name',
                 'categories:id,name',
                 'sector:id,name',
@@ -1054,6 +1055,7 @@ class KMatchService
                 'profession_ids'       => $p->professions->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'profession_names'     => $p->professions->pluck('name', 'id')->all(),
                 'interest_ids'         => $interestIds,
+                'interest_names'       => $interestIds ? $p->professionsOfInterest->pluck('name', 'id')->all() : [],
                 'client_type_ids'      => $p->companyInterestTypes->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'client_type_names'    => $p->companyInterestTypes->pluck('name', 'id')->all(),
                 'category_ids'         => $p->categories->pluck('id')->map(fn ($v) => (int) $v)->all(),
@@ -1077,6 +1079,8 @@ class KMatchService
                 'goal_profession_id'   => $goalOn && $p->match_goal_set_at && $p->match_goal_set_at->gte(now()->subDays(self::GOAL_DAYS)) && $p->match_goal_profession_id ? (int) $p->match_goal_profession_id : null,
                 'goals'                => (string) $p->networking_goals,
                 'offer'                => trim(implode(' ', [(string) $p->services, (string) $p->skills, (string) $p->short_bio, (string) $p->company_name])),
+                'offer_empty'          => trim(strip_tags($p->services . $p->skills)) === '',
+                'bio'                  => (string) $p->bio,
                 'completeness'         => count($filled) / 6,
                 'active_recently'      => $p->user?->last_seen_at !== null && $p->user->last_seen_at->gte(now()->subDays(30)),
                 'completed_one_to_ones'=> $completed[$uid] ?? 0,
@@ -1176,8 +1180,7 @@ class KMatchService
         if (! empty($a['goal_profession_id']) && in_array($a['goal_profession_id'], $b['profession_ids'] ?? [], true)) {
             $bonus = 15;
         } elseif ($goal !== '') {
-            $hits = $this->scorer->sharedWords($goal, ($b['offer'] ?? '') . ' ' . implode(' ', $b['profession_names'] ?? []) . ' ' . implode(' ', $b['client_type_names'] ?? []));
-            $bonus = $hits ? 10 : 0;
+            $bonus = $this->scorer->goalMatches($goal, $b) ? 10 : 0;
         }
 
         if ($bonus > 0) {

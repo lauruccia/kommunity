@@ -76,6 +76,9 @@ return [
 
     'reason_you_seek'      => 'You are looking for :profession, and :name is one.',
     'reason_seeks_you'     => ':name is looking for professionals like you (:profession).',
+    'reason_you_seek_near' => 'You are looking for someone in this field: :name is :profession.',
+    'reason_seeks_near'    => ':name is looking for a professional in your field (:profession).',
+    'reason_complementary' => 'Your professions complement each other: :first and :second.',
     'reason_shared_clients'=> 'You work with the same kind of clients: :types.',
     'reason_same_city'     => 'You are both in :city.',
     'reason_same_region'   => 'You are both in :region.',

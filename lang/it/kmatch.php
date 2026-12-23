@@ -77,6 +77,9 @@ return [
     // Motivazioni (chiavi salvate in member_matches.reasons)
     'reason_you_seek'      => 'Cerchi :profession, e :name lo è.',
     'reason_seeks_you'     => ':name cerca professionisti come te (:profession).',
+    'reason_you_seek_near' => 'Cerchi un professionista di questo ambito: :name è :profession.',
+    'reason_seeks_near'    => ':name cerca un professionista del tuo ambito (:profession).',
+    'reason_complementary' => 'I vostri mestieri si completano: :first e :second.',
     'reason_shared_clients'=> 'Lavorate con lo stesso tipo di clienti: :types.',
     'reason_same_city'     => 'Siete entrambi a :city.',
     'reason_same_region'   => 'Siete entrambi in :region.',
