@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — La tua rete: nuova grafica
+- File NUOVI: `app/Services/KMatch/NetworkMap.php`
+- File modificati: `KMatchNetworkController`, `resources/views/kmatch/network.blade.php`, `lang/{it,en}/kmatch_network.php`, `tests/Feature/KMatchNetworkTest.php`
+- Cosa è cambiato: nel disegno ci sono foto o iniziali e le linee di chi può presentare chi; toccando una persona si accende la strada per raggiungerla, con il collegamento alla sua scheda. Numeri, professioni e "attraverso chi" compatti accanto al disegno. Schede con il colore del cerchio, pagina larga come la barra in alto.
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — K-Match in un minuto e La tua prossima mossa
 - File NUOVI: `app/Services/KMatch/{QuickSetup,PickerOptions}.php`, `app/Services/NextMove.php`, `app/Http/Controllers/QuickSetupController.php`, viste `kmatch/{quick_setup,_picker,_picker_assets}`, `lang/{it,en}/{quick_setup,next_move}.php`, migration `2026_12_23_500001_kmatch_quick_setup_and_next_move`, `un_minuto_e_prossima_mossa.sql`, `tests/Feature/QuickSetupAndNextMoveTest.php`
 - File modificati: `DashboardController`, `ProfileEssentialsController`, `KMatchController`, `KMatchNetworkController`, `MemberProfile`, viste dashboard, `kmatch/index`, `kmatch/can_introduce`, `routes/web.php`; in `aiuto_e_seguito_presentazioni.sql` corretto solo il controllo finale (errore #1109 di phpMyAdmin)

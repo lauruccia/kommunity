@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-23 — Nuova grafica di `/k-match/rete`: `NetworkMap` calcola posizioni e linee del disegno. Nessun SQL. Dettagli in `CHANGELOG_AI.md`.
+
 Data: 2026-12-23 — `QuickSetup` (K-Match in un minuto, `/k-match/un-minuto`) e `NextMove` (La tua prossima mossa in dashboard: una voce per funzione, in ordine di priorità). Flag spenti: `kmatch_quick_setup`, `dashboard_next_move`. SQL: `un_minuto_e_prossima_mossa.sql`. Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-12-23 — K-Match, seguito della rete: `MissingNeeds` (ricerche senza risposta, Admin › Chi manca in Kommunity), `IntroductionOutcomes` (seguito delle presentazioni e numeri in admin), rete cresciuta dopo un 1:1, `KMatchHelp` (richieste di aiuto con consenso), `EventAcquaintances` (conosciuti a un evento). Flag spenti: `kmatch_missing`, `kmatch_intro_outcome`, `kmatch_network_growth`, `kmatch_help`, `kmatch_event_network`. SQL: `aiuto_e_seguito_presentazioni.sql`. Dettagli in `CHANGELOG_AI.md`.

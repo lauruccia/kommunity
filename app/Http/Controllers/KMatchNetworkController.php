@@ -14,6 +14,7 @@ use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\MemberNetwork;
 use App\Services\KMatch\MissingNeeds;
 use App\Services\KMatch\NeedFinder;
+use App\Services\KMatch\NetworkMap;
 use App\Services\KMatch\PickerOptions;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -26,9 +27,6 @@ class KMatchNetworkController extends Controller
 {
     /** Persone mostrate per ogni cerchio della rete. */
     private const PER_CIRCLE = 60;
-
-    /** Persone disegnate su ogni cerchio. */
-    private const MAP_DOTS = 40;
 
     /** Voci di "per professione" e "attraverso chi". */
     private const TOP = 6;
@@ -127,7 +125,7 @@ class KMatchNetworkController extends Controller
             'circles'     => array_map(fn (array $circle) => array_slice($circle, 0, self::PER_CIRCLE, true), $shown),
             'totals'      => array_map('count', $circles),
             'counts'      => array_map('count', $shown),
-            'map'         => array_map(fn (array $circle) => array_slice(array_keys($circle), 0, self::MAP_DOTS), $circles),
+            'map'         => NetworkMap::build($circles, $people),
             'people'      => $people,
             'filters'     => array_filter($filters),
             'via'         => $people->get($via),

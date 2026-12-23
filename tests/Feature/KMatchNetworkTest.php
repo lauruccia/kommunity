@@ -336,7 +336,10 @@ class KMatchNetworkTest extends TestCase
         }
         $this->actingAs($me);
         $names = fn (array $query) => collect($this->get(route('kmatch.network', $query))->assertOk()->viewData('circles'))->map(fn ($c) => array_keys($c))->all();
-        $page = $this->get(route('kmatch.network'))->assertOk()->assertSee('<svg viewBox="0 0 400 400"', false);
+        $page = $this->get(route('kmatch.network'))->assertOk()->assertSee('id="kn-map"', false);
+        $map = $page->viewData('map');
+        $this->assertCount(5, $map['nodes']);
+        $this->assertSame([$a->id, $a->id, $b->id], [$map['nodes'][$l1->id]['via'], $map['nodes'][$l2->id]['via'], $map['nodes'][$f->id]['via']]);
         $this->assertSame([['name' => 'Avvocato', 'n' => 2], ['name' => 'Fotografo', 'n' => 1]], $page->viewData('byProfession')->values()->all());
         $this->assertSame([$a->id => 2, $b->id => 1], $page->viewData('byFriend'));
 
