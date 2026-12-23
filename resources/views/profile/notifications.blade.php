@@ -16,7 +16,7 @@
             <section class="km-dark-card km-box">
                 <h2>{{ __('email_prefs.section_email') }}</h2>
                 @foreach ($categories as $category)
-                    @continue($category === 'digest' && ! \App\Services\Features::enabled('weekly_digest') && ! \App\Services\Features::enabled('member_reactivation'))
+                    @continue($category === 'digest' && ! \App\Services\Features::enabled('weekly_digest') && ! \App\Services\Features::enabled('member_reactivation') && ! \App\Services\Features::enabled('profile_reminders'))
                     @continue($category === 'contacts' && ! \App\Services\Features::enabled('my_contacts'))
                     <label class="km-toggle-row">
                         <input type="hidden" name="email[{{ $category }}]" value="0">

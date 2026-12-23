@@ -77,6 +77,12 @@ Schedule::command('kommunity:member-reactivation')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Profilo da completare: ogni giorno alle 10:30, massimo 3 messaggi (flag profile_reminders) ──
+Schedule::command('kommunity:profile-reminders')
+    ->dailyAt('10:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Promemoria della rubrica "I miei contatti": ogni giorno alle 8:30 (flag my_contacts) ──
 Schedule::command('kommunity:contact-reminders')
     ->dailyAt('08:30')

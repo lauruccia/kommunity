@@ -52,6 +52,8 @@ class MemberReactivation
 
         $memberLimit = now()->subDays($this->memberDays());
         $leaderLimit = now()->subDays($this->leaderDays());
+        // Profilo da completare: ci pensano i promemoria dedicati, niente doppio messaggio.
+        $skipIncomplete = ProfileReminders::enabled();
 
         MemberProfile::query()
             ->where('is_active', true)
@@ -60,14 +62,15 @@ class MemberReactivation
                 ->whereRaw('COALESCE(last_seen_at, created_at) < ?', [$memberLimit]))
             ->when($onlyUserId, fn ($q) => $q->where('user_id', $onlyUserId))
             ->with('user')
-            ->chunkById(100, function ($profiles) use (&$stats, &$forLeaders, $leaderLimit): void {
+            ->chunkById(100, function ($profiles) use (&$stats, &$forLeaders, $leaderLimit, $skipIncomplete): void {
                 foreach ($profiles as $profile) {
                     $user = $profile->user;
                     $lastSeen = $user->last_seen_at ?? $user->created_at;
 
                     try {
                         // 1. Messaggio al membro (una volta per periodo di silenzio)
-                        if (! $profile->reactivation_nudged_at || $profile->reactivation_nudged_at->lt($lastSeen)) {
+                        if (! ($skipIncomplete && ! $profile->onboarding_completed)
+                            && (! $profile->reactivation_nudged_at || $profile->reactivation_nudged_at->lt($lastSeen))) {
                             $this->nudgeMember($user, (int) $lastSeen->diffInDays(now()));
                             $profile->forceFill(['reactivation_nudged_at' => now()])->saveQuietly();
                             $stats['members']++;

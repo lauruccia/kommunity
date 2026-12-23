@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Pagina breve del profilo, candidati attivi e promemoria (spenti)
+- File NUOVI: `app/Http/Controllers/ProfileEssentialsController.php`, `app/Services/{ProfileEssentials,ProfileReminders}.php`, `app/Console/Commands/SendProfileReminders.php`, `app/Notifications/ProfileIncompleteNotification.php`, `resources/views/profile/essentials.blade.php`, `lang/{it,en}/profile_essentials.php`, `database/migrations/2026_12_23_100001_add_profile_reminders.php`, `profilo_da_completare.sql`, `tests/Feature/ProfileEssentialsTest.php`
+- Cosa è cambiato: chi non ha completato il profilo arriva su `/profile/essenziali` (professione, città e telefono se manca) invece che sul modulo lungo, e dopo il salvataggio torna alla sezione che stava aprendo. Chi entra da una candidatura approvata è attivo da subito (prima restava "In approvazione" per sempre). Nuovo flag `profile_reminders` (spento): massimo 3 promemoria a chi non finisce; con il flag acceso queste persone non ricevono più "Ci manchi".
+- Motivazione: richiesta di Laura, 31 iscritti fuori da K-Match
+- SQL eseguito: DA ESEGUIRE `profilo_da_completare.sql` prima dell'aggiornamento
+- Note: `cities` ha una colonna di testo `province` che copre la relazione omonima: usare `getRelationValue('province')`.
+
 ## 2026-12-23 — K-Match legge i testi del profilo a regole (spento di default)
 - File NUOVI: `app/Services/KMatch/ProfileTopics.php` (ambiti, parole e mestieri che si completano), `tests/Feature/KMatchProfileReadingTest.php`
 - File modificati: `app/Services/KMatch/{KMatchScorer,KMatchService}.php`, `app/Filament/Resources/{FeatureFlags/FeatureFlagResource,MemberMatchSuggestions/MemberMatchSuggestionResource}.php`, `lang/{it,en}/kmatch.php`

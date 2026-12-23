@@ -1,0 +1,52 @@
+<?php
+
+return [
+    'eyebrow'            => 'Last step',
+    'title'              => 'Complete your profile in a minute',
+    'intro'              => 'These details open up K-Members, events, messages, One-to-Ones and K-Match. You can add the rest whenever you like.',
+
+    'profession_label'   => 'What do you do?',
+    'profession_ph'      => 'Start typing your profession',
+    'profession_help'    => 'Choose your main one. You can add two more from your profile.',
+    'profession_declared'=> 'You told us “:value”: choose the closest entry.',
+    'profession_missing' => 'Can\'t find your profession?',
+    'profession_other'   => 'Choose the closest one above and write here what you call it',
+    'city_label'         => 'Which city do you work in?',
+    'city_ph'            => 'Type the first letters',
+    'phone_label'        => 'Your phone number',
+    'phone_help'         => 'Other members can\'t see it unless you choose to show it.',
+    'no_results'         => 'No results. Try fewer letters.',
+    'search_error'       => 'The search didn\'t work. Try again shortly.',
+    'submit'             => 'Save and enter',
+    'full_profile'       => 'I\'d rather fill in my whole profile now',
+    'saved'              => 'Done, you can now use every section of Kommunity.',
+
+    'error_profession'   => 'Choose your profession from the list.',
+    'error_city'         => 'Choose your city from the list.',
+    'error_phone'        => 'Enter a valid phone number.',
+
+    'gate'               => 'To open this section, add :fields.',
+    'gate_json'          => 'Complete your profile to access this section.',
+    'verified'           => 'Email verified. Just one last step.',
+    'banner_title'       => 'Complete your profile to unlock Kommunity',
+    'banner_text'        => 'Almost there: add :fields.',
+    'banner_cta'         => 'Complete it in a minute',
+
+    'and'                => 'and',
+    'missing_profession' => 'your profession',
+    'missing_city'       => 'your city',
+    'missing_phone'      => 'your phone number',
+
+    'mail_subject_1'     => 'Your Kommunity profile is almost ready',
+    'mail_subject_2'     => 'One minute left to enter Kommunity',
+    'mail_subject_3'     => 'Do you still want to be part of Kommunity?',
+    'mail_intro_1'       => 'you signed up to Kommunity, but your profile isn\'t complete yet.',
+    'mail_intro_2'       => 'your Kommunity profile is still waiting at the last step.',
+    'mail_intro_3'       => 'this is the last reminder we\'ll send you: your Kommunity profile isn\'t complete yet.',
+    'mail_missing'       => 'To finish, add **:fields**. It only takes a minute.',
+    'mail_why'           => 'You can then search for other members, write to them, join events and receive meeting suggestions.',
+    'mail_cta'           => 'Complete your profile',
+    'mail_password'      => 'Forgot your password, or never chose one? [Create a new one](:url).',
+    'push_title'         => 'Complete your profile',
+    'push_body'          => 'To use Kommunity, add :fields. It only takes a minute.',
+];

@@ -142,11 +142,11 @@
             <section class="kd-card" style="border-color:rgba(245,158,11,.35);">
                 <div class="kd-card-head" style="margin:0;align-items:center;flex-wrap:wrap;">
                     <div>
-                        <span class="kd-eyebrow" style="color:#fcd34d;">Account attivo</span>
-                        <h2 style="margin-top:.3rem;">Completa il profilo per sbloccare Kommunity</h2>
-                        <p>Mancano alcuni dati essenziali: professione, città e telefono.</p>
+                        <span class="kd-eyebrow" style="color:#fcd34d;">{{ __('profile_essentials.eyebrow') }}</span>
+                        <h2 style="margin-top:.3rem;">{{ __('profile_essentials.banner_title') }}</h2>
+                        <p>{{ __('profile_essentials.banner_text', ['fields' => \App\Services\ProfileEssentials::sentence($missingEssentials)]) }}</p>
                     </div>
-                    <a href="{{ route('profile.edit') }}" class="kd-btn kd-btn-primary">{{ __('dashboard.complete_profile') }}</a>
+                    <a href="{{ route('profile.essentials') }}" class="kd-btn kd-btn-primary">{{ __('profile_essentials.banner_cta') }}</a>
                 </div>
             </section>
         @endif

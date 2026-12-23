@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\MemberProfileStatus;
 use App\Mail\MembershipApprovedMail;
 use App\Mail\MembershipRejectedMail;
 use App\Models\Chapter;
@@ -342,6 +343,9 @@ class PlanetMembership
             $user->memberProfile()->first()?->updateWithAdminOverride([
                 'phone'            => $application->phone,
                 'profession_other' => $application->profession,
+                // Ammesso e con email verificata: attivo da subito, come chi verifica l'email dopo un invito.
+                'is_active'        => true,
+                'status'           => MemberProfileStatus::Active,
             ]);
 
             // 3. Iscrizione al Pianeta

@@ -32,7 +32,8 @@
                                 $fix = match ($issue) {
                                     'disabled', 'paused' => route('profile.notifications.edit'),
                                     'subscription' => route('subscriptions.index'),
-                                    'onboarding', 'no_profile' => route('profile.edit'),
+                                    'onboarding' => route('profile.essentials'),
+                                    'no_profile' => route('profile.edit'),
                                     default => null,
                                 };
                             @endphp

@@ -56,6 +56,7 @@ class EmailPreferences
         Notifications\MonthlyRecapNotification::class            => 'recap',
         Notifications\WeeklyDigestNotification::class            => 'digest',
         Notifications\ReactivationNudgeNotification::class       => 'digest',
+        Notifications\ProfileIncompleteNotification::class       => 'digest',
         Notifications\ContactReminderNotification::class         => 'contacts',
     ];
 

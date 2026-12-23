@@ -12,6 +12,7 @@ use App\Models\Referral;
 use App\Services\Features;
 use App\Services\MemberAnalyticsService;
 use App\Services\ProfileCompletionService;
+use App\Services\ProfileEssentials;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,10 +41,7 @@ class DashboardController extends Controller
         //      → capita per utenti attivati dall'admin o che hanno già compilato il profilo
         //      → in quel caso salviamo subito onboarding_completed=true per non ripeterlo
         $mp = $user->memberProfile;
-        $alreadyComplete = $mp
-            && ($mp->professions->isNotEmpty() || filled($mp->profession_id))
-            && filled($mp->city_id)
-            && filled($mp->phone);
+        $alreadyComplete = ProfileEssentials::isComplete($mp);
 
         if ($alreadyComplete && $mp && ! $mp->onboarding_completed) {
             $mp->onboarding_completed = true;
@@ -140,6 +138,7 @@ class DashboardController extends Controller
             'user'              => $user,
             'showOnboarding'    => $showOnboarding,
             'needsOnboarding'   => $needsOnboarding,
+            'missingEssentials' => ProfileEssentials::missing($mp),
             'profileCompletion' => $profileCompletion,
             'analytics'         => $analytics,
             'upcomingEvents' => $this->upcomingEventsFor($user),

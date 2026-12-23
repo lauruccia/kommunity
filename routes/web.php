@@ -127,6 +127,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // Pagina breve: solo professione, città e telefono
+    Route::get('/profile/essenziali', [\App\Http\Controllers\ProfileEssentialsController::class, 'edit'])->name('profile.essentials');
+    Route::patch('/profile/essenziali', [\App\Http\Controllers\ProfileEssentialsController::class, 'update'])->middleware('throttle:20,1')->name('profile.essentials.update');
+    Route::get('/profile/essenziali/citta', [\App\Http\Controllers\ProfileEssentialsController::class, 'cities'])->middleware('throttle:120,1')->name('profile.essentials.cities');
     Route::post('/profile/suggestions', [ProfileController::class, 'storeSuggestion'])->name('profile.suggestions.store');
     Route::delete('/profile/gallery/{memberGalleryImage}', [ProfileController::class, 'destroyGalleryImage'])->name('profile.gallery.destroy');
     Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');

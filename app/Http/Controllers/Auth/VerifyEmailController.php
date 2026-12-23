@@ -6,6 +6,7 @@ use App\Enums\MemberProfileStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Notifications\NewMemberVerifiedNotification;
+use App\Services\ProfileEssentials;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -65,14 +66,21 @@ class VerifyEmailController extends Controller
 
         // Email già verificata → porta al profilo, non al wizard dashboard.
         if ($user->hasVerifiedEmail()) {
-            return redirect()->route('profile.edit')
-                ->with('success', 'Email verificata. Completa il profilo per attivare tutte le funzioni.');
+            return $this->toProfile($user);
         }
 
         $this->verifyUser($user);
 
-        return redirect()->route('profile.edit')
-            ->with('success', 'Account attivato. Completa il profilo per entrare in Kommunity.');
+        return $this->toProfile($user);
+    }
+
+    /** Pagina breve se mancano dati essenziali, altrimenti il profilo completo. */
+    private function toProfile(User $user): RedirectResponse
+    {
+        return redirect()->to(ProfileEssentials::urlFor($user))
+            ->with('success', $user->memberProfile?->onboarding_completed
+                ? 'Email verificata.'
+                : __('profile_essentials.verified'));
     }
 
     private function verifyUser(User $user): void

@@ -92,6 +92,8 @@ class MemberProfile extends Model
             'match_goal_set_at' => 'datetime',
             'reactivation_nudged_at' => 'datetime',
             'leader_alerted_at' => 'datetime',
+            'profile_reminders_sent' => 'integer',
+            'profile_reminded_at' => 'datetime',
             'match_tables' => 'boolean',
             'is_active' => 'boolean',
             'onboarding_completed' => 'boolean',

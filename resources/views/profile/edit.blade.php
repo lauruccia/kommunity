@@ -5,19 +5,13 @@
                 <div class="flex items-start gap-3">
                     <span class="mt-0.5 text-xl leading-none">🔒</span>
                     <div class="flex-1">
-                        <p class="text-sm font-bold text-amber-800">Completa il profilo per sbloccare la piattaforma</p>
-                        <p class="mt-1 text-sm text-amber-700">
-                            Finché non salvi questa pagina con i campi essenziali compilati, non potrai accedere alle altre sezioni (directory, eventi, messaggi).
-                            Compila i campi qui sotto e clicca <strong>Salva</strong>.
-                        </p>
-                        @if(count($profileCompletion['missing']) > 0)
-                            <div class="mt-2 flex flex-wrap gap-2">
-                                @foreach($profileCompletion['missing'] as $item)
-                                    <span class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-800 border border-amber-200">
-                                        {{ $item['icon'] }} {{ $item['label'] }}
-                                    </span>
-                                @endforeach
-                            </div>
+                        @php $missingEssentials = \App\Services\ProfileEssentials::missing(auth()->user()->memberProfile); @endphp
+                        <p class="text-sm font-bold text-amber-800">{{ __('profile_essentials.banner_title') }}</p>
+                        @if ($missingEssentials)
+                            <p class="mt-1 text-sm text-amber-700">
+                                {{ __('profile_essentials.banner_text', ['fields' => \App\Services\ProfileEssentials::sentence($missingEssentials)]) }}
+                                <a href="{{ route('profile.essentials') }}" class="font-bold underline">{{ __('profile_essentials.banner_cta') }}</a>
+                            </p>
                         @endif
                     </div>
                 </div>
