@@ -8,8 +8,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Inviata al segnalatore e agli admin quando il professionista dichiara
- * il valore della consulenza realizzata (in attesa di validazione admin).
+ * Inviata al cliente e al segnalatore quando il professionista segna il lavoro
+ * come concluso: manca solo la conferma del cliente.
  */
 class ReferralValueDeclaredNotification extends Notification
 {
@@ -24,20 +24,30 @@ class ReferralValueDeclaredNotification extends Notification
         return ['database', 'web_push'];
     }
 
-    private function amount(): string
+    /** Al cliente si chiede la conferma, al segnalatore si dà solo la notizia. */
+    private function isClient(object $notifiable): bool
     {
-        return number_format((float) ($this->referral->declared_value ?? 0), 2, ',', '.').' €';
+        return (int) ($notifiable->id ?? 0) === (int) $this->referral->client_user_id;
+    }
+
+    private function body(object $notifiable): string
+    {
+        return __($this->isClient($notifiable) ? 'push.referral_declared_body_client' : 'push.referral_declared_body', [
+            'pro' => $this->referral->recipient?->name ?? '',
+        ]);
+    }
+
+    private function url(object $notifiable): string
+    {
+        return route('referrals.index', ['tab' => $this->isClient($notifiable) ? 'segnalato' : 'inviate']);
     }
 
     public function toWebPush(object $notifiable): array
     {
         return [
             'title' => __('push.referral_declared_title'),
-            'body'  => __('push.referral_declared_body', [
-                'pro'    => $this->referral->recipient?->name ?? '',
-                'amount' => $this->amount(),
-            ]),
-            'url'   => route('referrals.index'),
+            'body'  => $this->body($notifiable),
+            'url'   => $this->url($notifiable),
             'tag'   => 'referral-declared-'.$this->referral->id,
         ];
     }
@@ -46,11 +56,8 @@ class ReferralValueDeclaredNotification extends Notification
     {
         return (new MailMessage)
             ->subject(__('push.referral_declared_title'))
-            ->line(__('push.referral_declared_body', [
-                'pro'    => $this->referral->recipient?->name ?? '',
-                'amount' => $this->amount(),
-            ]))
-            ->action(__('referrals.actions.view'), route('referrals.index'));
+            ->line($this->body($notifiable))
+            ->action(__('referrals.actions.view'), $this->url($notifiable));
     }
 
     public function toArray(object $notifiable): array
@@ -58,12 +65,9 @@ class ReferralValueDeclaredNotification extends Notification
         return [
             'type'  => 'referral_value_declared',
             'title' => __('push.referral_declared_title'),
-            'body'  => __('push.referral_declared_body', [
-                'pro'    => $this->referral->recipient?->name ?? '',
-                'amount' => $this->amount(),
-            ]),
-            'url'   => route('referrals.index'),
-            'icon'  => '💶',
+            'body'  => $this->body($notifiable),
+            'url'   => $this->url($notifiable),
+            'icon'  => '🤝',
         ];
     }
 }

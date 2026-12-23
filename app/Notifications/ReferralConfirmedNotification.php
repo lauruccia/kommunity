@@ -8,8 +8,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Inviata al segnalatore quando l'admin valida il valore della consulenza:
- * il valore entra in classifica e contribuisce ai premi.
+ * Inviata al segnalatore quando il cliente (o un admin) conferma la referenza:
+ * i punti sono già in classifica.
  */
 class ReferralConfirmedNotification extends Notification
 {
@@ -24,16 +24,11 @@ class ReferralConfirmedNotification extends Notification
         return ['database', 'web_push'];
     }
 
-    private function amount(): string
-    {
-        return number_format((float) ($this->referral->approved_value ?? $this->referral->declared_value ?? 0), 2, ',', '.').' €';
-    }
-
     public function toWebPush(object $notifiable): array
     {
         return [
             'title' => __('push.referral_confirmed_title'),
-            'body'  => __('push.referral_confirmed_body', ['amount' => $this->amount()]),
+            'body'  => __('push.referral_confirmed_body', ['client' => $this->referral->client?->name ?? '—', 'points' => \App\Services\ReferralScoreService::PUNTI_BASE]),
             'url'   => route('referrals.index', ['tab' => 'classifica']),
             'tag'   => 'referral-confirmed-'.$this->referral->id,
         ];
@@ -43,7 +38,7 @@ class ReferralConfirmedNotification extends Notification
     {
         return (new MailMessage)
             ->subject(__('push.referral_confirmed_title'))
-            ->line(__('push.referral_confirmed_body', ['amount' => $this->amount()]))
+            ->line(__('push.referral_confirmed_body', ['client' => $this->referral->client?->name ?? '—', 'points' => \App\Services\ReferralScoreService::PUNTI_BASE]))
             ->action(__('referrals.tabs.leaderboard'), route('referrals.index', ['tab' => 'classifica']));
     }
 
@@ -52,7 +47,7 @@ class ReferralConfirmedNotification extends Notification
         return [
             'type'  => 'referral_confirmed',
             'title' => __('push.referral_confirmed_title'),
-            'body'  => __('push.referral_confirmed_body', ['amount' => $this->amount()]),
+            'body'  => __('push.referral_confirmed_body', ['client' => $this->referral->client?->name ?? '—', 'points' => \App\Services\ReferralScoreService::PUNTI_BASE]),
             'url'   => route('referrals.index', ['tab' => 'classifica']),
             'icon'  => '🏆',
         ];

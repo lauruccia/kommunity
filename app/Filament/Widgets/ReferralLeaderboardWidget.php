@@ -32,7 +32,7 @@ class ReferralLeaderboardWidget extends BaseWidget
                     ->confirmed()
                     ->selectRaw('MIN(id) as id, sender_id, COUNT(*) as confirmed_count, COALESCE(SUM(COALESCE(approved_value, declared_value, 0)), 0) as total_value')
                     ->groupBy('sender_id')
-                    ->orderByDesc('total_value')
+                    ->orderByDesc('confirmed_count')
                     ->orderBy('sender_id')
             )
             ->defaultKeySort(false)
@@ -48,7 +48,7 @@ class ReferralLeaderboardWidget extends BaseWidget
                 TextColumn::make('points')
                     ->label('Punti')
                     ->state(fn (Referral $record): int => app(ReferralScoreService::class)
-                        ->points((int) $record->confirmed_count, (float) $record->total_value))
+                        ->points((int) $record->confirmed_count))
                     ->badge()
                     ->color('success'),
             ])

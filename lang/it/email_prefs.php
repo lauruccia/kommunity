@@ -16,7 +16,7 @@ return [
     'cat_messages'        => 'Messaggi e forum',
     'cat_messages_help'   => 'Nuovi messaggi privati e risposte alle tue discussioni.',
     'cat_referrals'       => 'Referenze',
-    'cat_referrals_help'  => 'Referenze ricevute, confermate e valori dichiarati.',
+    'cat_referrals_help'  => 'Referenze ricevute, concluse e confermate.',
     'cat_events'          => 'Eventi',
     'cat_events_help'     => 'Inviti e promemoria degli eventi.',
     'cat_announcements'      => 'Comunicazioni del Pianeta',

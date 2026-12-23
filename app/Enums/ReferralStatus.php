@@ -7,11 +7,11 @@ enum ReferralStatus: string
     // ── Ciclo di vita corrente ─────────────────────────────────────────────
     case Sent            = 'sent';             // Inviata: segnalatore collega cliente ↔ professionista
     case InProgress      = 'in_progress';      // Presa in carico / consulenza in corso
-    case Completed       = 'completed';        // Valore dichiarato dal professionista, in attesa conferma cliente
-    case ClientConfirmed = 'client_confirmed'; // Cliente ha confermato il servizio, in attesa validazione admin
-    case Confirmed       = 'confirmed';        // Valore validato dall'admin → conta per classifica e premi
+    case Completed       = 'completed';        // Lavoro concluso secondo il professionista, in attesa conferma cliente
+    case ClientConfirmed = 'client_confirmed'; // Storico: confermata dal cliente quando serviva anche l'admin. Vale come Confirmed
+    case Confirmed       = 'confirmed';        // Confermata dal cliente (o da un admin) → conta per la classifica
     case Cancelled       = 'cancelled';        // Annullata: non andata a buon fine
-    case Rejected        = 'rejected';         // Valore dichiarato NON validato dall'admin
+    case Rejected        = 'rejected';         // Annullata da un admin dopo la conclusione
 
     // ── Stati storici (retrocompatibilità con i dati esistenti) ────────────
     case InCharge    = 'in_charge';
@@ -31,8 +31,7 @@ enum ReferralStatus: string
             self::InProgress,
             self::InCharge, self::Contacted, self::Negotiating  => __('referrals.status.in_progress'),
             self::Completed                                     => __('referrals.status.completed'),
-            self::ClientConfirmed                               => __('referrals.status.client_confirmed'),
-            self::Confirmed, self::Won                          => __('referrals.status.confirmed'),
+            self::Confirmed, self::ClientConfirmed, self::Won   => __('referrals.status.confirmed'),
             self::Cancelled, self::Lost, self::Archived         => __('referrals.status.cancelled'),
             self::Rejected                                      => __('referrals.status.rejected'),
         };
@@ -59,7 +58,6 @@ enum ReferralStatus: string
             self::Sent,
             self::InProgress,
             self::Completed,
-            self::ClientConfirmed,
             self::Confirmed,
             self::Cancelled,
             self::Rejected,
@@ -78,11 +76,11 @@ enum ReferralStatus: string
     }
 
     /**
-     * In attesa di una conferma (cliente o admin), ma non ancora chiusa.
+     * In attesa della conferma del cliente.
      */
     public function isPending(): bool
     {
-        return in_array($this, [self::Completed, self::ClientConfirmed], true);
+        return $this === self::Completed;
     }
 
     /**
@@ -91,17 +89,23 @@ enum ReferralStatus: string
     public function isFinal(): bool
     {
         return in_array($this, [
-            self::Confirmed, self::Cancelled, self::Rejected,
+            self::Confirmed, self::ClientConfirmed, self::Cancelled, self::Rejected,
             self::Won, self::Lost, self::Archived,
         ], true);
     }
 
     /**
-     * Il valore concorre alla classifica e ai premi solo se confermato dall'admin.
+     * La referenza conta per la classifica: confermata dal cliente o da un admin.
      */
     public function countsForScore(): bool
     {
-        return $this === self::Confirmed || $this === self::Won;
+        return in_array($this, self::confirmedCases(), true);
+    }
+
+    /** @return array<int, self> */
+    public static function confirmedCases(): array
+    {
+        return [self::Confirmed, self::ClientConfirmed, self::Won];
     }
 
     /**
@@ -114,7 +118,6 @@ enum ReferralStatus: string
             $this->isOpen()                 => 'kr-status-green',
             $this->countsForScore()         => 'kr-status-won',
             $this === self::Completed       => 'kr-status-amber',
-            $this === self::ClientConfirmed => 'kr-status-teal',
             default                         => 'kr-status-red',
         };
     }
@@ -128,7 +131,6 @@ enum ReferralStatus: string
             $this === self::Sent            => 'info',
             $this->isOpen()                 => 'warning',
             $this === self::Completed       => 'warning',
-            $this === self::ClientConfirmed => 'info',
             $this->countsForScore()         => 'success',
             default                         => 'danger',
         };

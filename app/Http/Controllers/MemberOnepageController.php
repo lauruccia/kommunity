@@ -82,7 +82,7 @@ class MemberOnepageController extends Controller
         $query = Referral::query()
             ->with('sender')
             ->where('recipient_id', $memberUserId)
-            ->where('is_public', true)->where('status', \App\Enums\ReferralStatus::Confirmed->value);
+            ->where('is_public', true)->confirmed();
 
         match ($sort) {
             'migliori' => $query->orderByRaw('CAST(priority AS UNSIGNED) DESC'),
@@ -91,12 +91,12 @@ class MemberOnepageController extends Controller
         };
 
         $referrals  = $query->paginate(12)->withQueryString();
-        $totalCount = Referral::query()->where('recipient_id', $memberUserId)->where('is_public', true)->where('status', \App\Enums\ReferralStatus::Confirmed->value)->count();
+        $totalCount = Referral::query()->where('recipient_id', $memberUserId)->where('is_public', true)->confirmed()->count();
 
         $avgPriority = (function () use ($memberUserId): ?float {
             $rows = Referral::query()
                 ->where('recipient_id', $memberUserId)
-                ->where('is_public', true)->where('status', \App\Enums\ReferralStatus::Confirmed->value)
+                ->where('is_public', true)->confirmed()
                 ->whereNotNull('priority')
                 ->pluck('priority');
             if ($rows->isEmpty()) {
@@ -212,7 +212,7 @@ class MemberOnepageController extends Controller
             'publicEndorsements' => Referral::query()
                 ->with('sender')
                 ->where('recipient_id', $memberUserId)
-                ->where('is_public', true)->where('status', \App\Enums\ReferralStatus::Confirmed->value)
+                ->where('is_public', true)->confirmed()
                 ->latest()
                 ->take(6)
                 ->get(),
@@ -224,7 +224,7 @@ class MemberOnepageController extends Controller
             'wonReferralsCount' => Referral::query()
                 ->where('recipient_id', $memberUserId)
                 ->where('is_public', true)
-                ->where('status', \App\Enums\ReferralStatus::Confirmed->value)
+                ->confirmed()
                 ->count(),
             // Conversazione privata tra i due (ultimo messaggio)
             'sharedConversation' => $currentUserId ? Conversation::query()
@@ -246,7 +246,7 @@ class MemberOnepageController extends Controller
             'receivedReferralsAvgPriority' => (function () use ($memberUserId): ?float {
                 $rows = Referral::query()
                     ->where('recipient_id', $memberUserId)
-                    ->where('is_public', true)->where('status', \App\Enums\ReferralStatus::Confirmed->value)
+                    ->where('is_public', true)->confirmed()
                     ->whereNotNull('priority')
                     ->pluck('priority');
                 if ($rows->isEmpty()) {

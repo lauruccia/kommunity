@@ -12,20 +12,19 @@ use App\Notifications\ReferralClientReferredNotification;
 use App\Notifications\ReferralConfirmedNotification;
 use App\Notifications\ReferralReceivedNotification;
 use App\Notifications\ReferralValueDeclaredNotification;
+use App\Services\ReferralContacts;
 use App\Services\ReferralScoreService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class ReferralController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(Request $request, ReferralScoreService $scores): View
+    public function index(Request $request, ReferralScoreService $scores, ReferralContacts $contacts): View
     {
         $user    = $request->user();
         $isAdmin = $user->hasAnyRole(['super-admin', 'admin-community']);
@@ -88,7 +87,7 @@ class ReferralController extends Controller
         }
 
         $planetMembers = User::query()
-            ->whereIn('id', $this->planetMemberIds($user))
+            ->whereIn('id', $contacts->idsFor($user))
             ->whereHas('memberProfile', fn ($q) => $q->where('is_active', true))
             ->orderBy('name')
             ->get(['id', 'name']);
@@ -107,9 +106,20 @@ class ReferralController extends Controller
                 $prefill = [
                     'recipient_id'   => $other->id,
                     'recipient_name' => $other->name,
+                    'banner'         => 'oto.ref_prefill_banner',
                     'description'    => __('oto.ref_prefill_desc', ['goal' => \Illuminate\Support\Str::limit((string) $oto->goal, 300)]),
                 ];
             }
+        }
+
+        // Dal promemoria di K-Match: la persona conosciuta è già selezionata
+        if ($prefill === null && ($known = $planetMembers->firstWhere('id', (int) $request->query('con')))) {
+            $prefill = [
+                'recipient_id'   => $known->id,
+                'recipient_name' => $known->name,
+                'banner'         => 'referrals.form.prefill_banner',
+                'description'    => '',
+            ];
         }
 
         return view('referrals.index', [
@@ -145,11 +155,11 @@ class ReferralController extends Controller
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, ReferralContacts $contacts): RedirectResponse
     {
         $user          = $request->user();
         $userId        = $user->id;
-        $planetMembers = $this->planetMemberIds($user);
+        $known         = $contacts->idsFor($user);
 
         $data = $request->validate([
             'recipient_id'   => ['required', 'exists:users,id', 'different:'.$userId],
@@ -158,9 +168,9 @@ class ReferralController extends Controller
             'notes'          => ['nullable', 'string', 'max:3000'],
         ]);
 
-        // Professionista e cliente devono essere membri dello stesso Pianeta.
+        // Professionista e cliente: persone del proprio Pianeta, incontrate in un 1:1 o conosciute con K-Match.
         abort_unless(
-            $planetMembers->contains((int) $data['recipient_id']) && $planetMembers->contains((int) $data['client_user_id']),
+            $known->contains((int) $data['recipient_id']) && $known->contains((int) $data['client_user_id']),
             403
         );
 
@@ -210,6 +220,9 @@ class ReferralController extends Controller
             ReferralStatus::InProgress->value,
             ReferralStatus::Cancelled->value,
         ];
+        // Una referenza chiusa (confermata, rifiutata, annullata) la riapre solo un admin.
+        abort_if(! $isAdmin && $referral->status->isFinal(), 422);
+
         if ($isAdmin) {
             $allowed = array_column(ReferralStatus::currentCases(), 'value');
         }
@@ -243,21 +256,22 @@ class ReferralController extends Controller
     }
 
     /**
-     * Il professionista dichiara il valore della consulenza realizzata.
-     * "Grazie a <segnalatore> ho realizzato una consulenza di X €."
-     * → stato Completed, in attesa di validazione admin.
+     * Il professionista segna il lavoro come concluso; l'importo è facoltativo
+     * (serve alle statistiche, non dà punti). → stato Completed, in attesa del cliente.
      */
     public function declareValue(Request $request, Referral $referral): RedirectResponse
     {
         $this->authorize('declareValue', $referral);
 
+        abort_if($referral->status->isFinal(), 422);
+
         $data = $request->validate([
-            'declared_value' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'declared_value' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'outcome'        => ['nullable', 'string', 'max:3000'],
         ]);
 
         $referral->update([
-            'declared_value' => $data['declared_value'],
+            'declared_value' => $data['declared_value'] ?? null,
             'declared_at'    => now(),
             'outcome'        => $data['outcome'] ?? $referral->outcome,
             'status'         => ReferralStatus::Completed,
@@ -273,21 +287,24 @@ class ReferralController extends Controller
 
     /**
      * Il cliente segnalato conferma di aver ricevuto il servizio.
-     * → stato ClientConfirmed, in attesa di validazione admin.
+     * → stato Confirmed: conta subito per la classifica, senza passare da un admin
+     *   (che viene avvisato e può sempre annullarla).
      */
     public function clientConfirm(Request $request, Referral $referral): RedirectResponse
     {
         $this->authorize('clientConfirm', $referral);
 
-        // Si conferma solo dopo che il professionista ha dichiarato il valore.
+        // Si conferma solo dopo che il professionista ha segnato il lavoro come concluso.
         if ($referral->status === ReferralStatus::Completed) {
             $referral->update([
                 'client_confirmed_at' => now(),
-                'status'              => ReferralStatus::ClientConfirmed,
+                'approved_value'      => $referral->declared_value,
+                'approved_at'         => now(),
+                'status'              => ReferralStatus::Confirmed,
             ]);
 
             $referral->loadMissing('sender', 'client');
-            $referral->sender?->notify(new ReferralClientConfirmedNotification($referral));
+            $referral->sender?->notify(new ReferralConfirmedNotification($referral));
             $this->admins()->each->notify(new ReferralClientConfirmedNotification($referral));
         }
 
@@ -295,8 +312,8 @@ class ReferralController extends Controller
     }
 
     /**
-     * L'admin valida (o rifiuta) il valore dichiarato.
-     * Solo dopo l'approvazione il valore concorre alla classifica e ai premi.
+     * L'admin conferma al posto del cliente (se non risponde) oppure annulla una
+     * referenza conclusa o già confermata: in quel caso esce dalla classifica.
      */
     public function validateValue(Request $request, Referral $referral): RedirectResponse
     {
@@ -322,6 +339,7 @@ class ReferralController extends Controller
         }
 
         $referral->update([
+            'approved_value' => null,
             'approved_at' => now(),
             'approved_by' => $request->user()->id,
             'status'      => ReferralStatus::Rejected,
@@ -356,28 +374,6 @@ class ReferralController extends Controller
     private function admins()
     {
         return User::query()->whereHas('roles', fn ($q) => $q->whereIn('name', ['super-admin', 'admin-community']))->get();
-    }
-
-    /**
-     * ID dei membri che condividono almeno un Pianeta attivo con l'utente
-     * (esclude se stesso). Sono i candidati selezionabili come professionista o cliente.
-     */
-    private function planetMemberIds(User $user): Collection
-    {
-        $planetIds = $user->planets()->pluck('chapters.id');
-
-        if ($planetIds->isEmpty()) {
-            return collect();
-        }
-
-        return DB::table('chapter_members')
-            ->whereIn('chapter_id', $planetIds)
-            ->where('status', 'active')
-            ->where('user_id', '!=', $user->id)
-            ->pluck('user_id')
-            ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values();
     }
 
     private function eligibleRecipientIds(int $userId): array

@@ -207,7 +207,7 @@
                 <h2 class="text-xl font-semibold text-white">{{ __('referrals.form.title') }}</h2>
                 @if (! empty($prefill))
                     <div class="mt-3 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-200">
-                        {{ __('oto.ref_prefill_banner', ['name' => $prefill['recipient_name']]) }}
+                        {{ __($prefill['banner'], ['name' => $prefill['recipient_name']]) }}
                     </div>
                 @endif
                 <p class="mt-3 text-sm leading-6" style="color:var(--kr-muted);">{{ __('referrals.form.intro') }}</p>
@@ -222,8 +222,8 @@
                 @if ($planetMembers->isEmpty())
                     <div class="mt-5 flex min-h-[220px] flex-col items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/[.025] px-6 text-center">
                         <svg class="kr-green-text" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M16 21v-2a4 4 0 0 0-8 0v2"/><circle cx="12" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
-                        <h3 class="mt-4 font-semibold text-white">Nessun membro nel tuo Pianeta</h3>
-                        <p class="mt-2 text-sm leading-6" style="color:var(--kr-muted);">Quando ci saranno altri membri nel tuo Pianeta potrai creare segnalazioni.</p>
+                        <h3 class="mt-4 font-semibold text-white">{{ __('referrals.form.empty_title') }}</h3>
+                        <p class="mt-2 text-sm leading-6" style="color:var(--kr-muted);">{{ __('referrals.form.empty_text') }}</p>
                     </div>
                 @else
                     @php $kmPlanetMembers = $planetMembers->map(fn ($m) => ['id' => $m->id, 'name' => $m->name])->values(); @endphp
@@ -244,7 +244,7 @@
                                 </template>
                                 <div x-show="filtered.length === 0" class="kr-combo-empty">Nessun risultato</div>
                             </div>
-                            <p class="mt-1 text-xs" style="color:var(--kr-soft);">Scrivi almeno 2 lettere del nome.</p>
+                            <p class="mt-1 text-xs" style="color:var(--kr-soft);">{{ __('referrals.form.professional_help') }}</p>
                         </div>
                         {{-- Cliente: ricerca con autocompletamento --}}
                         <div x-data="kmCombo({ field: 'client_user_id', items: @js($kmPlanetMembers) })" class="relative">
@@ -385,7 +385,7 @@
                                             data-value="{{ $referral->declared_value }}"
                                             data-outcome="{{ e($referral->outcome) }}"
                                             onclick="openDeclareModal(this)">
-                                            💶 {{ __('referrals.actions.declare_value') }}
+                                            ✓ {{ __('referrals.actions.declare_value') }}
                                         </button>
                                     @endif
                                     {{-- Gestisci (modal) --}}
@@ -496,13 +496,14 @@
                                     @if ($referral->outcome)
                                         <p class="mt-1 text-sm italic" style="color:var(--kr-soft);">Esito: {{ Str::limit($referral->outcome, 100) }}</p>
                                     @endif
-                                    @if (in_array($referral->status, [\App\Enums\ReferralStatus::Confirmed, \App\Enums\ReferralStatus::ClientConfirmed, \App\Enums\ReferralStatus::Won], true))
+                                    @if ($referral->status->countsForScore())
                                         <div class="mt-2">@include('share._linkedin', ['shareType' => 'referral', 'shareId' => $referral->id])</div>
                                     @endif
                                 </div>
                                 <div class="text-sm" style="color:var(--kr-muted);">{{ $referral->updated_at->format('d/m/Y') }}</div>
                                 <button type="button" class="rounded-xl border border-white/10 px-4 py-2.5 text-sm font-semibold text-white hover:bg-white/5 transition"
                                     data-role="{{ $isSent ? 'sender' : 'recipient' }}"
+                                    data-closed="1"
                                     data-action="{{ route('referrals.status', $referral) }}"
                                     data-toggle-action="{{ route('referrals.toggle-public', $referral) }}"
                                     data-title="{{ e($referral->title) }}"
@@ -606,7 +607,7 @@
                             <h3 class="text-base font-semibold text-white">🏆 Top {{ $leaderboard->count() }}</h3>
                         </div>
                         @forelse ($leaderboard as $i => $row)
-                            <div class="kr-admin-row hover:bg-white/[.02]" style="grid-template-columns:50px minmax(0,1fr) 150px 140px 90px;">
+                            <div class="kr-admin-row hover:bg-white/[.02]" style="grid-template-columns:50px minmax(0,1fr) 190px 90px;">
                                 <span class="text-lg font-bold" style="color:{{ $i < 3 ? 'var(--kr-amber)' : 'var(--kr-muted)' }};">{{ $i + 1 }}</span>
                                 <div class="flex items-center gap-2">
                                     <span class="text-sm font-semibold text-white">{{ $row['user']->name }}</span>
@@ -615,7 +616,6 @@
                                     @endif
                                 </div>
                                 <span class="text-sm" style="color:var(--kr-muted);">{{ $row['confirmed_count'] }} {{ __('referrals.leaderboard.referrals') }}</span>
-                                <span class="text-sm font-semibold" style="color:#6ffaac;">{{ $eur($row['total_value']) }}</span>
                                 <span class="kr-value-pill kr-value-declared">{{ $row['points'] }} pt</span>
                             </div>
                         @empty
@@ -655,13 +655,15 @@
                             <span class="kr-status {{ $statusClass($referral->status) }}">{{ $referral->status->label() }}</span>
                             <span class="text-xs" style="color:var(--kr-muted);">{{ $referral->created_at->format('d/m/Y') }}</span>
                             <div class="flex items-center gap-2 flex-wrap">
-                                @if (in_array($referral->status->value, ['completed', 'client_confirmed'], true))
+                                @if ($referral->status === \App\Enums\ReferralStatus::Completed)
                                     <form method="POST" action="{{ route('referrals.validate', $referral) }}">
                                         @csrf @method('PATCH')
                                         <input type="hidden" name="decision" value="approve">
                                         <input type="hidden" name="approved_value" value="{{ $referral->declared_value }}">
                                         <button type="submit" class="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-400/20 transition" title="{{ __('referrals.actions.approve') }}">✓ {{ __('referrals.actions.approve') }}</button>
                                     </form>
+                                @endif
+                                @if ($referral->status === \App\Enums\ReferralStatus::Completed || $referral->status->countsForScore())
                                     <form method="POST" action="{{ route('referrals.validate', $referral) }}" onsubmit="return confirm('{{ __('referrals.actions.reject') }}?')">
                                         @csrf @method('PATCH')
                                         <input type="hidden" name="decision" value="reject">
@@ -716,6 +718,7 @@
 
             {{-- Sezione gestione (recipient + admin) --}}
             <div id="kr-m-manage-section">
+                <p id="kr-m-closed" class="text-sm" style="color:var(--kr-muted);display:none;">{{ __('referrals.closed_hint') }}</p>
                 <form id="kr-m-form" method="POST" class="space-y-3">
                     @csrf @method('PATCH')
                     <div>
@@ -725,7 +728,7 @@
                             <option value="in_progress">{{ __('referrals.status.in_progress') }}</option>
                             <option value="cancelled">{{ __('referrals.status.cancelled') }}</option>
                         </select>
-                        <p class="mt-1 text-xs" style="color:var(--kr-soft);">Per registrare il valore della consulenza usa il pulsante "{{ __('referrals.actions.declare_value') }}".</p>
+                        <p class="mt-1 text-xs" style="color:var(--kr-soft);">{{ __('referrals.actions.manage_hint', ['action' => __('referrals.actions.declare_value')]) }}</p>
                     </div>
                     <div>
                         <label class="mb-1 block text-sm text-white">Esito</label>
@@ -775,14 +778,14 @@
     <div id="kr-declare-backdrop" style="display:none;position:fixed;inset:0;z-index:110;background:rgba(0,0,0,.65);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;">
         <div class="kr-card w-full p-7" style="max-width:480px;position:relative;">
             <button type="button" onclick="closeDeclareModal()" style="position:absolute;top:16px;right:18px;background:none;border:none;color:rgba(255,255,255,.45);font-size:22px;cursor:pointer;">✕</button>
-            <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--kr-amber);">💶 {{ __('referrals.actions.declare_value') }}</p>
+            <p class="text-xs font-semibold uppercase tracking-widest" style="color:var(--kr-amber);">✓ {{ __('referrals.actions.declare_value') }}</p>
             <h2 id="kr-d-title" class="mt-2 text-xl font-semibold text-white pr-8"></h2>
             <p id="kr-d-sender" class="mt-1 text-sm" style="color:var(--kr-soft);"></p>
             <form id="kr-d-form" method="POST" class="mt-5 space-y-4">
                 @csrf @method('PATCH')
                 <div>
                     <label class="mb-1 block text-sm text-white">{{ __('referrals.value.amount_label') }}</label>
-                    <input type="number" step="0.01" min="0" name="declared_value" id="kr-d-value" class="kr-input h-12 w-full rounded-xl px-4" placeholder="1000.00" required>
+                    <input type="number" step="0.01" min="0" name="declared_value" id="kr-d-value" class="kr-input h-12 w-full rounded-xl px-4" placeholder="1000.00">
                     <p class="mt-1 text-xs" style="color:var(--kr-soft);">{{ __('referrals.value.amount_help') }}</p>
                 </div>
                 <div>
@@ -891,6 +894,10 @@
             } else {
                 manageSection.style.display   = '';
                 readonlySection.style.display = 'none';
+                // Referenza chiusa: resta solo la scelta di mostrarla sul profilo
+                const closed = btn.dataset.closed === '1';
+                document.getElementById('kr-m-form').style.display   = closed ? 'none' : '';
+                document.getElementById('kr-m-closed').style.display = closed ? '' : 'none';
                 document.getElementById('kr-m-form').action  = btn.dataset.action;
                 document.getElementById('kr-m-status').value = btn.dataset.status;
                 document.getElementById('kr-m-outcome').value = decodeHtml(btn.dataset.outcome || '');

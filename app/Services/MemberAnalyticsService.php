@@ -3,12 +3,12 @@
 namespace App\Services;
 
 use App\Enums\OneToOneStatus;
-use App\Enums\ReferralStatus;
 use App\Models\EventRegistration;
 use App\Models\OneToOneRequest;
 use App\Models\Referral;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Servizio che calcola i KPI personali del membro per il widget analytics
@@ -106,14 +106,14 @@ class MemberAnalyticsService
             ->where(fn ($q) => $q
                 ->where('sender_id', $user->id)
                 ->orWhere('recipient_id', $user->id))
-            ->where('status', ReferralStatus::Won->value)
+            ->confirmed()
             ->count();
         $wonValue = (float) Referral::query()
             ->where(fn ($q) => $q
                 ->where('sender_id', $user->id)
                 ->orWhere('recipient_id', $user->id))
-            ->where('status', ReferralStatus::Won->value)
-            ->sum('estimated_value');
+            ->confirmed()
+            ->sum(DB::raw('COALESCE(approved_value, declared_value, estimated_value, 0)'));
         $last30Sent = Referral::query()
             ->where('sender_id', $user->id)
             ->where('created_at', '>=', now()->subDays(30))
@@ -203,7 +203,7 @@ class MemberAnalyticsService
                 ->where(fn ($q) => $q
                     ->where('sender_id', $user->id)
                     ->orWhere('recipient_id', $user->id))
-                ->where('status', ReferralStatus::Won->value)
+                ->confirmed()
                 ->whereYear('updated_at', $cursor->year)
                 ->whereMonth('updated_at', $cursor->month)
                 ->count();

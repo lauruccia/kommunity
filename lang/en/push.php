@@ -41,12 +41,13 @@ return [
     'referral_client_confirmed_body'  => ':client confirmed the consulting received',
 
     // ReferralValueDeclared
-    'referral_declared_title' => '💶 Consulting value declared',
-    'referral_declared_body'  => ':pro declared a consulting worth :amount',
+    'referral_declared_title' => '🤝 Work completed',
+    'referral_declared_body'  => ':pro marked the work as completed: only the client\'s confirmation is missing',
+    'referral_declared_body_client' => ':pro marked the work as completed. Can you confirm you received it?',
 
     // ReferralConfirmed
     'referral_confirmed_title' => '🏆 Referral confirmed',
-    'referral_confirmed_body'  => 'The value of :amount has been validated and counts towards the leaderboard',
+    'referral_confirmed_body'  => 'Referral for :client confirmed: you earned :points points',
 
     // SubscriptionApproved
     'subscription_approved_title' => '🎉 Subscription approved',

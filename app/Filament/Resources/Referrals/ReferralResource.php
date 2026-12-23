@@ -41,10 +41,7 @@ class ReferralResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        $count = Referral::query()->whereIn('status', [
-            ReferralStatus::Completed->value,
-            ReferralStatus::ClientConfirmed->value,
-        ])->count();
+        $count = Referral::query()->where('status', ReferralStatus::Completed->value)->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -87,9 +84,9 @@ class ReferralResource extends Resource
                     ->label('Valore dichiarato dal professionista (€)')
                     ->numeric(),
                 TextInput::make('approved_value')
-                    ->label('Valore confermato dall\'admin (€)')
+                    ->label('Valore confermato (€)')
                     ->numeric()
-                    ->helperText('Solo questo importo, con stato "Confermata", conta per la classifica.'),
+                    ->helperText('Solo per le statistiche: la classifica conta le referenze confermate, non gli importi.'),
                 Select::make('status')
                     ->label('Stato')
                     ->options(ReferralStatus::options())
@@ -157,12 +154,12 @@ class ReferralResource extends Resource
             ])
             ->recordActions([
                 Action::make('approveValue')
-                    ->label('Approva valore')
+                    ->label('Conferma al posto del cliente')
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalDescription(fn (Referral $record) => 'Confermi il valore dichiarato di € '.number_format((float) $record->declared_value, 2, ',', '.').'? Entrerà in classifica per '.($record->sender?->name ?? 'il segnalatore').'.')
-                    ->visible(fn (Referral $record) => in_array($record->status, [ReferralStatus::Completed, ReferralStatus::ClientConfirmed], true))
+                    ->modalDescription(fn (Referral $record) => 'Il cliente non ha ancora confermato. Se confermi tu, '.($record->sender?->name ?? 'il segnalatore').' riceve subito i punti.')
+                    ->visible(fn (Referral $record) => $record->status === ReferralStatus::Completed)
                     ->action(function (Referral $record): void {
                         $record->update([
                             'approved_value' => $record->declared_value,
@@ -174,13 +171,15 @@ class ReferralResource extends Resource
                         $record->sender?->notify(new ReferralConfirmedNotification($record));
                     }),
                 Action::make('rejectValue')
-                    ->label('Rifiuta')
+                    ->label('Non valida')
                     ->icon(Heroicon::OutlinedXCircle)
                     ->color('danger')
                     ->requiresConfirmation()
-                    ->visible(fn (Referral $record) => in_array($record->status, [ReferralStatus::Completed, ReferralStatus::ClientConfirmed], true))
+                    ->modalDescription('La referenza non conta più: se era già confermata, il segnalatore perde i punti.')
+                    ->visible(fn (Referral $record) => $record->status === ReferralStatus::Completed || $record->status->countsForScore())
                     ->action(function (Referral $record): void {
                         $record->update([
+                            'approved_value' => null,
                             'approved_at' => now(),
                             'approved_by' => auth()->id(),
                             'status'      => ReferralStatus::Rejected,

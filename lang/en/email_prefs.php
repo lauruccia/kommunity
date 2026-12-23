@@ -15,7 +15,7 @@ return [
     'cat_messages'        => 'Messages and forum',
     'cat_messages_help'   => 'New private messages and replies to your threads.',
     'cat_referrals'       => 'Referrals',
-    'cat_referrals_help'  => 'Referrals received, confirmed and declared values.',
+    'cat_referrals_help'  => 'Referrals received, completed and confirmed.',
     'cat_events'          => 'Events',
     'cat_events_help'     => 'Event invitations and reminders.',
     'cat_announcements'      => 'Planet announcements',

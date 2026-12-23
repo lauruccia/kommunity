@@ -10,8 +10,9 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Valore generato da K-Match: referenze nate tra due persone abbinate,
- * registrate dopo il match (in qualunque direzione). Valore = validato
- * dall'admin, altrimenti dichiarato, altrimenti stimato.
+ * registrate dopo il match (in qualunque direzione), sia che uno segnali l'altro
+ * come professionista sia che lo segnali come cliente. Valore = confermato,
+ * altrimenti dichiarato, altrimenti stimato.
  * Non contano le referenze annullate o rifiutate.
  */
 class KMatchValue
@@ -65,8 +66,8 @@ class KMatchValue
         }
 
         return DB::table('referrals')
-            ->where(fn ($q) => $q->where(fn ($q2) => $q2->where('sender_id', $a)->where('recipient_id', $b))
-                ->orWhere(fn ($q2) => $q2->where('sender_id', $b)->where('recipient_id', $a)))
+            ->where(fn ($q) => $q->where(fn ($q2) => $q2->where('sender_id', $a)->where(fn ($q3) => $q3->where('recipient_id', $b)->orWhere('client_user_id', $b)))
+                ->orWhere(fn ($q2) => $q2->where('sender_id', $b)->where(fn ($q3) => $q3->where('recipient_id', $a)->orWhere('client_user_id', $a))))
             ->where('created_at', '>=', $since)
             ->whereNotIn('status', self::EXCLUDED)
             ->get(['approved_value', 'declared_value', 'estimated_value']);

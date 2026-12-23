@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Referenze: tra Pianeti diversi, un passaggio in meno, punti senza euro
+- File NUOVI: `app/Services/ReferralContacts.php`, `tests/Feature/ReferralFlowTest.php`
+- File modificati: `app/Http/Controllers/{ReferralController,MemberOnepageController}.php`, `app/Services/{ReferralScoreService,MemberAnalyticsService}.php`, `app/Services/KMatch/KMatchValue.php`, `app/Enums/ReferralStatus.php`, `app/Models/Referral.php`, `app/Filament/{Resources/Referrals/ReferralResource,Widgets/ReferralLeaderboardWidget}.php`, `app/Notifications/{ReferralValueDeclared,ReferralConfirmed,ReferralClientConfirmed,KMatchReminder}Notification.php`, `resources/views/referrals/index.blade.php`, `lang/{it,en}/{referrals,push,email_prefs}.php`
+- Cosa è cambiato: si può segnalare anche chi si è incontrato in un 1:1 o conosciuto con K-Match fuori dai propri Pianeti; la conferma del cliente chiude la referenza e dà subito i punti (l'admin è avvisato e può annullarla, o confermare se il cliente non risponde); importo facoltativo; 50 punti a referenza, niente punti per gli euro. Gli importi degli altri non compaiono in classifica.
+- Lo stato storico `client_confirmed` ora vale come `confirmed`.
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Profilo: "Seleziona tutti" nelle professioni da conoscere
 - File NUOVI: `tests/Feature/SelectAllProfessionsTest.php`
 - File modificati: `resources/views/profile/partials/{_multiselect,update-profile-information-form}.blade.php`, `app/Models/Profession.php`, `app/Services/KMatch/{KMatchService,KMatchProfileCoach,KMatchProfileApplier}.php`, `app/Http/Controllers/ProfileController.php`, `lang/{it,en}/profile.php`

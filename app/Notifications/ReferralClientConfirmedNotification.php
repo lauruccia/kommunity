@@ -8,8 +8,8 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
 /**
- * Inviata al segnalatore e agli admin quando il cliente conferma di aver
- * ricevuto il servizio: la referenza è pronta per la validazione admin.
+ * Inviata agli admin quando il cliente conferma di aver ricevuto il servizio.
+ * La referenza conta già: l'admin può annullarla se qualcosa non torna.
  */
 class ReferralClientConfirmedNotification extends Notification
 {
@@ -36,7 +36,7 @@ class ReferralClientConfirmedNotification extends Notification
         return [
             'title' => __('push.referral_client_confirmed_title'),
             'body'  => $this->body(),
-            'url'   => route('referrals.index'),
+            'url'   => route('referrals.index', ['tab' => 'moderazione']),
             'tag'   => 'referral-clientconfirmed-'.$this->referral->id,
         ];
     }
@@ -46,7 +46,7 @@ class ReferralClientConfirmedNotification extends Notification
         return (new MailMessage)
             ->subject(__('push.referral_client_confirmed_title'))
             ->line($this->body())
-            ->action(__('referrals.actions.view'), route('referrals.index'));
+            ->action(__('referrals.actions.view'), route('referrals.index', ['tab' => 'moderazione']));
     }
 
     public function toArray(object $notifiable): array
@@ -55,7 +55,7 @@ class ReferralClientConfirmedNotification extends Notification
             'type'  => 'referral_client_confirmed',
             'title' => __('push.referral_client_confirmed_title'),
             'body'  => $this->body(),
-            'url'   => route('referrals.index'),
+            'url'   => route('referrals.index', ['tab' => 'moderazione']),
             'icon'  => '✅',
         ];
     }

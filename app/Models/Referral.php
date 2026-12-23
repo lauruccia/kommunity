@@ -84,7 +84,7 @@ class Referral extends Model
     }
 
     /**
-     * Valore che concorre alla classifica/premi (solo se confermato dall'admin).
+     * Valore generato, solo se la referenza è confermata. Non dà punti.
      */
     public function scorableValue(): float
     {
@@ -94,13 +94,10 @@ class Referral extends Model
     }
 
     /**
-     * Scope: referenze confermate (valore validato) in un eventuale intervallo.
+     * Scope: referenze confermate dal cliente o da un admin.
      */
     public function scopeConfirmed(Builder $query): Builder
     {
-        return $query->whereIn('status', [
-            ReferralStatus::Confirmed->value,
-            ReferralStatus::Won->value,
-        ]);
+        return $query->whereIn('status', ReferralStatus::confirmedCases());
     }
 }

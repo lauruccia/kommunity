@@ -2,43 +2,34 @@
 
 namespace App\Services;
 
-use App\Enums\ReferralStatus;
 use App\Models\Referral;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Calcola il punteggio "valore generato" dei segnalatori della Kommunity.
+ * Punteggio dei segnalatori della Kommunity.
  *
- * Logica premi: i punti vanno al SEGNALATORE (sender), cioè a chi porta lead
- * che si trasformano in consulenze reali e confermate dall'admin.
- *
- * Formula punteggio:
- *   punti = (n. referenze confermate × PUNTI_BASE) + (valore confermato totale / EURO_PER_PUNTO)
- *
- *   - PUNTI_BASE        = 50  → premia il volume di referenze andate a buon fine
- *   - EURO_PER_PUNTO    = 10  → 1 punto ogni 10€ di valore confermato (premia l'alto valore)
- *
- * Solo le referenze in stato "confirmed" (valore validato dall'admin) entrano nel conteggio.
+ * I punti vanno al SEGNALATORE (sender): 50 per ogni referenza confermata dal cliente
+ * (o da un admin). L'importo non conta: la classifica premia chi porta contatti utili,
+ * non chi lavora con cifre più alte. Il valore generato resta solo come statistica.
  */
 class ReferralScoreService
 {
-    public const PUNTI_BASE     = 50;
-    public const EURO_PER_PUNTO = 10;
+    public const PUNTI_BASE = 50;
 
     /**
-     * Classifica dei segnalatori per valore generato.
+     * Classifica dei segnalatori per referenze confermate. A pari punti viene prima chi ci è arrivato prima.
      *
-     * @return Collection<int, array{user: User, confirmed_count: int, total_value: float, points: int}>
+     * @return Collection<int, array{user: User, confirmed_count: int, total_value: float, points: int, reached_at: string}>
      */
     public function leaderboard(int $limit = 20, ?Carbon $from = null, ?Carbon $to = null): Collection
     {
         $rows = Referral::query()
             ->confirmed()
-            ->when($from, fn ($q) => $q->where('approved_at', '>=', $from))
-            ->when($to, fn ($q) => $q->where('approved_at', '<=', $to))
-            ->selectRaw('sender_id, COUNT(*) as confirmed_count, COALESCE(SUM(COALESCE(approved_value, declared_value, 0)), 0) as total_value')
+            ->when($from, fn ($q) => $q->whereRaw('COALESCE(approved_at, client_confirmed_at, updated_at) >= ?', [$from]))
+            ->when($to, fn ($q) => $q->whereRaw('COALESCE(approved_at, client_confirmed_at, updated_at) <= ?', [$to]))
+            ->selectRaw('sender_id, COUNT(*) as confirmed_count, MAX(COALESCE(approved_at, client_confirmed_at, updated_at)) as reached_at, COALESCE(SUM(COALESCE(approved_value, declared_value, 0)), 0) as total_value')
             ->groupBy('sender_id')
             ->get();
 
@@ -56,11 +47,12 @@ class ReferralScoreService
                     'user'            => $users->get($row->sender_id),
                     'confirmed_count' => (int) $row->confirmed_count,
                     'total_value'     => $value,
-                    'points'          => $this->points((int) $row->confirmed_count, $value),
+                    'points'          => $this->points((int) $row->confirmed_count),
+                    'reached_at'      => (string) $row->reached_at,
                 ];
             })
             ->filter(fn ($r) => $r['user'] !== null)
-            ->sortByDesc('points')
+            ->sortBy([['points', 'desc'], ['reached_at', 'asc']])
             ->values()
             ->take($limit);
     }
@@ -68,9 +60,9 @@ class ReferralScoreService
     /**
      * Punteggio di un singolo segnalatore.
      */
-    public function points(int $confirmedCount, float $totalValue): int
+    public function points(int $confirmedCount): int
     {
-        return (int) round(($confirmedCount * self::PUNTI_BASE) + ($totalValue / self::EURO_PER_PUNTO));
+        return $confirmedCount * self::PUNTI_BASE;
     }
 
     /**
@@ -92,7 +84,7 @@ class ReferralScoreService
         return [
             'confirmed_count' => $count,
             'total_value'     => $value,
-            'points'          => $this->points($count, $value),
+            'points'          => $this->points($count),
         ];
     }
 }

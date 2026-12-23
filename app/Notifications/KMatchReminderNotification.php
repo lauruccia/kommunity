@@ -47,7 +47,7 @@ class KMatchReminderNotification extends Notification implements ShouldQueue
             return route('one-to-ones.show', $this->match->one_to_one_request_id) . '#feedback';
         }
 
-        return $this->kind === 'value' ? route('referrals.index') : route('kmatch.show', $this->match);
+        return $this->kind === 'value' ? route('referrals.index', ['con' => $this->match->matched_user_id]) . '#nuova-referenza' : route('kmatch.show', $this->match);
     }
 
     public function toArray(object $notifiable): array

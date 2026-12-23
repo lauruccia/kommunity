@@ -41,12 +41,13 @@ return [
     'referral_client_confirmed_body'  => ':client ha confermato la consulenza ricevuta',
 
     // ReferralValueDeclared
-    'referral_declared_title' => '💶 Valore consulenza dichiarato',
-    'referral_declared_body'  => ':pro ha dichiarato una consulenza di :amount',
+    'referral_declared_title' => '🤝 Lavoro concluso',
+    'referral_declared_body'  => ':pro ha segnato il lavoro come concluso: manca solo la conferma del cliente',
+    'referral_declared_body_client' => ':pro ha segnato il lavoro come concluso. Confermi di averlo ricevuto?',
 
     // ReferralConfirmed
     'referral_confirmed_title' => '🏆 Referenza confermata',
-    'referral_confirmed_body'  => 'Il valore di :amount è stato validato e conta per la classifica',
+    'referral_confirmed_body'  => 'Referenza per :client confermata: hai guadagnato :points punti',
 
     // SubscriptionApproved
     'subscription_approved_title' => '🎉 Abbonamento approvato',
