@@ -15,6 +15,12 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — K-Members: titolo con il nome del Pianeta
+- File modificati: `app/Http/Controllers/DirectoryController.php`, `resources/views/directory/index.blade.php`, `lang/{it,en}/directory.php`, `tests/Feature/NetworkingFeaturesTest.php`
+- Cosa è cambiato: al posto della scritta fissa "Kommunity business interna" c'è "I professionisti del Pianeta <nome>"; senza Pianeta attivo "I professionisti di Kommunity".
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Pagina breve del profilo, candidati attivi e promemoria (spenti)
 - File NUOVI: `app/Http/Controllers/ProfileEssentialsController.php`, `app/Services/{ProfileEssentials,ProfileReminders}.php`, `app/Console/Commands/SendProfileReminders.php`, `app/Notifications/ProfileIncompleteNotification.php`, `resources/views/profile/essentials.blade.php`, `lang/{it,en}/profile_essentials.php`, `database/migrations/2026_12_23_100001_add_profile_reminders.php`, `profilo_da_completare.sql`, `tests/Feature/ProfileEssentialsTest.php`
 - Cosa è cambiato: chi non ha completato il profilo arriva su `/profile/essenziali` (professione, città e telefono se manca) invece che sul modulo lungo, e dopo il salvataggio torna alla sezione che stava aprendo. Chi entra da una candidatura approvata è attivo da subito (prima restava "In approvazione" per sempre). Nuovo flag `profile_reminders` (spento): massimo 3 promemoria a chi non finisce; con il flag acceso queste persone non ricevono più "Ci manchi".

@@ -81,6 +81,25 @@ class NetworkingFeaturesTest extends TestCase
         $this->assertSame(['it'], DirectorySearch::terms('IT'));
     }
 
+    public function test_directory_heading_names_the_active_planet(): void
+    {
+        $me = $this->member('Laura Cerca');
+        $this->actingAs($me)->get(route('directory.index'))->assertOk()
+            ->assertSee('I professionisti del Pianeta Milano')
+            ->assertDontSee('business interna');
+
+        $kosmos = Chapter::query()->create(['name' => 'Kosmos', 'slug' => 'kosmos', 'is_active' => true]);
+        $this->actingAs($this->member('Marco Kosmos', [], $kosmos))->get(route('directory.index'))->assertOk()
+            ->assertSee('I professionisti del Pianeta Kosmos');
+
+        $me->memberProfile->forceFill(['active_chapter_id' => null])->saveQuietly();
+        $this->actingAs($me->fresh())->get(route('directory.index'))->assertOk()
+            ->assertSee('I professionisti di Kommunity');
+
+        app()->setLocale('en');
+        $this->assertSame('The professionals of Planet Kosmos', __('directory.heading_planet', ['planet' => 'Kosmos']));
+    }
+
     public function test_directory_search_looks_in_services_skills_goals_and_board_posts(): void
     {
         $this->flag('opportunity_board');

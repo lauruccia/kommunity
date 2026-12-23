@@ -2,6 +2,8 @@
 
 return [
     'title'           => "Members directory",
+    'heading'         => "The professionals of Kommunity",
+    'heading_planet'  => "The professionals of Planet :planet",
     'subtitle'        => "Explore and connect with Kommunity professionals.",
     'search'          => "Search by name, company or profession…",
     'filter_sector'   => "Sector",

@@ -195,7 +195,15 @@ class DirectoryController extends Controller
             ? DirectorySearch::boardPosts($terms, $activePlanetId)
             : collect();
 
+        // Titolo in alto: il nome del Pianeta di cui si sta guardando l'elenco.
+        // Alcuni nomi iniziano già con "Pianeta": non va ripetuto.
+        $planetName = $activePlanetId ? (string) Chapter::query()->whereKey($activePlanetId)->value('name') : '';
+        $planetName = trim((string) preg_replace('/^\s*(pianeta|planet)\s+/iu', '', $planetName));
+
         return view('directory.index', [
+            'heading'        => $planetName !== ''
+                ? __('directory.heading_planet', ['planet' => $planetName])
+                : __('directory.heading'),
             'members'        => $members,
             'terms'          => $terms,
             'partial'        => $partial,

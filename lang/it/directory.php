@@ -2,6 +2,8 @@
 
 return [
     'title'           => "Directory utenti",
+    'heading'         => "I professionisti di Kommunity",
+    'heading_planet'  => "I professionisti del Pianeta :planet",
     'subtitle'        => "Esplora e connettiti con i professionisti di Kommunity.",
     'search'          => "Cerca per nome, azienda o professione…",
     'filter_sector'   => "Settore",
