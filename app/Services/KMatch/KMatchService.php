@@ -12,6 +12,7 @@ use App\Notifications\KMatchIntroductionNotification;
 use App\Models\MemberMatchRun;
 use App\Models\MemberMatchSuggestion;
 use App\Models\MemberProfile;
+use App\Models\Profession;
 use App\Models\User;
 use App\Notifications\KMatchProposedNotification;
 use App\Notifications\KMatchReminderNotification;
@@ -1029,10 +1030,19 @@ class KMatchService
             ->selectRaw('matched_user_id, COUNT(*) as c')->groupBy('matched_user_id')
             ->pluck('c', 'matched_user_id')->map(fn ($v) => (int) $v)->all();
 
+        // Chi seleziona (quasi) tutte le professioni non ne cerca una in particolare: senza
+        // questo prenderebbe i punti "professione cercata" con chiunque.
+        $activeProfessions = Profession::query()->active()->pluck('id')->map(fn ($v) => (int) $v)->all();
+        $openThreshold = Profession::openToAllThreshold(count($activeProfessions));
+
         $goalOn = Features::enabled('kmatch_weekly_goal');
         $out = [];
         foreach ($profiles as $p) {
             $uid = (int) $p->user_id;
+            $interestIds = $p->professionsOfInterest->pluck('id')->map(fn ($v) => (int) $v)->all();
+            if ($openThreshold !== null && count(array_intersect($interestIds, $activeProfessions)) >= $openThreshold) {
+                $interestIds = [];
+            }
             $filled = array_filter([
                 $p->avatar, $p->bio ?: $p->short_bio, $p->services, $p->city_id,
                 $p->professions->isNotEmpty() ? 1 : null, $p->professionsOfInterest->isNotEmpty() ? 1 : null,
@@ -1043,7 +1053,7 @@ class KMatchService
                 'main_profession_id'   => $p->profession_id ? (int) $p->profession_id : null,
                 'profession_ids'       => $p->professions->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'profession_names'     => $p->professions->pluck('name', 'id')->all(),
-                'interest_ids'         => $p->professionsOfInterest->pluck('id')->map(fn ($v) => (int) $v)->all(),
+                'interest_ids'         => $interestIds,
                 'client_type_ids'      => $p->companyInterestTypes->pluck('id')->map(fn ($v) => (int) $v)->all(),
                 'client_type_names'    => $p->companyInterestTypes->pluck('name', 'id')->all(),
                 'category_ids'         => $p->categories->pluck('id')->map(fn ($v) => (int) $v)->all(),

@@ -78,4 +78,10 @@ return [
     'client_types_label' => "I tuoi clienti tipo",
     'client_types_help'  => "Che tipo di aziende o gruppi sono i tuoi clienti ideali? K-Match li usa per presentarti persone che lavorano con gli stessi clienti.",
     'client_types_empty' => "L'elenco dei tipi di cliente è ancora vuoto: puoi proporne uno con il modulo \"Suggerisci un campo\" in fondo alla pagina.",
+
+    // Professioni che voglio conoscere: "Seleziona tutti"
+    'select_all' => "Seleziona tutti",
+    'select_all_results' => "Seleziona tutti i risultati",
+    'all_professions' => "Tutte le professioni",
+    'all_professions_note' => "Hai scelto quasi tutte le professioni: K-Match le considera \"nessuna preferenza\" e non assegna punti per la professione cercata. Per incontri più mirati scegli solo quelle che ti interessano di più.",
 ];

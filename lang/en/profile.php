@@ -78,4 +78,10 @@ return [
     'client_types_label' => "Your typical clients",
     'client_types_help'  => "Which kinds of companies or groups are your ideal clients? K-Match uses them to introduce you to people who work with the same clients.",
     'client_types_empty' => "The list of client types is still empty: you can propose one with the \"Suggest a field\" form at the bottom of the page.",
+
+    // Professioni che voglio conoscere: "Seleziona tutti"
+    'select_all' => "Select all",
+    'select_all_results' => "Select all results",
+    'all_professions' => "All professions",
+    'all_professions_note' => "You have chosen almost all professions: K-Match treats this as \"no preference\" and gives no points for the profession you are looking for. For better targeted meetings, choose only the ones that interest you most.",
 ];

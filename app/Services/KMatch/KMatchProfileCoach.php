@@ -3,6 +3,7 @@
 namespace App\Services\KMatch;
 
 use App\Models\MemberProfile;
+use App\Models\Profession;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -100,7 +101,7 @@ class KMatchProfileCoach
             'azienda'               => $p->company_name,
             'citta'                 => $p->city?->name,
             'settore'               => $p->sector?->name,
-            'chi_cerca'             => $p->professionsOfInterest->pluck('name')->all(),
+            'chi_cerca'             => Profession::soughtNames($p->professionsOfInterest),
             'tipi_di_cliente'       => $p->companyInterestTypes->pluck('name')->all(),
             'bio_breve'             => Str::limit(strip_tags((string) $p->short_bio), 600),
             'bio'                   => Str::limit(strip_tags((string) $p->bio), 2000),

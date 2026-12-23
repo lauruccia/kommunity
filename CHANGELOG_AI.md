@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Profilo: "Seleziona tutti" nelle professioni da conoscere
+- File NUOVI: `tests/Feature/SelectAllProfessionsTest.php`
+- File modificati: `resources/views/profile/partials/{_multiselect,update-profile-information-form}.blade.php`, `app/Models/Profession.php`, `app/Services/KMatch/{KMatchService,KMatchProfileCoach,KMatchProfileApplier}.php`, `app/Http/Controllers/ProfileController.php`, `lang/{it,en}/profile.php`
+- Cosa è cambiato: voce "Seleziona tutti" (con una ricerca agisce solo sui risultati). Chi sceglie almeno l'80% delle professioni attive vale "nessuna preferenza" in K-Match e nell'affinità; ai testi AI arriva "tutte le professioni" invece dell'elenco.
+- Motivazione: richiesta di Laura; senza la seconda parte chi le seleziona tutte prenderebbe i punti "professione cercata" con chiunque.
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Admin: errore 500 su Disponibilità
 - File NUOVI: `app/Policies/AvailabilitySlotPolicy.php`, `tests/Feature/AdminPagesSmokeTest.php`
 - File modificati: `app/Policies/OneToOnePolicy.php`, `app/Providers/AppServiceProvider.php`

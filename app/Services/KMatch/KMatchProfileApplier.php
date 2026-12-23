@@ -58,7 +58,7 @@ class KMatchProfileApplier
             'azienda'               => $p->company_name,
             'citta'                 => $p->city?->name,
             'testi_attuali'         => $current,
-            'chi_cerca_attuale'     => $p->professionsOfInterest->pluck('name')->all(),
+            'chi_cerca_attuale'     => Profession::soughtNames($p->professionsOfInterest),
             'clienti_tipo_attuali'  => $p->companyInterestTypes->pluck('name')->all(),
             'consigli_da_applicare' => $review['tips'] ?? [],
             'frase_presentazione'   => $review['intro'] ?? null,

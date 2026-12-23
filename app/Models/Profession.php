@@ -161,6 +161,30 @@ class Profession extends Model
         return $ids->reject(fn (int $id) => in_array($id, $parentIds, true))->values()->all();
     }
 
+    /** Da questa quota di professioni attive in su, chi le sceglie "cerca chiunque". */
+    public const OPEN_TO_ALL_SHARE = 0.8;
+
+    /** Quante professioni attive servono perché una scelta conti come "tutte" (null = elenco troppo corto). */
+    public static function openToAllThreshold(int $activeCount): ?int
+    {
+        return $activeCount >= 10 ? (int) ceil($activeCount * self::OPEN_TO_ALL_SHARE) : null;
+    }
+
+    /**
+     * Nomi delle professioni cercate per i testi AI: un elenco completo diventa una voce sola.
+     *
+     * @param  \Illuminate\Support\Collection<int,Profession>  $sought
+     * @return array<int,string>
+     */
+    public static function soughtNames(\Illuminate\Support\Collection $sought): array
+    {
+        $threshold = static::openToAllThreshold(static::query()->active()->count());
+
+        return $threshold !== null && $sought->where('is_active', true)->count() >= $threshold
+            ? ['tutte le professioni']
+            : $sought->pluck('name')->all();
+    }
+
     // ── Relazioni verso profili ───────────────────────────────────────────────
 
     /** Relazione legacy (singola professione) */

@@ -266,7 +266,14 @@
                      x-data="kmMultiSelect(@js($profInterestOptions), @js($selectedInterestIds), 'profession_interest_ids')">
                     <x-input-label :value="'Tipologie di professionisti/aziende che voglio conoscere'" />
                     <p class="mt-1 text-xs text-stone-500">Seleziona le professioni con cui ti piacerebbe fare networking</p>
-                    @include('profile.partials._multiselect')
+                    @include('profile.partials._multiselect', ['selectAll' => [
+                        'label' => __('profile.select_all'),
+                        'results' => __('profile.select_all_results'),
+                        'chip' => __('profile.all_professions'),
+                    ]])
+                    @if ($openToAllFrom = \App\Models\Profession::openToAllThreshold(count($profInterestOptions)))
+                        <p x-show="countSelectedOptions >= {{ $openToAllFrom }}" x-cloak class="mt-2 text-xs text-stone-500">{{ __('profile.all_professions_note') }}</p>
+                    @endif
                     <x-input-error class="mt-2" :messages="$errors->get('profession_interest_ids')" />
                 </div>
 
@@ -1022,6 +1029,16 @@ document.addEventListener('alpine:init', () => {
             this.selected.push(id);
         },
         deselect(id) { this.selected = this.selected.filter(s => s !== Number(id)); },
+        // "Seleziona tutti": agisce sulle voci visibili, quindi solo sui risultati se c'è una ricerca.
+        get countSelectedOptions() { return this.options.filter(o => this.isSelected(o.id)).length; },
+        get allSelected() { return this.options.length > 0 && this.countSelectedOptions === this.options.length; },
+        get allFilteredSelected() { return this.filtered.length > 0 && this.filtered.every(o => this.isSelected(o.id)); },
+        toggleAll() {
+            const ids = this.filtered.map(o => Number(o.id));
+            this.selected = this.allFilteredSelected
+                ? this.selected.filter(id => !ids.includes(id))
+                : [...new Set([...this.selected, ...ids])];
+        },
     }));
 
     /* ── Location picker (Regione → Provincia → Città) ────────────────── */

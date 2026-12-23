@@ -290,7 +290,7 @@ class ProfileController extends Controller
                 : CompanyInterestType::query()->whereKey($companyInterestTypeIds)->orderBy('name')->pluck('name')->implode(', '),
             'professioni_da_incontrare' => empty($professionInterestIds)
                 ? null
-                : Profession::query()->whereKey($professionInterestIds)->orderBy('name')->pluck('name')->implode(', '),
+                : implode(', ', Profession::soughtNames(Profession::query()->whereKey($professionInterestIds)->orderBy('name')->get())),
             'citta' => empty($validated['city_id'] ?? null)
                 ? null
                 : City::query()->whereKey($validated['city_id'])->value('name'),
