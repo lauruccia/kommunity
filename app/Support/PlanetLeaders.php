@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Chapter;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -37,6 +38,17 @@ class PlanetLeaders
             ->where('cmr.chapter_id', $chapterId)
             ->where(fn ($q) => $q->where('pr.slug', 'like', '%leader%')->orWhere('pr.name', 'like', '%leader%'))
             ->pluck('cmr.user_id')->all();
+    }
+
+    /** Tutti i leader del Pianeta. @return Collection<int, User> */
+    public static function usersOf(Chapter $chapter): Collection
+    {
+        $ids = DB::table('chapter_leaders')->where('chapter_id', $chapter->id)->pluck('user_id')
+            ->merge(self::byRole($chapter->id))
+            ->push($chapter->leader_id)
+            ->filter()->unique();
+
+        return User::query()->whereIn('id', $ids)->get();
     }
 
     public static function isAdmin(User $user): bool

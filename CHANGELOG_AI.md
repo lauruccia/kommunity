@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Email al leader quando entra un nuovo iscritto nel Pianeta
+- File NUOVI: `app/Notifications/PlanetNewMemberNotification.php`, `tests/Feature/PlanetNewMemberTest.php`
+- File modificati: `app/Services/PlanetMembership.php`, `app/Support/PlanetLeaders.php`, `app/Models/ChapterInvitation.php`, `app/Filament/Resources/Chapters/RelationManagers/JoinRequestsRelationManager.php`, `lang/{it,en}/planet_admin.php`
+- Cosa è cambiato: i leader del Pianeta ricevono email, campanella e push quando una persona entra con link d'invito, invito via email, candidatura approvata, lista d'attesa o proposta di altro Pianeta. Non la riceve chi lo sa già (chi ha approvato, chi ha invitato via email e riceve "ha accettato il tuo invito"). Con Pianeta al completo resta l'avviso "in attesa di una decisione".
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+- Note: gli inserimenti a mano dal pannello admin (Aggiungi al Pianeta, modifica profilo) non avvisano il leader.
+
 ## 2026-12-23 — Match: primo passo scritto, traccia dell'incontro, motore che impara e numeri del percorso
 - File NUOVI: `app/Models/OneToOneCommitment.php`, `app/Services/OneToOne/{OneToOneCommitments,OneToOneGuide}.php`, `app/Services/KMatch/{KMatchLearning,KMatchFunnel}.php`, `app/Notifications/OneToOneCommitmentNotification.php`, `app/Console/Commands/SendCommitmentReminders.php`, `app/Filament/Resources/MemberMatches/Widgets/MatchFunnelWidget.php`, `resources/views/one-to-ones/{_commitments,_guide}.blade.php`, `resources/views/filament/match-funnel.blade.php`, `database/migrations/2026_12_23_200001_create_one_to_one_commitments.php`, `primi_passi_1to1.sql`, `tests/Feature/{FirstStepsTest,KMatchLearningTest,OneToOneJourneyTestCase}.php`
 - File modificati: `OneToOnePageController`, `KMatchService`, `KMatchReliability`, `EmailPreferences`, pagine admin K-Match e Match da approvare, `AdminHelp`, `routes/{web,console}.php`, viste 1:1, `lang/{it,en}/{oto,kmatch_guide}.php`

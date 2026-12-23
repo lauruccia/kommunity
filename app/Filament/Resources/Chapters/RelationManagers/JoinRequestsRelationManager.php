@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Chapters\RelationManagers;
 use App\Models\Chapter;
 use App\Models\ChapterJoinRequest;
 use App\Models\MemberProfile;
+use App\Services\PlanetMembership;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -96,6 +97,7 @@ class JoinRequestsRelationManager extends RelationManager
                         }
 
                         try {
+                            $isNew = ! $record->chapter->hasActiveMember($record->user_id);
                             $profile->update(['active_chapter_id' => $record->chapter_id]);
 
                             $record->update([
@@ -109,6 +111,9 @@ class JoinRequestsRelationManager extends RelationManager
                                 ['chapter_id' => $record->chapter_id, 'user_id' => $record->user_id],
                                 ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
                             );
+                            if ($isNew) {
+                                app(PlanetMembership::class)->announceNewMember($record->user, $record->chapter_id, auth()->user());
+                            }
 
                             Notification::make()
                                 ->title('Richiesta approvata — utente assegnato al Pianeta.')
@@ -139,6 +144,7 @@ class JoinRequestsRelationManager extends RelationManager
                             return;
                         }
 
+                        $isNew = ! $record->chapter->hasActiveMember($record->user_id);
                         $profile->updateWithAdminOverride(['active_chapter_id' => $record->chapter_id]);
 
                         $record->update([
@@ -152,6 +158,9 @@ class JoinRequestsRelationManager extends RelationManager
                             ['chapter_id' => $record->chapter_id, 'user_id' => $record->user_id],
                             ['status' => 'active', 'joined_at' => now(), 'updated_at' => now(), 'created_at' => now()]
                         );
+                        if ($isNew) {
+                            app(PlanetMembership::class)->announceNewMember($record->user, $record->chapter_id, auth()->user());
+                        }
 
                         Notification::make()
                             ->title('Richiesta approvata con override admin.')

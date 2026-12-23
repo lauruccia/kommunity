@@ -122,7 +122,7 @@ class ChapterInvitation extends Model
             || \App\Support\PlanetAccess::can($this->invitedBy, $this->chapter_id, \App\Support\PlanetAccess::APPROVE);
 
         $entered = app(\App\Services\PlanetMembership::class)
-            ->join($user, $this->chapter, $this->invitedBy, force: $inviterDecides);
+            ->join($user, $this->chapter, $this->invitedBy, force: $inviterDecides, inviterTold: true);
 
         if ($entered) {
             // Join request marcato come accepted (tracciabilità)
