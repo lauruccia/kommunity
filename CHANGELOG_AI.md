@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Admin: spiegazione in alto su ogni pagina e righe dei match leggibili
+- File NUOVI: `app/Filament/Support/AdminHelp.php` (tutti i testi), `resources/views/filament/{page-help,match-details}.blade.php`
+- File modificati: `app/Providers/Filament/AdminPanelProvider.php`, `app/Filament/Resources/{MatchComparisons,MemberMatchSuggestions}/*`, `tests/Feature/AdminPagesSmokeTest.php`
+- Cosa è cambiato: riquadro "A cosa serve questa pagina" (richiudibile) in bacheca, impostazioni e in tutti gli elenchi; in "Confronto calcoli" e "Match da approvare" righe basse con motivi brevi, e dettaglio completo cliccando la riga.
+- Una nuova risorsa admin va aggiunta in `AdminHelp::TEXTS`: il test segnala quelle senza testo.
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-23 — Referenze: tra Pianeti diversi, un passaggio in meno, punti senza euro
 - File NUOVI: `app/Services/ReferralContacts.php`, `tests/Feature/ReferralFlowTest.php`
 - File modificati: `app/Http/Controllers/{ReferralController,MemberOnepageController}.php`, `app/Services/{ReferralScoreService,MemberAnalyticsService}.php`, `app/Services/KMatch/KMatchValue.php`, `app/Enums/ReferralStatus.php`, `app/Models/Referral.php`, `app/Filament/{Resources/Referrals/ReferralResource,Widgets/ReferralLeaderboardWidget}.php`, `app/Notifications/{ReferralValueDeclared,ReferralConfirmed,ReferralClientConfirmed,KMatchReminder}Notification.php`, `resources/views/referrals/index.blade.php`, `lang/{it,en}/{referrals,push,email_prefs}.php`

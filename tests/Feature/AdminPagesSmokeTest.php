@@ -2,10 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\MatchComparisons\Pages\ListMatchComparisons;
+use App\Filament\Resources\MemberMatchSuggestions\Pages\ListMemberMatchSuggestions;
 use App\Models\AvailabilitySlot;
+use App\Models\MemberMatch;
+use App\Models\MemberMatchSuggestion;
 use App\Models\User;
 use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -38,6 +43,44 @@ class AdminPagesSmokeTest extends TestCase
             }
         }
         $this->assertSame([], $errors);
+    }
+
+    public function test_every_list_page_explains_what_it_is_for(): void
+    {
+        $missing = [];
+        foreach (Filament::getPanel('admin')->getResources() as $resource) {
+            if (! str_contains((string) $this->get($resource::getUrl('index', panel: 'admin'))->getContent(), 'A cosa serve questa pagina')) {
+                $missing[] = class_basename($resource);
+            }
+        }
+        $this->assertSame([], $missing, 'Aggiungi il testo in App\\Filament\\Support\\AdminHelp');
+        $this->get('/admin')->assertOk()->assertSee('A cosa serve questa pagina');
+        $this->get(\App\Filament\Pages\SiteSettingsPage::getUrl(panel: 'admin'))->assertOk()->assertSee('A cosa serve questa pagina');
+    }
+
+    public function test_match_tables_show_short_reasons_and_the_full_detail(): void
+    {
+        [$anna, $bruno] = [User::factory()->create(['name' => 'Anna Conti']), User::factory()->create(['name' => 'Bruno Leggi'])];
+        $result = [
+            'score' => 72, 'sides' => [72, 60], 'breakdown' => ['profession' => 60, 'territory' => 12],
+            'reasons_a' => [
+                ['key' => 'you_seek', 'params' => ['profession' => 'Avvocato']],
+                ['key' => 'seeks_you', 'params' => ['profession' => 'Commercialista']],
+                ['key' => 'same_region', 'params' => ['region' => 'Lazio']],
+            ],
+            'reasons_b' => [['key' => 'you_seek', 'params' => ['profession' => 'Commercialista']]],
+        ];
+        foreach ([[MemberMatchSuggestion::TRIAL, ListMatchComparisons::class], [MemberMatchSuggestion::PENDING, ListMemberMatchSuggestions::class]] as [$status, $page]) {
+            $row = MemberMatchSuggestion::query()->create([
+                'user_a_id' => $anna->id, 'user_b_id' => $bruno->id, 'pair_key' => MemberMatch::pairKey($anna->id, $bruno->id),
+                'score' => 72, 'result' => $result, 'status' => $status, 'source' => 'auto',
+            ]);
+            Livewire::test($page)
+                ->assertCanSeeTableRecords([$row])
+                ->assertSee('Anna cerca Avvocato · Bruno cerca Commercialista · stessa regione: Lazio')
+                ->mountTableAction('details', $row)
+                ->assertMountedActionModalSee(['Quanto serve a Anna: 72%', 'Cerchi Commercialista, e Anna lo è.', 'Professioni 60']);
+        }
     }
 
     public function test_availability_pages_open_with_every_kind_of_slot(): void

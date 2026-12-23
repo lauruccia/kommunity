@@ -9,11 +9,14 @@ use App\Services\KMatch\KMatchService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 
 class ListMemberMatchSuggestions extends ListRecords
 {
     protected static string $resource = MemberMatchSuggestionResource::class;
+
+    protected Width|string|null $maxContentWidth = Width::Full;
 
     /**
      * Riepilogo per affinare il calcolo: quanti suggerimenti il team approva,

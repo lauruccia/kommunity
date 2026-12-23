@@ -5,6 +5,7 @@ namespace App\Filament\Resources\MemberMatchSuggestions;
 use App\Filament\Concerns\RestrictedToAdmins;
 use App\Filament\Resources\MemberMatchSuggestions\Pages\ListMemberMatchSuggestions;
 use App\Models\MemberMatchSuggestion;
+use App\Models\User;
 use App\Services\KMatch\KMatchScorer;
 use App\Services\KMatch\KMatchService;
 use BackedEnum;
@@ -21,6 +22,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * K-Match con approvazione admin: le coppie calcolate restano qui finché
@@ -71,15 +73,88 @@ class MemberMatchSuggestionResource extends Resource
             ->implode(' · ') ?: '—';
     }
 
-    /** Motivi così come li leggerebbe la prima persona. */
-    public static function reasonsText(MemberMatchSuggestion $s): string
+    /**
+     * Motivi così come li leggerebbe la prima persona ('a') o la seconda ('b').
+     *
+     * @return array<int,string>
+     */
+    public static function reasons(MemberMatchSuggestion $s, string $side = 'a'): array
     {
-        $name = explode(' ', trim((string) $s->userB?->name))[0] ?? '';
+        $name = self::firstName($side === 'a' ? $s->userB : $s->userA);
 
-        return collect((array) ($s->result['reasons_a'] ?? []))
+        return collect((array) ($s->result['reasons_' . $side] ?? []))
             ->map(fn ($r) => __('kmatch.reason_' . ($r['key'] ?? ''), array_merge(['name' => $name], (array) ($r['params'] ?? []))))
             ->reject(fn ($t) => str_starts_with($t, 'kmatch.'))
-            ->implode(' ');
+            ->values()->all();
+    }
+
+    /** Gli stessi motivi in forma breve, per l'elenco: "Anna cerca Avvocato · Bruno cerca Commercialista". */
+    public static function shortReasons(MemberMatchSuggestion $s): string
+    {
+        $a = self::firstName($s->userA);
+        $b = self::firstName($s->userB);
+
+        return collect((array) ($s->result['reasons_a'] ?? []))
+            ->map(function ($r) use ($a, $b): ?string {
+                $p = (array) ($r['params'] ?? []);
+
+                return match ($r['key'] ?? '') {
+                    'you_seek'       => "{$a} cerca " . ($p['profession'] ?? ''),
+                    'seeks_you'      => "{$b} cerca " . ($p['profession'] ?? ''),
+                    'weekly_goal'    => "obiettivo della settimana di {$a}: " . ($p['goal'] ?? ''),
+                    'goals'          => "obiettivi di {$a}: " . ($p['words'] ?? ''),
+                    'seeks_offer'    => "obiettivi di {$b}: " . ($p['words'] ?? ''),
+                    'shared_clients' => 'stessi clienti: ' . ($p['types'] ?? ''),
+                    'same_city'      => 'entrambi a ' . ($p['city'] ?? ''),
+                    'same_province'  => 'stessa provincia: ' . ($p['province'] ?? ''),
+                    'same_region'    => 'stessa regione: ' . ($p['region'] ?? ''),
+                    'same_sector'    => 'stesso settore: ' . ($p['sector'] ?? ''),
+                    default          => null,
+                };
+            })
+            ->filter()->implode(' · ') ?: '—';
+    }
+
+    private static function firstName(?User $user): string
+    {
+        return explode(' ', trim((string) $user?->name))[0] ?: '—';
+    }
+
+    /** Colonne uguali in "Match da approvare" e "Confronto calcoli": righe basse, il resto è nel dettaglio. */
+    public static function pairColumns(): array
+    {
+        return [
+            TextColumn::make('userA.name')->label('Persona')->searchable()->weight('medium')
+                ->description(fn (MemberMatchSuggestion $r) => Str::limit((string) $r->userA?->memberProfile?->profession?->name, 34)),
+            TextColumn::make('userB.name')->label('Da presentare a')->searchable()->weight('medium')
+                ->description(fn (MemberMatchSuggestion $r) => Str::limit((string) $r->userB?->memberProfile?->profession?->name, 34)),
+            TextColumn::make('score')->label('Affinità')->suffix('%')->badge()->color('gray')->sortable(),
+            TextColumn::make('reasons')->label('Perché')
+                ->state(fn (MemberMatchSuggestion $r) => self::shortReasons($r))
+                ->wrap()->lineClamp(2)->size('sm')->extraAttributes(['style' => 'min-width:18rem']),
+        ];
+    }
+
+    /** Si apre cliccando la riga: punti e motivi completi per entrambe le persone. */
+    public static function detailsAction(): Action
+    {
+        return Action::make('details')
+            ->label('Dettagli')
+            ->icon(Heroicon::OutlinedEye)
+            ->color('gray')
+            ->iconButton()
+            ->modalHeading(fn (MemberMatchSuggestion $record) => $record->userA?->name . ' e ' . $record->userB?->name)
+            ->modalContent(fn (MemberMatchSuggestion $record) => view('filament.match-details', [
+                'record'   => $record,
+                'nameA'    => self::firstName($record->userA),
+                'nameB'    => self::firstName($record->userB),
+                'sides'    => $record->result['sides'] ?? null,
+                'points'   => self::breakdownText($record),
+                'reasonsA' => self::reasons($record, 'a'),
+                'reasonsB' => self::reasons($record, 'b'),
+            ]))
+            ->modalSubmitAction(false)
+            ->modalCancelActionLabel('Chiudi');
     }
 
     private static function approve(MemberMatchSuggestion $record, ?string $note): bool
@@ -89,7 +164,7 @@ class MemberMatchSuggestionResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['userA', 'userB', 'reviewer'])
+        return parent::getEloquentQuery()->with(['userA.memberProfile.profession', 'userB.memberProfile.profession', 'reviewer'])
             ->whereNotIn('status', MemberMatchSuggestion::TRIALS); // quelle di prova stanno in "Confronto calcoli"
     }
 
@@ -97,18 +172,12 @@ class MemberMatchSuggestionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('userA.name')->label('Persona')->searchable(),
-                TextColumn::make('userB.name')->label('Da presentare a')->searchable(),
-                TextColumn::make('score')->label('Affinità')->suffix('%')->sortable(),
-                TextColumn::make('breakdown')->label('Punti')
-                    ->state(fn (MemberMatchSuggestion $r) => self::breakdownText($r))->wrap(),
+                ...self::pairColumns(),
                 TextColumn::make('confronto')->label('Calcolo reciproco')
                     ->state(fn (MemberMatchSuggestion $r) => isset($r->result['confronto'])
-                        ? $r->result['confronto']['score'] . '%' . (($r->result['confronto']['selected'] ?? false) ? ' · la sceglie anche lui' : ' · non la sceglie')
+                        ? $r->result['confronto']['score'] . '%' . (($r->result['confronto']['selected'] ?? false) ? ' · la sceglie' : ' · non la sceglie')
                         : '—')
                     ->visible(fn () => KMatchScorer::reciprocalMode() === 'compare'),
-                TextColumn::make('reasons')->label('Motivi')
-                    ->state(fn (MemberMatchSuggestion $r) => self::reasonsText($r))->wrap()->limit(160),
                 TextColumn::make('source')->label('Origine')->badge()
                     ->formatStateUsing(fn (string $state) => $state === 'replacement' ? 'Sostituto' : 'Settimanale'),
                 TextColumn::make('status')->label('Stato')->badge()
@@ -122,13 +191,11 @@ class MemberMatchSuggestionResource extends Resource
                         MemberMatchSuggestion::APPROVED => 'success',
                         MemberMatchSuggestion::REJECTED, MemberMatchSuggestion::CANCELLED => 'gray',
                         default => 'warning',
-                    }),
-                TextColumn::make('reject_reason')->label('Motivo scarto')
-                    ->formatStateUsing(fn (?string $state) => $state ? (MemberMatchSuggestion::REJECT_REASONS[$state] ?? $state) : null)
-                    ->toggleable(),
+                    })
+                    ->description(fn (MemberMatchSuggestion $r) => $r->reject_reason ? (MemberMatchSuggestion::REJECT_REASONS[$r->reject_reason] ?? $r->reject_reason) : null),
                 TextColumn::make('admin_note')->label('Nota')->limit(60)->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('reviewer.name')->label('Deciso da')->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('created_at')->label('Calcolato')->dateTime('d/m/Y')->sortable(),
+                TextColumn::make('created_at')->label('Calcolato')->dateTime('d/m/Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('score', 'desc')
             ->filters([
@@ -140,7 +207,9 @@ class MemberMatchSuggestionResource extends Resource
                 ]),
                 SelectFilter::make('reject_reason')->label('Motivo scarto')->options(MemberMatchSuggestion::REJECT_REASONS),
             ])
+            ->recordAction('details')
             ->recordActions([
+                self::detailsAction(),
                 Action::make('approve')
                     ->label('Approva e invia')
                     ->icon(Heroicon::OutlinedCheck)

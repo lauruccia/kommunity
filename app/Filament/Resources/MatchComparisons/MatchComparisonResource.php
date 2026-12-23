@@ -57,39 +57,31 @@ class MatchComparisonResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with(['userA', 'userB', 'reviewer'])->whereIn('status', MemberMatchSuggestion::TRIALS);
+        return parent::getEloquentQuery()->with(['userA.memberProfile.profession', 'userB.memberProfile.profession', 'reviewer'])->whereIn('status', MemberMatchSuggestion::TRIALS);
     }
 
     public static function table(Table $table): Table
     {
         return $table
             ->columns([
-                TextColumn::make('userA.name')->label('Persona')->searchable(),
-                TextColumn::make('userB.name')->label('Da presentare a')->searchable(),
-                TextColumn::make('score')->label('Affinità')->suffix('%')->sortable(),
-                TextColumn::make('sides')->label('Quanto serve a ciascuno')
-                    ->state(fn (MemberMatchSuggestion $r) => implode(' / ', array_map(fn ($v) => $v . '%', (array) ($r->result['sides'] ?? []))) ?: '—'),
-                TextColumn::make('breakdown')->label('Punti')
-                    ->state(fn (MemberMatchSuggestion $r) => MemberMatchSuggestionResource::breakdownText($r))->wrap(),
-                TextColumn::make('reasons')->label('Motivi')
-                    ->state(fn (MemberMatchSuggestion $r) => MemberMatchSuggestionResource::reasonsText($r))->wrap()->limit(200),
+                ...MemberMatchSuggestionResource::pairColumns(),
                 TextColumn::make('status')->label('Giudizio')->badge()
                     ->formatStateUsing(fn (string $state) => self::statuses()[$state] ?? $state)
                     ->color(fn (string $state) => match ($state) {
                         MemberMatchSuggestion::TRIAL_GOOD => 'success',
                         MemberMatchSuggestion::TRIAL => 'warning',
                         default => 'gray',
-                    }),
-                TextColumn::make('reject_reason')->label('Motivo')
-                    ->formatStateUsing(fn (?string $state) => $state ? (MemberMatchSuggestion::REJECT_REASONS[$state] ?? $state) : null)
-                    ->toggleable(),
-                TextColumn::make('created_at')->label('Calcolato')->dateTime('d/m/Y')->sortable(),
+                    })
+                    ->description(fn (MemberMatchSuggestion $r) => $r->reject_reason ? (MemberMatchSuggestion::REJECT_REASONS[$r->reject_reason] ?? $r->reject_reason) : null),
+                TextColumn::make('created_at')->label('Calcolato')->dateTime('d/m/Y')->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->defaultSort('score', 'desc')
             ->filters([
                 SelectFilter::make('status')->label('Giudizio')->default(MemberMatchSuggestion::TRIAL)->options(self::statuses()),
             ])
+            ->recordAction('details')
             ->recordActions([
+                MemberMatchSuggestionResource::detailsAction(),
                 Action::make('good')
                     ->label('Buona coppia')
                     ->icon(Heroicon::OutlinedCheck)
