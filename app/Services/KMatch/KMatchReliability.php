@@ -4,6 +4,7 @@ namespace App\Services\KMatch;
 
 use App\Enums\OneToOneStatus;
 use App\Models\MemberMatch;
+use App\Services\OneToOne\OneToOneCommitments;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\DB;
  * (iscritto come "Parteciperò", evento con check-in usato, nessun check-in suo).
  * Punti configurabili nelle impostazioni del flag.
  *
+ * Con "Primo passo dopo il 1:1" attivo (flag one_to_one_commitments): +5 per ogni
+ * primo passo mantenuto nell'ultimo anno (max +15). Quelli non mantenuti non tolgono punti.
+ *
  * Livelli: new (nessuna attività), high (>= 80), good (>= 60), low (< 60).
  * In pubblico si mostrano solo new, good e high: il livello basso lo vede
  * solo l'interessato, nella guida K-Match.
@@ -29,11 +33,13 @@ class KMatchReliability
     public const MEETING_POINTS = 5;
     public const MEETING_MAX = 20;
     public const PENALTY_POINTS = 15;
+    public const STEP_POINTS = 5;
+    public const STEP_MAX = 15;
 
     /** @var array<int,array> */
     private array $cache = [];
 
-    /** @return array{score:int, level:string, feedbacks:int, meetings:int, penalties:int, checkins:int, no_shows:int} */
+    /** @return array{score:int, level:string, feedbacks:int, meetings:int, penalties:int, checkins:int, no_shows:int, steps:int} */
     public function forUser(int $userId): array
     {
         if (isset($this->cache[$userId])) {
@@ -56,21 +62,24 @@ class KMatchReliability
 
         ['checkins' => $checkins, 'no_shows' => $noShows, 'points' => $eventPoints] = \App\Services\EventCheckin::reliabilityFor($userId);
 
+        $steps = OneToOneCommitments::keptBy($userId);
+
         $score = self::BASE
             + min(self::FEEDBACK_MAX, $feedbacks * self::FEEDBACK_POINTS)
             + min(self::MEETING_MAX, $meetings * self::MEETING_POINTS)
             - $penalties * self::PENALTY_POINTS
+            + min(self::STEP_MAX, $steps * self::STEP_POINTS)
             + $eventPoints;
         $score = max(0, min(100, $score));
 
         $level = match (true) {
-            $feedbacks + $meetings + $penalties + $checkins + $noShows === 0 => 'new',
+            $feedbacks + $meetings + $penalties + $checkins + $noShows + $steps === 0 => 'new',
             $score >= 80 => 'high',
             $score >= 60 => 'good',
             default => 'low',
         };
 
-        return $this->cache[$userId] = compact('score', 'level', 'feedbacks', 'meetings', 'penalties', 'checkins') + ['no_shows' => $noShows];
+        return $this->cache[$userId] = compact('score', 'level', 'feedbacks', 'meetings', 'penalties', 'checkins', 'steps') + ['no_shows' => $noShows];
     }
 
     /** Livello da mostrare agli altri (null = non mostrare nulla). */

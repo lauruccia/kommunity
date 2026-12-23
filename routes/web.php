@@ -194,6 +194,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/one-to-one/prenota/{user}', [\App\Http\Controllers\OneToOnePageController::class, 'book'])->whereNumber('user')->name('one-to-ones.book');
     Route::get('/one-to-one/{oneToOneRequest}', [\App\Http\Controllers\OneToOnePageController::class, 'show'])->whereNumber('oneToOneRequest')->name('one-to-ones.show');
     Route::post('/one-to-one/{oneToOneRequest}/feedback', [\App\Http\Controllers\OneToOnePageController::class, 'feedback'])->whereNumber('oneToOneRequest')->middleware('throttle:10,1')->name('one-to-ones.feedback');
+    Route::post('/one-to-one/{oneToOneRequest}/primo-passo/{commitment}', [\App\Http\Controllers\OneToOnePageController::class, 'commitment'])->whereNumber(['oneToOneRequest', 'commitment'])->middleware('throttle:20,1')->name('one-to-ones.commitment');
     Route::get('/one-to-one/{oneToOneRequest}/calendario.ics', [CalendarController::class, 'oneToOne'])->name('one-to-ones.ics');
     Route::post('/one-to-one', [OneToOneController::class, 'store'])->middleware('throttle:10,1')->name('one-to-ones.store');
     Route::patch('/one-to-one/{oneToOneRequest}/status', [OneToOneController::class, 'updateStatus'])->name('one-to-ones.status');

@@ -4,20 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Enums\OneToOneStatus;
 use App\Models\MemberMatch;
+use App\Models\OneToOneCommitment;
 use App\Models\OneToOneNote;
 use App\Models\OneToOneReference;
 use App\Models\OneToOneRequest;
 use App\Models\User;
+use App\Notifications\OneToOneCommitmentNotification;
 use App\Notifications\OneToOneStatusChangedNotification;
 use App\Services\Calendar\IcsCalendar;
 use App\Services\KMatch\KMatchService;
 use App\Services\OneToOne\OneToOneBooking;
+use App\Services\OneToOne\OneToOneCommitments;
+use App\Services\OneToOne\OneToOneGuide;
 use App\Services\OneToOne\OneToOneJourney;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Le tre pagine del percorso 1:1:
@@ -33,6 +38,7 @@ class OneToOnePageController extends Controller
     public function __construct(
         private readonly OneToOneBooking $booking,
         private readonly OneToOneJourney $journey,
+        private readonly OneToOneCommitments $commitments,
     ) {}
 
     public function book(Request $request, User $user): View|RedirectResponse
@@ -131,6 +137,8 @@ class OneToOnePageController extends Controller
             'otherFirst'   => $this->booking->firstName($other),
             'journey'      => $journey,
             'match'        => $match,
+            'commitments'  => $this->commitments->for($oto, $me),
+            'guide'        => OneToOneGuide::visible($oto, $me) ? app(OneToOneGuide::class)->for($oto, $me, $match) : null,
             'calendar'     => $calendar,
             'acceptSlots'  => $acceptSlots,
             'privateNote'  => $oto->notes->first()?->note,
@@ -154,6 +162,7 @@ class OneToOnePageController extends Controller
             return back()->with('error', __('oto.feedback_not_yet'));
         }
 
+        $current = $this->commitments->for($oto, $me)['mine'];
         $low = (int) $request->input('rating') <= MemberMatch::REPLACEMENT_MAX_RATING;
         $data = $request->validate([
             'rating'      => ['required', 'integer', 'between:1,5'],
@@ -165,16 +174,17 @@ class OneToOnePageController extends Controller
                 ? ['required', 'string', 'min:' . MemberMatch::REPLACEMENT_MIN_REASON, 'max:1000']
                 : ['nullable', 'string', 'max:1000'],
             'another'     => ['nullable', 'boolean'],
-        ], [
+        ] + $this->commitments->rules($request, $current, ! $oto->references()->where('author_id', $me)->exists()), [
             'reason.required' => __('oto.reason_required', ['min' => MemberMatch::REPLACEMENT_MIN_REASON]),
             'reason.min'      => __('oto.reason_required', ['min' => MemberMatch::REPLACEMENT_MIN_REASON]),
             'opportunity.required' => __('oto.opportunity_required'),
-        ]);
+        ] + $this->commitments->messages());
 
         $otherId = (int) $oto->requester_id === $me ? (int) $oto->recipient_id : (int) $oto->requester_id;
         $closed = false;
+        $newStep = null;
 
-        DB::transaction(function () use ($oto, $me, $otherId, $data, &$closed): void {
+        DB::transaction(function () use ($oto, $me, $otherId, $data, &$closed, &$newStep): void {
             // 1. "Ci siamo visti": il feedback vale anche come conferma dell'incontro
             if ($oto->status === OneToOneStatus::Accepted && ! $oto->completionConfirmedBy($me)) {
                 if ((int) $oto->requester_id === $me) {
@@ -211,13 +221,20 @@ class OneToOnePageController extends Controller
             } else {
                 OneToOneNote::query()->updateOrCreate($noteKey, ['note' => $reason]);
             }
+
+            // 4. Primo passo: cosa farò per l'altra persona, entro quando
+            $newStep = $this->commitments->save($oto, $me, $otherId, (int) $data['rating'], $data['step_text'] ?? null, $data['step_due'] ?? null);
         });
 
         if ($closed) {
             User::find($otherId)?->notify(new OneToOneStatusChangedNotification($oto, OneToOneStatus::Completed, $user->name));
         }
 
-        // 4. K-Match: niente doppio voto, il feedback del 1:1 aggiorna il match
+        if ($newStep) {
+            $this->commitments->notify($newStep, OneToOneCommitmentNotification::CREATED);
+        }
+
+        // 5. K-Match: niente doppio voto, il feedback del 1:1 aggiorna il match
         $match = MemberMatch::query()
             ->where('user_id', $me)
             ->where(fn ($q) => $q
@@ -237,5 +254,18 @@ class OneToOnePageController extends Controller
         return redirect()
             ->route('one-to-ones.show', $oto)
             ->with('success', $data['opportunity'] ? __('oto.feedback_saved_opportunity') : __('oto.feedback_saved'));
+    }
+
+    /** Chi riceve il primo passo dice com'è andata. */
+    public function commitment(Request $request, OneToOneRequest $oneToOneRequest, OneToOneCommitment $commitment): RedirectResponse
+    {
+        abort_unless(OneToOneCommitments::enabled() && (int) $commitment->one_to_one_request_id === (int) $oneToOneRequest->id, 404);
+        abort_unless((int) $commitment->recipient_id === (int) $request->user()->id, 403);
+
+        $data = $request->validate(['outcome' => ['required', Rule::in($commitment->allowedOutcomes())]]);
+        $this->commitments->answer($commitment, $data['outcome']);
+
+        return redirect()->to(route('one-to-ones.show', $oneToOneRequest) . '#primi-passi')
+            ->with('success', __('oto.step_answer_saved'));
     }
 }

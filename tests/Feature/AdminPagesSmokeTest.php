@@ -83,6 +83,33 @@ class AdminPagesSmokeTest extends TestCase
         }
     }
 
+    public function test_match_funnel_and_blocked_professions(): void
+    {
+        [$anna, $bruno] = [User::factory()->create(['name' => 'Anna Conti']), User::factory()->create(['name' => 'Bruno Leggi'])];
+        foreach ([[$anna, 'Commercialista'], [$bruno, 'Avvocato']] as [$user, $name]) {
+            $profession = \App\Models\Profession::query()->create(['name' => $name, 'slug' => strtolower($name)]);
+            $user->memberProfile->forceFill(['profession_id' => $profession->id])->saveQuietly();
+        }
+        MemberMatchSuggestion::query()->create([
+            'user_a_id' => $anna->id, 'user_b_id' => $bruno->id, 'pair_key' => MemberMatch::pairKey($anna->id, $bruno->id),
+            'score' => 72, 'result' => [], 'status' => MemberMatchSuggestion::REJECTED, 'reject_reason' => 'competitors', 'source' => 'auto',
+        ]);
+        MemberMatch::query()->create(['user_id' => $anna->id, 'matched_user_id' => $bruno->id, 'pair_key' => MemberMatch::pairKey($anna->id, $bruno->id),
+            'score' => 72, 'status' => 'completed', 'source' => 'auto', 'feedback_rating' => 5]);
+
+        Livewire::test(\App\Filament\Resources\MemberMatches\Widgets\MatchFunnelWidget::class)
+            ->assertSee('Incontri fatti')->assertSee('100%')->assertSee('I primi passi si contano quando accendi');
+
+        Livewire::test(ListMemberMatchSuggestions::class)->assertActionHidden('blockedProfessions');
+        $flag = \App\Models\FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], ['name' => 'K-Match', 'is_enabled' => true, 'settings' => ['impara_dai_voti' => '1']]);
+        \App\Services\Features::forget('ai_matching');
+        $key = array_key_first(\App\Services\KMatch\KMatchLearning::load()->blockedLabels());
+        Livewire::test(ListMemberMatchSuggestions::class)
+            ->mountAction('blockedProfessions')->assertMountedActionModalSee('(scelta del team)')
+            ->setActionData(['pairs' => [$key]])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame($key, $flag->fresh()->settings['abbinamenti_riammessi']);
+    }
+
     public function test_availability_pages_open_with_every_kind_of_slot(): void
     {
         foreach ([1, 7] as $day) {

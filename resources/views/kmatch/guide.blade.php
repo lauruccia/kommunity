@@ -124,6 +124,9 @@
                     <ul class="kg-check">
                         <li><span class="kg-ok">+</span><span>{{ trans_choice('kmatch_guide.rel_feedbacks', $reliability['feedbacks'], ['n' => $reliability['feedbacks']]) }}</span></li>
                         <li><span class="kg-ok">+</span><span>{{ trans_choice('kmatch_guide.rel_meetings', $reliability['meetings'], ['n' => $reliability['meetings']]) }}</span></li>
+                        @if ($reliability['steps'])
+                            <li><span class="kg-ok">+</span><span>{{ trans_choice('kmatch_guide.rel_steps', $reliability['steps'], ['n' => $reliability['steps']]) }}</span></li>
+                        @endif
                         <li><span class="{{ $reliability['penalties'] ? 'kg-ko' : 'kg-ok' }}">−</span><span>{{ trans_choice('kmatch_guide.rel_penalties', $reliability['penalties'], ['n' => $reliability['penalties']]) }}</span></li>
                     </ul>
                     <p class="km-help" style="margin-top:.8rem;">{{ __('kmatch_guide.reliability_help') }}</p>

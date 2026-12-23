@@ -185,6 +185,14 @@
                     @endswitch
                 </section>
 
+                @if ($guide)
+                    @include('one-to-ones._guide')
+                @endif
+
+                @if ($commitments['mine'] || $commitments['theirs'])
+                    @include('one-to-ones._commitments')
+                @endif
+
                 {{-- Feedback già dato: si può modificare --}}
                 @if ($canFeedback && $next !== 'feedback' && $journey['my_ref'])
                     <section class="ko-card" id="feedback">

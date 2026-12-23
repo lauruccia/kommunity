@@ -54,6 +54,7 @@ class AdminHelp
         ],
         R\MemberMatches\MemberMatchResource::class => [
             'I match K-Match già arrivati ai membri: chi è stato presentato a chi e com\'è andata.',
+            '"Il percorso dei match": quanti diventano incontri, voti alti e primi passi mantenuti. Dove il numero crolla c\'è da lavorare.',
             '"Presenta due persone": scegli tu una coppia e il match parte subito, con notifica a entrambi.',
             '"Calcola ora": fa partire il calcolo senza aspettare lunedì. Prima di confermare leggi se le coppie passano dall\'approvazione.',
         ],
@@ -62,6 +63,7 @@ class AdminHelp
             'Approva e invia: le due persone ricevono subito il match, con il tuo messaggio se lo scrivi.',
             'Scarta: la coppia non viene più proposta. Il motivo serve a migliorare il calcolo.',
             'Clicca una riga per leggere tutti i motivi e i punti.',
+            'Con impara_dai_voti acceso, "Sono concorrenti" blocca le due professioni per tutti: le ritrovi, e le riammetti, in "Professioni che non si abbinano".',
         ],
         R\MatchComparisons\MatchComparisonResource::class => [
             'Una prova: qui ci sono le coppie che sceglierebbe solo il nuovo calcolo di K-Match. Ai membri non arriva nulla, qualunque cosa premi.',

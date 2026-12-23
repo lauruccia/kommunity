@@ -55,7 +55,15 @@ class KMatchService
     /** Match a settimana che l'utente può chiedere. */
     public const MAX_PER_WEEK = 3;
 
+    private ?KMatchLearning $learning = null;
+
     public function __construct(private readonly KMatchScorer $scorer) {}
+
+    /** Cosa si è imparato da voti, rifiuti e scarti (nessun effetto se è spento). */
+    private function learning(): KMatchLearning
+    {
+        return $this->learning ??= KMatchLearning::load();
+    }
 
     /** K-Match è acceso per $user (default: chi è collegato)? */
     public static function enabled(?User $user = null): bool
@@ -100,6 +108,7 @@ class KMatchService
     public function run(?int $onlyUserId = null, bool $respectFrequency = true): MemberMatchRun
     {
         $settings = $this->settings();
+        $this->learning = null; // i voti arrivati nel frattempo contano da subito
         $run = MemberMatchRun::query()->create(['started_at' => now()]);
 
         $snapshots = $this->snapshots($settings);
@@ -176,7 +185,7 @@ class KMatchService
                 if (($respectFrequency || $b['frequency'] !== 'weekly') && ! $this->dueByFrequency($b, $lastProposed[$bId] ?? null)) {
                     continue;
                 }
-                $result = $this->applyGoal($a, $b, $this->scorer->score($a, $b));
+                $result = $this->learning()->adjust($a, $b, $this->applyGoal($a, $b, $this->scorer->score($a, $b)));
                 // "Mi interessa" insegna all'algoritmo: +10 a chi è stato scelto
                 if (($interests[$aId][$bId] ?? null) === MemberMatchInterest::LIKE) {
                     $result['score'] = min(100, $result['score'] + 10);
@@ -242,6 +251,9 @@ class KMatchService
         if ($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) {
             return false; // stessa professione principale = concorrenti
         }
+        if ($this->learning()->blocks($a, $b)) {
+            return false;
+        }
 
         // "Salta" da una delle due parti = non proporre questa coppia
         return ($interests[$aId][$bId] ?? null) !== MemberMatchInterest::SKIP
@@ -285,6 +297,7 @@ class KMatchService
                 if (! $result['professional']) {
                     continue;
                 }
+                $result = $this->learning()->adjust($a, $b, $result);
                 if (in_array(MemberMatchInterest::LIKE, [$interests[$aId][$bId] ?? null, $interests[$bId][$aId] ?? null], true)) {
                     $result['score'] = min(100, $result['score'] + 10);
                 }
@@ -1316,10 +1329,10 @@ class KMatchService
             if (! $this->compatibleScope($a, $b) || ! $this->compatibleScope($b, $a)) {
                 continue;
             }
-            if ($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) {
+            if (($a['main_profession_id'] && $a['main_profession_id'] === $b['main_profession_id']) || $this->learning()->blocks($a, $b)) {
                 continue;
             }
-            $result = $this->applyGoal($a, $b, $this->scorer->score($a, $b));
+            $result = $this->learning()->adjust($a, $b, $this->applyGoal($a, $b, $this->scorer->score($a, $b)));
             if ($result['score'] < $minScore) {
                 continue;
             }

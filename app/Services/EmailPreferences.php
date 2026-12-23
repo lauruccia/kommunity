@@ -37,6 +37,7 @@ class EmailPreferences
         Notifications\OneToOneReminderNotification::class        => 'one_to_one',
         Notifications\OneToOneExpiredNotification::class         => 'one_to_one',
         Notifications\OneToOneFollowupNotification::class        => 'one_to_one',
+        Notifications\OneToOneCommitmentNotification::class      => 'one_to_one',
         Notifications\NewMessageNotification::class              => 'messages',
         Notifications\ForumReplyNotification::class              => 'messages',
         Notifications\ReferralReceivedNotification::class        => 'referrals',

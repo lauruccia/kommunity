@@ -57,6 +57,7 @@ return [
     'level_low'   => 'Da migliorare',
     'rel_feedbacks' => '{0} Nessun feedback lasciato|{1} 1 feedback lasciato|[2,*] :n feedback lasciati',
     'rel_meetings'  => '{0} Nessun One-to-One fatto nell\'ultimo anno|{1} 1 One-to-One fatto nell\'ultimo anno|[2,*] :n One-to-One fatti nell\'ultimo anno',
+    'rel_steps'     => '{1} 1 primo passo mantenuto dopo un incontro|[2,*] :n primi passi mantenuti dopo gli incontri',
     'rel_penalties' => '{0} Nessun "non ha risposto"|{1} 1 "non ha risposto" negli ultimi 6 mesi|[2,*] :n "non ha risposto" negli ultimi 6 mesi',
 
     'prefs_title' => 'Pausa e numero di match',

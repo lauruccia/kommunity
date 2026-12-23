@@ -5,10 +5,13 @@ namespace App\Filament\Resources\MemberMatchSuggestions\Pages;
 use App\Filament\Resources\MemberMatchSuggestions\MemberMatchSuggestionResource;
 use App\Models\MemberMatch;
 use App\Models\MemberMatchSuggestion;
+use App\Services\KMatch\KMatchLearning;
 use App\Services\KMatch\KMatchService;
 use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ListRecords;
+use Filament\Schemas\Components\Text;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
 
@@ -72,6 +75,24 @@ class ListMemberMatchSuggestions extends ListRecords
                     Notification::make()
                         ->title("Calcolo fatto: {$run->pairs_created} nuove coppie su {$run->users_considered} membri.")
                         ->success()->send();
+                }),
+            Action::make('blockedProfessions')
+                ->label('Professioni che non si abbinano')
+                ->icon(Heroicon::OutlinedNoSymbol)
+                ->color('gray')
+                ->visible(fn () => KMatchLearning::enabled())
+                ->modalHeading('Professioni che non si abbinano')
+                ->modalDescription('Nascono quando scarti una coppia con "Sono concorrenti" o quando 3 membri diversi lo segnalano. Spunta quelle da riammettere.')
+                ->modalSubmitActionLabel('Riammetti le scelte')
+                ->schema(fn (): array => ($blocked = KMatchLearning::load()->blockedLabels()) === []
+                    ? [Text::make('Per ora nessuna: tutte le professioni diverse possono essere abbinate.')]
+                    : [CheckboxList::make('pairs')->hiddenLabel()->options($blocked)])
+                ->action(function (array $data): void {
+                    if (empty($data['pairs'])) {
+                        return;
+                    }
+                    KMatchLearning::readmit($data['pairs']);
+                    Notification::make()->title('Riammesse: dal prossimo calcolo possono essere abbinate.')->success()->send();
                 }),
         ];
     }

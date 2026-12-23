@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-23 — Match: primo passo scritto, traccia dell'incontro, motore che impara e numeri del percorso
+- File NUOVI: `app/Models/OneToOneCommitment.php`, `app/Services/OneToOne/{OneToOneCommitments,OneToOneGuide}.php`, `app/Services/KMatch/{KMatchLearning,KMatchFunnel}.php`, `app/Notifications/OneToOneCommitmentNotification.php`, `app/Console/Commands/SendCommitmentReminders.php`, `app/Filament/Resources/MemberMatches/Widgets/MatchFunnelWidget.php`, `resources/views/one-to-ones/{_commitments,_guide}.blade.php`, `resources/views/filament/match-funnel.blade.php`, `database/migrations/2026_12_23_200001_create_one_to_one_commitments.php`, `primi_passi_1to1.sql`, `tests/Feature/{FirstStepsTest,KMatchLearningTest,OneToOneJourneyTestCase}.php`
+- File modificati: `OneToOnePageController`, `KMatchService`, `KMatchReliability`, `EmailPreferences`, pagine admin K-Match e Match da approvare, `AdminHelp`, `routes/{web,console}.php`, viste 1:1, `lang/{it,en}/{oto,kmatch_guide}.php`
+- Cosa è cambiato: (1) flag `one_to_one_commitments` (spento): con 4 o 5 stelle il feedback chiede cosa farai ed entro quando (obbligatorio con 5), promemoria alla data, verifica chiesta all'altra persona dopo 7 giorni, i passi mantenuti alzano l'affidabilità (+5, massimo 15); "Non ho saputo più nulla" lo vedono solo gli admin. (2) flag `one_to_one_guide` (spento): traccia nella pagina del 1:1 prima dell'incontro. (3) `ai_matching` › `impara_dai_voti` = 1 (spento): voti, rifiuti e scarti degli ultimi 12 mesi correggono i punteggi (da −20 a +10) e bloccano le professioni concorrenti; si riammettono da Match da approvare (chiave `abbinamenti_riammessi`). (4) Admin › K-Match: percorso dei match in cinque numeri, sempre visibile.
+- Motivazione: richiesta di Laura (proposte 1, 2, 3 e 8 dall'analisi del video)
+- SQL eseguito: DA ESEGUIRE `primi_passi_1to1.sql` prima dell'aggiornamento
+- Note: nessuna AI, solo regole. Il comando `kommunity:commitment-reminders` gira ogni giorno alle 9:15 con lo scheduler.
+
 ## 2026-12-23 — K-Members: titolo con il nome del Pianeta
 - File modificati: `app/Http/Controllers/DirectoryController.php`, `resources/views/directory/index.blade.php`, `lang/{it,en}/directory.php`, `tests/Feature/NetworkingFeaturesTest.php`
 - Cosa è cambiato: al posto della scritta fissa "Kommunity business interna" c'è "I professionisti del Pianeta <nome>"; senza Pianeta attivo "I professionisti di Kommunity".

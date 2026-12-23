@@ -29,6 +29,12 @@ Schedule::command('kommunity:one-to-one-followup')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Primi passi dopo il 1:1: promemoria e verifica (flag one_to_one_commitments) ──
+Schedule::command('kommunity:commitment-reminders')
+    ->dailyAt('09:15')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── One-to-One: richieste senza risposta → "Scaduta" (data passata o 14 giorni) ──
 Schedule::command('kommunity:one-to-one-expire')
     ->hourly()

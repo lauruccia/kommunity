@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-23 — Primi passi dopo il 1:1 (`one_to_one_commitments`), traccia dell'incontro (`one_to_one_guide`), K-Match che impara (`ai_matching` › `impara_dai_voti`, `KMatchLearning`) e percorso dei match in admin (`KMatchFunnel`). Tutto spento tranne i numeri. SQL: `primi_passi_1to1.sql`. Dettagli in `CHANGELOG_AI.md`.
+
 Data: 2026-12-22 — K-Match, motore sicuro: niente più `sector_id` (la colonna non esiste), ritmo rispettato per entrambe le persone, ricontrollo all'approvazione. Nel flag `ai_matching`: `calcolo_migliorato` (0/1). `calcolo_reciproco` (0 / confronto / 1): `KMatchScorer::reciprocal()` + `PairPlanner`, confronto in Admin › Confronto calcoli. In ogni flag: `pubblico` (tutti/admin/volontari) e `volontari`, vedi `App\Services\Features`; per i comandi pianificati usare `Features::isOn()` + `audienceUserIds()`, non `enabled()`, se la funzione può essere riservata. Nessun SQL.
 
 Data: 2026-12-17 — K-Match (match automatici, feature flag `ai_matching`), preferenze email per categoria con disiscrizione firmata (`users.email_preferences`, canale mail custom `KommunityMailChannel`), template email brand in `resources/views/vendor/mail`, .ics/Google/Outlook + link Jitsi automatico per i 1:1. SQL: `kmatch_e_preferenze_email.sql`. Dettagli in `CHANGELOG_AI.md`.

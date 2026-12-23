@@ -43,6 +43,7 @@ class MemberMatchSuggestionResource extends Resource
         'profession' => 'Professioni', 'clients' => 'Clienti', 'territory' => 'Territorio',
         'sector' => 'Settore', 'goals' => 'Obiettivi', 'reliability' => 'Affidabilità',
         'mutual' => 'Si cercano a vicenda', 'goal' => 'Obiettivo della settimana',
+        'learning' => 'Voti e rifiuti precedenti',
     ];
 
     public static function canCreate(): bool
@@ -68,7 +69,7 @@ class MemberMatchSuggestionResource extends Resource
         $b = (array) ($s->result['breakdown'] ?? []);
 
         return collect(self::CRITERIA)
-            ->filter(fn ($label, $key) => (int) ($b[$key] ?? 0) > 0)
+            ->filter(fn ($label, $key) => (int) ($b[$key] ?? 0) !== 0)
             ->map(fn ($label, $key) => $label . ' ' . (int) $b[$key])
             ->implode(' · ') ?: '—';
     }
