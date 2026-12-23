@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ContactMethod;
 use App\Enums\MemberProfileStatus;
 use App\Support\ResolvesPublicMedia;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -205,6 +206,29 @@ class MemberProfile extends Model
     {
         return $this->professions()->pluck('professions.id')->push($this->profession_id)
             ->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
+    /**
+     * Membri con una certa professione, con lo stesso criterio della scheda:
+     * tra le professioni scelte, come principale oppure, se non ne hanno scelta
+     * nessuna, scritta a mano. Voci doppie con lo stesso nome valgono come una.
+     */
+    public function scopeWithProfession(Builder $query, int $professionId): void
+    {
+        $name = Profession::query()->whereKey($professionId)->value('name');
+        $ids = $name === null ? [$professionId] : Profession::idsNamed($name);
+
+        $query->where(function (Builder $q) use ($ids, $name): void {
+            $q->whereIn('member_profiles.profession_id', $ids)
+                ->orWhereHas('professions', fn (Builder $p) => $p->whereIn('professions.id', $ids));
+
+            if ($name !== null) {
+                $q->orWhere(fn (Builder $o) => $o
+                    ->whereNull('member_profiles.profession_id')
+                    ->whereDoesntHave('professions')
+                    ->whereRaw('LOWER(TRIM(member_profiles.profession_other)) = ?', [Profession::normalizeName($name)]));
+            }
+        });
     }
 
     public function professions(): BelongsToMany

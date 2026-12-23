@@ -21,7 +21,7 @@ class CreateMemberProfile extends CreateRecord
 
         if ($professions !== null) {
             $this->getRecord()->professions()->sync(
-                Profession::expandWithAncestors((array) $professions)
+                Profession::expandWithAncestors(((array) $professions) ?: [$this->getRecord()->profession_id])
             );
         }
     }

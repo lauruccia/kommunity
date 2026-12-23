@@ -44,10 +44,11 @@ class EditMemberProfile extends EditRecord
         }
 
         // Sincronizza le professioni (max 3 lato form) espandendo i padri
-        // gerarchici, come fa ProfileController lato utente.
+        // gerarchici, come fa ProfileController lato utente. Se è stata compilata
+        // solo la professione primaria, vale quella: altrimenti l'elenco resta vuoto.
         if ($professions !== null) {
             $record->professions()->sync(
-                \App\Models\Profession::expandWithAncestors((array) $professions)
+                \App\Models\Profession::expandWithAncestors(((array) $professions) ?: [$record->profession_id])
             );
         }
 

@@ -140,9 +140,7 @@ class DirectoryController extends Controller
                             ->when($activePlanetId, fn ($x) => $x->where('chapter_members.chapter_id', $activePlanetId))
                             ->whereNotNull('chapter_members.joined_at')));
             }))
-            ->when($filters['profession'] ?? null, fn (Builder $q, string $prof) =>
-                $q->whereHas('professions', fn (Builder $inner) => $inner->where('professions.id', $prof))
-            )
+            ->when($filters['profession'] ?? null, fn (Builder $q, string $prof) => $q->withProfession((int) $prof))
             ->when($filters['region'] ?? null, fn (Builder $q, string $region) =>
                 $q->where('region_id', $region)
             )
@@ -181,24 +179,9 @@ class DirectoryController extends Controller
             // Tabella province non ancora migrata
         }
 
-        // Solo le professioni con almeno un membro visibile in directory
-        // (stesso scope del Pianeta attivo applicato all'elenco membri).
-        $professions = Profession::query()
-            ->where('is_active', true)
-            ->whereHas('memberProfiles', function (Builder $q) use ($activePlanetId): void {
-                $q->where('member_profiles.is_active', true)
-                    ->where('member_profiles.is_visible_in_directory', true)
-                    ->when($activePlanetId, fn (Builder $inner) =>
-                        $inner->whereExists(fn ($sub) => $sub
-                            ->from('chapter_members')
-                            ->whereColumn('chapter_members.user_id', 'member_profiles.user_id')
-                            ->where('chapter_members.chapter_id', $activePlanetId)
-                            ->where('chapter_members.status', 'active')
-                        )
-                    );
-            })
-            ->orderBy('name')
-            ->get();
+        // Solo le professioni con almeno un membro visibile in directory (stesso
+        // Pianeta dell'elenco), con lo stesso criterio usato dal filtro.
+        $professions = Profession::usedByProfiles(array_keys($names));
 
         // Ricerca senza risultati con tutte le parole: riprova con almeno una.
         $partial = false;

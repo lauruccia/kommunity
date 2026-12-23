@@ -14,6 +14,7 @@ use App\Models\FeatureFlag;
 use App\Models\MemberContact;
 use App\Models\OneToOneRequest;
 use App\Models\OpportunityPost;
+use App\Models\Profession;
 use App\Models\Referral;
 use App\Models\User;
 use App\Notifications\ContactReminderNotification;
@@ -140,6 +141,29 @@ class NetworkingFeaturesTest extends TestCase
     {
         return $this->actingAs($viewer)->get(route('directory.index', $params))->assertOk()
             ->viewData('members')->getCollection()->pluck('id')->all();
+    }
+
+    public function test_profession_filter_finds_everyone_whose_card_shows_that_profession(): void
+    {
+        $new = fn (string $name, string $slug, bool $on = true) => Profession::query()->create(['name' => $name, 'slug' => $slug, 'is_active' => $on]);
+        $training = $new('Formazione', 'formazione');
+        $double = $new('formazione ', 'formazione-2', false);
+        $radio = $new('Radio', 'radio');
+        $new('Architettura', 'architettura');
+
+        $me = $this->member('Laura Cerca');
+        $this->member('Stefano Elenco')->memberProfile->professions()->sync([$training->id]);
+        $this->member('Linda Principale', ['profession_id' => $training->id]);
+        $this->member('Dora Doppia')->memberProfile->professions()->sync([$double->id]);
+        $this->member('Mario Amano', ['profession_other' => ' Formazione']);
+        $this->member('Rita Radio', ['profession_id' => $radio->id, 'profession_other' => 'Formazione']);
+
+        $response = $this->actingAs($me)->get(route('directory.index', ['profession' => $training->id]))->assertOk();
+        $this->assertEqualsCanonicalizing(
+            ['Stefano Elenco', 'Linda Principale', 'Dora Doppia', 'Mario Amano'],
+            $response->viewData('members')->map(fn ($m) => $m->user->name)->all()
+        );
+        $this->assertSame(['Formazione', 'Radio'], $response->viewData('professions')->pluck('name')->all());
     }
 
     public function test_directory_default_order_is_random_hidden_and_stable_across_pages(): void

@@ -185,6 +185,50 @@ class Profession extends Model
             : $sought->pluck('name')->all();
     }
 
+    // ── Filtro della directory ────────────────────────────────────────────────
+
+    /** Nome per i confronti: senza spazi ai lati e in minuscolo. */
+    public static function normalizeName(?string $name): string
+    {
+        return mb_strtolower(trim((string) $name));
+    }
+
+    /** ID di tutte le voci con questo nome, comprese quelle doppie o disattivate. @return array<int> */
+    public static function idsNamed(string $name): array
+    {
+        return static::query()->pluck('name', 'id')
+            ->filter(fn ($n) => static::normalizeName($n) === static::normalizeName($name))
+            ->keys()->all();
+    }
+
+    /**
+     * Professioni attive usate da almeno uno di questi profili, una voce per nome.
+     * Stesso criterio di MemberProfile::scopeWithProfession().
+     *
+     * @param  array<int>  $profileIds
+     * @return \Illuminate\Support\Collection<int,Profession>
+     */
+    public static function usedByProfiles(array $profileIds): \Illuminate\Support\Collection
+    {
+        $all = static::query()->orderBy('name')->get();
+        $used = MemberProfile::query()
+            ->whereIn('id', $profileIds)
+            ->with('professions:id')
+            ->get(['id', 'profession_id', 'profession_other'])
+            ->flatMap(function (MemberProfile $p) use ($all) {
+                $ids = $p->professions->pluck('id')->push($p->profession_id)->filter();
+
+                return $ids->isEmpty()
+                    ? [static::normalizeName($p->profession_other)]
+                    : $all->whereIn('id', $ids->all())->map(fn (self $x) => static::normalizeName($x->name));
+            })
+            ->flip();
+
+        return $all->filter(fn (self $p) => $p->is_active && $used->has(static::normalizeName($p->name)))
+            ->unique(fn (self $p) => static::normalizeName($p->name))
+            ->values();
+    }
+
     // ── Relazioni verso profili ───────────────────────────────────────────────
 
     /** Relazione legacy (singola professione) */
