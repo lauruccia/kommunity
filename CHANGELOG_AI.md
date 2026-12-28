@@ -15,6 +15,12 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — K-Match: una sola ricerca al posto di "Di cosa hai bisogno?"
+- File modificati: `NeedFinder`, `KMatchHelp`, `MissingNeeds`, `KMatchNetworkController`, `KMatchHelpController`, viste `kmatch/{need,_need_form}`, `lang/{it,en}/kmatch_network.php`, `KMatchNetworkTest`
+- Cosa è cambiato: tolta la scelta "Chi può presentarmi qualcuno", ripetizione dell'altra ricerca. Titolo "Trova chi può aiutarti" con una riga di spiegazione. I risultati della ricerca rimasta non cambiano. Le richieste di aiuto già inviate restano com'erano.
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-28 — Ospiti agli eventi e pagina admin "Cosa funziona"
 - File NUOVI: `app/Services/{EventGuests,FeatureUsage}.php`, `app/Models/EventGuest.php`, `app/Http/Controllers/EventGuestController.php`, `app/Notifications/EventGuestNotification.php`, `app/Console/Commands/EventGuestEmails.php`, `app/Filament/Pages/FeatureUsagePage.php`, viste `event-guests/*` e `filament/pages/feature-usage`, `lang/{it,en}/event_guests.php`, migration `2026_12_28_200001_create_event_guests`, `ospiti_agli_eventi.sql`, `tests/Feature/EventGuestsAndFeatureUsageTest.php`
 - File modificati: `Event`, `EventController`, `MembershipApplication`, `MembershipApplicationController`, `MonthlyMeeting`, `EventResource`, `MembershipApplicationResource`, `AdminHelp`, `routes/{web,console}.php`, `events/show`, `AdminPagesSmokeTest`

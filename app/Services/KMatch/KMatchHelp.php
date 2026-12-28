@@ -38,9 +38,9 @@ class KMatchHelp
     }
 
     /** @return array<int,int> persone a cui mandare la richiesta, dalla più adatta */
-    public function recipients(int $viewerId, string $need, string $mode, string $zone): array
+    public function recipients(int $viewerId, string $need, string $zone): array
     {
-        $ids = $this->finder->suitable($viewerId, $need, $mode, $zone);
+        $ids = $this->finder->suitable($viewerId, $need, $zone);
         foreach ([NeedFinder::FLAG, self::FLAG] as $flag) {
             if (($audience = Features::audienceUserIds($flag)) !== null) {
                 $ids = array_intersect($ids, $audience);
@@ -64,10 +64,10 @@ class KMatchHelp
     }
 
     /** @param array<int,int> $recipients */
-    public function ask(User $viewer, string $need, string $mode, array $recipients): KMatchHelpRequest
+    public function ask(User $viewer, string $need, array $recipients): KMatchHelpRequest
     {
-        $request = DB::transaction(function () use ($viewer, $need, $mode, $recipients): KMatchHelpRequest {
-            $request = KMatchHelpRequest::query()->create(['user_id' => $viewer->id, 'need' => $need, 'mode' => $mode]);
+        $request = DB::transaction(function () use ($viewer, $need, $recipients): KMatchHelpRequest {
+            $request = KMatchHelpRequest::query()->create(['user_id' => $viewer->id, 'need' => $need, 'mode' => 'solve']);
             $request->replies()->createMany(array_map(fn (int $id) => ['user_id' => $id], $recipients));
 
             return $request;

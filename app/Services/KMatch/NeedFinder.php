@@ -17,7 +17,6 @@ class NeedFinder
     public const FLAG = 'kmatch_need';
 
     private const LIMIT = 3;
-    private const INTRODUCERS = 6;
     private const MIN_POINTS = 25;
 
     public function __construct(
@@ -32,7 +31,7 @@ class NeedFinder
     }
 
     /**
-     * "Chi risolve un problema": i membri più adatti.
+     * I membri più adatti.
      *
      * @return array<int,array{user_id:int, reason:array{key:string, params:array<string,string>}, via:array<int,string>, known:bool, match_id:?int}>
      */
@@ -55,59 +54,12 @@ class NeedFinder
     }
 
     /**
-     * "Chi può presentarmi qualcuno": prima chi conosco e conosce la persona giusta,
-     * poi chi ha dichiarato di poterne presentare.
-     *
-     * @return array<int,array{user_id:int, target_id:?int, names:array<int,string>, known:bool, match_id:?int}>
-     */
-    public function findIntroducers(int $viewerId, string $need, string $zone = 'all'): array
-    {
-        [$me, $people] = $this->people($viewerId);
-        if ($me === null) {
-            return [];
-        }
-        $near = $this->inZone($me, $people, $zone);
-
-        $found = [];
-        foreach ($this->rank($me, $near, $need, $this->rarity($people, $need)) as $target) {
-            if ($target['reason']['key'] === 'introduces') {
-                continue;
-            }
-            foreach ($this->introducers($viewerId, $target['user_id']) as $friendId => $_) {
-                $found[$friendId] ??= ['user_id' => $friendId, 'target_id' => $target['user_id'], 'names' => []];
-            }
-        }
-
-        [$wanted, $terms] = [(new ProfileTopics())->in($need), DirectorySearch::terms($need)];
-        foreach ($near as $id => $p) {
-            $names = array_values(array_filter(
-                [...array_values($p['intro_client_names'] ?? []), ...array_values($p['intro_profession_names'] ?? [])],
-                fn (string $name) => $this->isAbout($name, $wanted, $terms),
-            ));
-            if ($names) {
-                $found[$id] ??= ['user_id' => $id, 'target_id' => null, 'names' => []];
-                $found[$id]['names'] = array_slice($names, 0, 3);
-            }
-        }
-        $found = array_slice(array_values($found), 0, self::INTRODUCERS);
-        $matches = $this->matches($viewerId, array_column($found, 'user_id'));
-
-        return array_map(fn (array $f) => $f + [
-            'known'    => $this->network->connected($viewerId, $f['user_id']),
-            'match_id' => $matches[$f['user_id']] ?? null,
-        ], $found);
-    }
-
-    /**
      * Le persone a cui può essere utile girare la richiesta, dalla più adatta.
      *
      * @return array<int,int>
      */
-    public function suitable(int $viewerId, string $need, string $mode, string $zone): array
+    public function suitable(int $viewerId, string $need, string $zone): array
     {
-        if ($mode === 'introduce') {
-            return array_column($this->findIntroducers($viewerId, $need, $zone), 'user_id');
-        }
         [$me, $people] = $this->people($viewerId);
 
         return $me === null ? [] : array_column($this->rank($me, $this->inZone($me, $people, $zone), $need, $this->rarity($people, $need)), 'user_id');

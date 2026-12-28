@@ -351,7 +351,7 @@ class KMatchNetworkTest extends TestCase
         $this->get(route('kmatch.network', ['zona' => 999, 'tramite' => 999]))->assertOk();
     }
 
-    public function test_need_can_look_for_who_introduces_and_stay_in_the_area(): void
+    public function test_need_is_one_search_that_includes_introducers_and_stays_in_the_area(): void
     {
         $this->flag('kmatch_need');
         $this->flag('kmatch_can_introduce');
@@ -366,18 +366,14 @@ class KMatchNetworkTest extends TestCase
         $this->met($friend, $lawyer);
 
         $finder = app(NeedFinder::class);
-        $all = $finder->findIntroducers($me->id, 'un avvocato');
-        $this->assertSame([[$friend->id, $lawyer->id], [$declares->id, null]], array_map(fn ($r) => [$r['user_id'], $r['target_id']], $all));
-        $this->assertSame([$declares->id], array_column($finder->findIntroducers($me->id, 'un avvocato', 'region'), 'user_id'));
         $this->assertSame([$lawyer->id, $declares->id], array_column($finder->find($me->id, 'un avvocato'), 'user_id'));
         $this->assertSame([$declares->id], array_column($finder->find($me->id, 'un avvocato', 'region'), 'user_id'));
         $this->assertSame(['all', 'region'], $finder->zones($me->memberProfile));
 
-        $this->actingAs($me)->get(route('kmatch.index'))->assertOk()->assertSee('value="region"', false)->assertDontSee('value="province"', false);
+        $this->actingAs($me)->get(route('kmatch.index'))->assertOk()->assertSee(__('kmatch_network.need_text'))->assertDontSee('name="mode"', false)->assertSee('value="region"', false)->assertDontSee('value="province"', false);
         $this->post(route('kmatch.need.search'), ['need' => 'un avvocato', 'mode' => 'introduce', 'zone' => 'all'])->assertSessionHasNoErrors();
-        $this->get(route('kmatch.need'))->assertOk()->assertSee('Conosce Lino Legale (Avvocato).')->assertSee('Può presentarti: Avvocato.')->assertDontSee('333 1234567');
+        $this->get(route('kmatch.need'))->assertOk()->assertSee('Lino Legale')->assertSee('Franco Amico')->assertSee('Dora può presentarti: Avvocato.')->assertDontSee('333 1234567');
         $this->post(route('kmatch.introductions.store'), ['target_id' => $lawyer->id, 'introducer_id' => $friend->id])->assertRedirect();
-        $this->post(route('kmatch.need.search'), ['need' => 'un avvocato', 'mode' => 'altro'])->assertSessionHasErrors('mode');
     }
 
     public function test_with_equal_affinity_the_match_that_opens_more_doors_comes_first(): void

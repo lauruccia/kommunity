@@ -7,33 +7,13 @@
         @include('kmatch._need_form')
 
         @if ($need !== '')
-            <p class="km-section-title" role="status">{{ $results ? __('kmatch_network.' . ($mode === 'introduce' ? 'introduce_found' : 'need_found')) : __('kmatch_network.need_none') }}</p>
+            <p class="km-section-title" role="status">{{ $results ? __('kmatch_network.need_found') : __('kmatch_network.need_none') }}</p>
             @if ($results)
                 <div style="display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));align-items:start;">
                     @foreach ($results as $r)
                         @continue(! ($person = $people->get($r['user_id'])))
                         <article class="km-dark-card km-box">
                             @include('kmatch._network_person', ['person' => $person])
-                            @if ($mode === 'introduce')
-                                @php($target = $r['target_id'] ? $people->get($r['target_id']) : null)
-                                @if ($target)
-                                    <p style="margin:.8rem 0 0;">{{ __('kmatch_network.introduce_knows', ['name' => $target->name, 'profession' => $target->memberProfile?->professions->first()?->name ?? $target->memberProfile?->profession_other]) }}</p>
-                                @endif
-                                @if ($r['names'])
-                                    <p style="margin:.8rem 0 0;">{{ __('kmatch_network.introduce_declares', ['names' => implode(', ', $r['names'])]) }}</p>
-                                @endif
-                                <div style="display:grid;gap:.5rem;justify-items:start;margin-top:.8rem;">
-                                    @if ($target)
-                                        @include('kmatch._ask_intro', ['target' => $target, 'via' => [$person->id => $person->name]])
-                                    @elseif ($r['match_id'])
-                                        <a href="{{ route('kmatch.show', $r['match_id']) }}" class="km-cta-primary">{{ __('person_card.open_match') }}</a>
-                                    @else
-                                        <a href="{{ route('one-to-ones.book', ['user' => $person->id, 'da' => 'kmatch']) }}" class="km-cta-primary">{{ __('person_card.book') }}</a>
-                                    @endif
-                                </div>
-                                </article>
-                                @continue
-                            @endif
                             <p style="margin:.8rem 0;">{{ __('kmatch_network.need_reason_' . $r['reason']['key'], $r['reason']['params'] + ['name' => explode(' ', trim($person->name))[0]]) }}</p>
                             @if ($r['known'])
                                 <p class="km-muted">{{ __('kmatch_network.need_known') }}</p>

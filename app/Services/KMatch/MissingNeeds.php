@@ -21,15 +21,15 @@ class MissingNeeds
     }
 
     /** La regione si salva solo se la ricerca era limitata a una zona. */
-    public function record(User $viewer, string $need, string $mode, string $zone): void
+    public function record(User $viewer, string $need, string $zone): void
     {
         $need = $this->withoutContacts($need);
         $profile = $viewer->memberProfile;
         $region = $zone === 'all' ? null : ($profile?->city?->region_id ?? $profile?->region_id);
-        $key = sha1(implode('|', [Str::slug($need, ' '), $mode, (string) $region]));
+        $key = sha1(implode('|', [Str::slug($need, ' '), 'solve', (string) $region]));
 
         $row = KMatchMissingNeed::query()->createOrFirst(['need_key' => $key], [
-            'need' => $need, 'mode' => $mode, 'region_id' => $region, 'last_searched_at' => now(),
+            'need' => $need, 'mode' => 'solve', 'region_id' => $region, 'last_searched_at' => now(),
         ]);
         if (! $row->wasRecentlyCreated) {
             // Se qualcuno la cerca di nuovo torna tra quelle da guardare

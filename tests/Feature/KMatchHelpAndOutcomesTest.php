@@ -89,9 +89,9 @@ class KMatchHelpAndOutcomesTest extends TestCase
         return $event;
     }
 
-    private function search(User $user, string $need, string $mode = 'solve', string $zone = 'all')
+    private function search(User $user, string $need, string $zone = 'all')
     {
-        return $this->actingAs($user)->followingRedirects()->post(route('kmatch.need.search'), compact('need', 'mode', 'zone'))->assertOk();
+        return $this->actingAs($user)->followingRedirects()->post(route('kmatch.need.search'), compact('need', 'zone'))->assertOk();
     }
 
     public function test_everything_is_hidden_while_the_flags_are_off(): void

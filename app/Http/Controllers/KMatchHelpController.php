@@ -49,11 +49,11 @@ class KMatchHelpController extends Controller
         if (! $help->canAsk((int) $me->id)) {
             return back()->with('error', __('kmatch_help.error_too_many'));
         }
-        $recipients = $help->recipients((int) $me->id, $search['need'], $search['mode'], $search['zone']);
+        $recipients = $help->recipients((int) $me->id, $search['need'], $search['zone']);
         if ($recipients === []) {
             return back()->with('error', __('kmatch_help.error_nobody'));
         }
-        $help->ask($me, $search['need'], $search['mode'], $recipients);
+        $help->ask($me, $search['need'], $recipients);
 
         return redirect()->route('kmatch.help')->with('success', trans_choice('kmatch_help.sent', count($recipients), ['n' => count($recipients)]));
     }

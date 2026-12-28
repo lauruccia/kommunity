@@ -191,11 +191,10 @@ class KMatchNetworkController extends Controller
         abort_unless(NeedFinder::enabled(), 404);
         $data = $request->validate([
             'need' => ['required', 'string', 'min:4', 'max:200'],
-            'mode' => ['nullable', Rule::in(['solve', 'introduce'])],
             'zone' => ['nullable', Rule::in(['all', 'region', 'province'])],
         ], ['need.*' => __('kmatch_network.need_error')]);
         $request->session()->put('kmatch.need', [
-            'need' => trim($data['need']), 'mode' => $data['mode'] ?? 'solve', 'zone' => $data['zone'] ?? 'all',
+            'need' => trim($data['need']), 'zone' => $data['zone'] ?? 'all',
         ]);
         // Una ricerca conta una volta, anche se poi si ricarica la pagina
         $request->session()->flash('kmatch.need_new', true);
@@ -207,24 +206,23 @@ class KMatchNetworkController extends Controller
     {
         abort_unless(NeedFinder::enabled(), 404);
         $me = (int) $request->user()->id;
-        ['need' => $need, 'mode' => $mode, 'zone' => $zone] = $request->session()->get('kmatch.need', ['need' => '', 'mode' => 'solve', 'zone' => 'all']);
-        $results = $need === '' ? [] : ($mode === 'introduce' ? $finder->findIntroducers($me, $need, $zone) : $finder->find($me, $need, $zone));
+        ['need' => $need, 'zone' => $zone] = $request->session()->get('kmatch.need', ['need' => '', 'zone' => 'all']);
+        $results = $need === '' ? [] : $finder->find($me, $need, $zone);
 
         $reported = $need !== '' && $results === [] && MissingNeeds::enabled();
         if ($reported && $request->session()->get('kmatch.need_new')) {
-            $missing->record($request->user(), $need, $mode, $zone);
+            $missing->record($request->user(), $need, $zone);
         }
         $helpOn = $need !== '' && KMatchHelp::enabled();
 
         return view('kmatch.need', [
             'reported'    => $reported,
             'helpRequest' => $helpOn ? $help->openRequest($me, $need) : null,
-            'helpers'     => $helpOn && $results ? count($help->recipients($me, $need, $mode, $zone)) : 0,
+            'helpers'     => $helpOn && $results ? count($help->recipients($me, $need, $zone)) : 0,
             'need'    => $need,
-            'mode'    => $mode,
             'zone'    => $zone,
             'results' => $results,
-            'people'  => $network->people(array_filter([...array_column($results, 'user_id'), ...array_column($results, 'target_id')])),
+            'people'  => $network->people(array_column($results, 'user_id')),
             'board'   => Features::enabled('opportunity_board') && $request->user()->memberProfile?->active_chapter_id,
         ]);
     }
