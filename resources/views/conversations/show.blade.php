@@ -52,9 +52,14 @@
                 display:grid;
                 grid-template-columns:minmax(19rem,23rem) minmax(0,1fr) minmax(18rem,22rem);
                 gap:1rem;
+                /* In basso resta lo spazio del pulsante della chat del Pianeta */
                 height:calc(100vh - 10.25rem);
-                min-height:34rem;
+                height:calc(100dvh - 10.25rem);
+                min-height:24rem;
             }
+            .km-chat-layout *{scrollbar-width:thin;scrollbar-color:rgba(153,194,202,.32) transparent;}
+            .km-chat-layout button[aria-label]{padding:0;}
+            .km-chat-layout .km-chat-detail{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(153,194,202,.32) transparent;}
             .km-chat-panel{
                 border:1px solid var(--km-line-dark);
                 background:linear-gradient(145deg,rgba(4,35,46,.88),rgba(2,25,34,.78));
@@ -73,7 +78,7 @@
                 background:linear-gradient(145deg,#173a47,#071a22);
                 flex-shrink:0;
             }
-            .km-chat-avatar-lg{width:6rem;height:6rem;}
+            .km-chat-avatar-lg{width:5rem;height:5rem;}
             .km-chat-avatar-fallback{display:flex;align-items:center;justify-content:center;color:var(--km-green-2);font-weight:900;}
             .km-chat-thread{border-bottom:1px solid rgba(153,194,202,.10);transition:background .16s ease,border-color .16s ease;}
             .km-chat-thread:hover,.km-chat-thread-active{background:linear-gradient(90deg,rgba(139,197,63,.18),rgba(45,212,191,.08));}
@@ -107,6 +112,10 @@
             .km-chat-action:hover{border-color:rgba(139,197,63,.35);color:var(--km-green-2);background:rgba(139,197,63,.08);}
             .km-chat-check-delivered{color:rgba(255,255,255,.42);}
             .km-chat-check-read{color:var(--km-green-2);font-weight:900;text-shadow:0 0 10px rgba(154,216,74,.45);}
+            #chat-bottom-anchor{margin:0;scroll-margin-bottom:1.25rem;}
+            @media (min-width:861px){
+                .km-chat-action[data-back]{display:none;}
+            }
             @media (max-width:1280px){
                 .km-chat-layout{grid-template-columns:minmax(18rem,22rem) minmax(0,1fr);}
                 .km-chat-detail{display:none;}
@@ -114,7 +123,9 @@
             @media (max-width:860px){
                 .km-chat-layout{display:block;height:auto;min-height:0;}
                 .km-chat-list{display:none;}
-                .km-chat-main{height:calc(100vh - 6.5rem);min-height:36rem;}
+                .km-chat-main{height:calc(100vh - 6.5rem);height:calc(100dvh - 6.5rem);min-height:20rem;}
+                /* Copriva il tasto Invia: la chat del Pianeta resta nel menu */
+                .km-chat-fab{display:none;}
                 .km-chat-bubble{max-width:86%;}
             }
         </style>
@@ -194,7 +205,7 @@
             <section class="km-chat-panel km-chat-main flex min-h-0 flex-col">
                 <header class="flex items-center justify-between border-b border-white/[.08] px-4 py-3 sm:px-5">
                     <div class="flex min-w-0 items-center gap-3">
-                        <a href="{{ route('conversations.index') }}" class="km-chat-action md:hidden" aria-label="Torna ai messaggi">
+                        <a href="{{ route('conversations.index') }}" data-back class="km-chat-action" aria-label="Torna ai messaggi">
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg>
                         </a>
                         <div class="relative">
@@ -279,7 +290,7 @@
                 </form>
             </section>
 
-            <aside class="km-chat-panel km-chat-detail min-h-0 overflow-y-auto p-5">
+            <aside class="km-chat-panel km-chat-detail min-h-0 p-4">
                 <div class="text-center">
                     <div class="relative mx-auto inline-flex">
                         @if ($detailAvatar)
@@ -291,20 +302,20 @@
                             <span class="absolute bottom-1 right-1 h-4 w-4 rounded-full border-2 border-[#052532] bg-[color:var(--km-green-2)]"></span>
                         @endif
                     </div>
-                    <h2 class="mt-4 text-xl font-black text-white">{{ $otherParticipant?->name ?? $conversation->subject }}</h2>
+                    <h2 class="mt-3 text-xl font-black text-white">{{ $otherParticipant?->name ?? $conversation->subject }}</h2>
                     <p class="mt-1 text-sm text-white/55">{{ $role ?: ($company ?: 'Utente Kommunity') }}</p>
                     <p class="mt-1 text-xs {{ $isOnline ? 'text-[color:var(--km-green-2)]' : 'text-white/45' }}">{{ $presenceLabel }}</p>
                 </div>
 
                 @if ($profileUrl)
-                    <div class="mt-5">
-                        <a href="{{ $profileUrl }}" class="km-cta-primary flex justify-center text-sm">Apri profilo</a>
+                    <div class="mt-4">
+                        <a href="{{ $profileUrl }}" class="km-cta-primary flex w-full justify-center text-sm">Apri profilo</a>
                     </div>
                 @endif
 
-                <section class="mt-6 border-t border-white/[.08] pt-5">
+                <section class="mt-4 border-t border-white/[.08] pt-4">
                     <p class="km-eyebrow">Informazioni</p>
-                    <div class="mt-3 space-y-3 text-sm text-white/70">
+                    <div class="mt-2 space-y-2 text-sm text-white/70">
                         @if ($email)<p class="truncate">Email: <a href="mailto:{{ $email }}" class="text-white hover:text-[color:var(--km-green-2)]">{{ $email }}</a></p>@endif
                         @if ($phone)<p>Telefono: <a href="tel:{{ preg_replace('/\s+/', '', $phone) }}" class="text-white hover:text-[color:var(--km-green-2)]">{{ $phone }}</a></p>@endif
                         @if ($city)<p>Citta': <span class="text-white">{{ $city }}</span></p>@endif
@@ -312,9 +323,9 @@
                     </div>
                 </section>
 
-                <section class="mt-6 border-t border-white/[.08] pt-5">
+                <section class="mt-4 border-t border-white/[.08] pt-4">
                     <p class="km-eyebrow">Privacy</p>
-                    <div class="mt-3 rounded-2xl border border-white/[.08] bg-white/[.035] p-4 text-sm leading-6 text-white/60">
+                    <div class="mt-2 text-xs leading-5 text-white/60">
                         Lo stato online e le conferme di lettura sono mostrati solo se l'utente li abilita dal profilo.
                     </div>
                 </section>

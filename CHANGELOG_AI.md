@@ -15,6 +15,12 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — Messaggi: pagina tagliata
+- File modificati: viste `conversations/{index,show}`
+- Cosa è cambiato: la colonna di destra scorre e si legge fino in fondo (prima `.km-chat-panel{overflow:hidden}` annullava lo scorrimento), ed è più compatta. Conversazione e campo del messaggio stanno nella finestra anche su schermi bassi. Barre di scorrimento sottili e scure, nessuna barra se la conversazione è vuota. Sul telefono, dentro una conversazione, il pulsante della chat del Pianeta è nascosto perché copriva il tasto Invia. Su computer tolta la freccia "indietro" (l'elenco è già accanto) e corrette le icone di Invia e Cerca, troppo piccole.
+- Motivazione: segnalazione di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-28 — Messaggio diretto: destinatario già scelto anche se di un altro Pianeta
 - File NUOVI: `tests/Feature/DirectMessageLinkTest.php`
 - File modificati: `ConversationController`, viste `conversations/{index,show}`, `members/_interactions`

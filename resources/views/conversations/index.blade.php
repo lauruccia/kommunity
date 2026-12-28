@@ -32,9 +32,14 @@
                 display:grid;
                 grid-template-columns:minmax(19rem,23rem) minmax(0,1fr) minmax(18rem,22rem);
                 gap:1rem;
+                /* In basso resta lo spazio del pulsante della chat del Pianeta */
                 height:calc(100vh - 10.25rem);
-                min-height:34rem;
+                height:calc(100dvh - 10.25rem);
+                min-height:24rem;
             }
+            .km-chat-layout *{scrollbar-width:thin;scrollbar-color:rgba(153,194,202,.32) transparent;}
+            .km-chat-layout button[aria-label]{padding:0;}
+            .km-chat-layout .km-chat-detail{overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(153,194,202,.32) transparent;}
             .km-chat-panel{
                 border:1px solid var(--km-line-dark);
                 background:linear-gradient(145deg,rgba(4,35,46,.88),rgba(2,25,34,.78));
@@ -82,6 +87,8 @@
             @media (max-width:860px){
                 .km-chat-layout{display:block;height:auto;min-height:0;}
                 .km-chat-main,.km-chat-detail{display:none;}
+                /* L'ultima riga dell'elenco non finisce sotto il pulsante della chat */
+                .km-chat-layout{padding-bottom:4.75rem;}
             }
         </style>
     @endpush
