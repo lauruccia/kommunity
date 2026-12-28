@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — Messaggio diretto: destinatario già scelto anche se di un altro Pianeta
+- File NUOVI: `tests/Feature/DirectMessageLinkTest.php`
+- File modificati: `ConversationController`, viste `conversations/{index,show}`, `members/_interactions`
+- Cosa è cambiato: `/conversations?to=ID` apre la conversazione già esistente con quella persona, con il cursore nel campo del messaggio; se non c'è, apre "Nuovo messaggio" con il destinatario fisso (senza elenco) anche quando non è del Pianeta attivo. L'elenco resta solo per il pulsante "Nuovo messaggio" e mostra le stesse persone di K-Members: attive, visibili e del Pianeta attivo. Nel profilo membro "Apri" (sezione messaggi) porta alla conversazione e non più alla lista.
+- Motivazione: segnalazione di Laura (dal profilo di Federico Drago chiedeva di selezionare un utente)
+- SQL eseguito: no, non serve
+
 ## 2026-12-28 — Logo al posto delle iniziali in tutte le pagine
 - File modificati: `NetworkMap`, `LeaderStats`, `CardController`, `EventCheckinController`, `MyContactsController`, `OpportunityBoardController`, `PlanetChatController`, viste `kmatch/_avatar`, `components/{person-card,dashboard/one-to-one-row}`, `dashboard`, `layouts/sidebar`, `conversations/{index,show}`, `one-to-ones/{index,show,book}`, `board/index`, `card/show`, `events/checkin`, `forum/index`, `leader-stats/index`, `NetworkingFeaturesTest`
 - Cosa è cambiato: ovunque si mostra un membro si usa `MemberProfile::displayImageUrl()` (foto profilo o, se manca, logo). Nel modulo del profilo foto e logo restano separati; il completamento profilo chiede ancora la foto.

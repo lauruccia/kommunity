@@ -368,6 +368,10 @@
                 setTimeout(scrollToBottom, 80);
             });
 
+            @if (session('focus_composer'))
+                document.querySelector('#chat-composer-form textarea[name="body"]')?.focus({ preventScroll: true });
+            @endif
+
             document.getElementById('chat-composer-form')
                 ?.querySelector('textarea[name="body"]')
                 ?.addEventListener('input', function () {

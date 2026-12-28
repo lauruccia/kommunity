@@ -18,7 +18,7 @@ class ConversationController extends Controller
 {
     use AuthorizesRequests;
 
-    public function index(Request $request): View
+    public function index(Request $request): View|RedirectResponse
     {
         $user = $request->user();
         $this->markUserSeen($user);
@@ -28,21 +28,31 @@ class ConversationController extends Controller
             'to'     => ['nullable', 'integer', 'exists:users,id'],
         ]);
 
-        $conversations = $this->conversationList($user, $filters);
+        // ?to=ID (profilo membro, contatti, 1:1, referenze...): se con quella persona c'è già
+        // una conversazione si apre quella, altrimenti il modale "Nuovo messaggio" con il
+        // destinatario fisso, anche se è di un altro Pianeta. NIENTE invio automatico.
+        $recipientId = (int) ($filters['to'] ?? 0);
+        $prefillRecipient = null;
 
-        // Se è stato passato ?to=ID dal profilo membro, apri il modale "Nuovo messaggio"
-        // con il destinatario precompilato. NIENTE invio automatico.
-        $prefillRecipientId = null;
-        if (! empty($filters['to']) && (int) $filters['to'] !== $user->id) {
-            $prefillRecipientId = (int) $filters['to'];
+        if ($recipientId && $recipientId !== $user->id) {
+            if ($existing = $this->privateConversationBetween($user->id, $recipientId)) {
+                return redirect()->route('conversations.show', $existing)->with('focus_composer', true);
+            }
+
+            $prefillRecipient = User::query()
+                ->with('memberProfile')
+                ->whereHas('memberProfile', fn ($query) => $query->where('is_active', true))
+                ->find($recipientId);
         }
+
+        $conversations = $this->conversationList($user, $filters);
 
         return view('conversations.index', [
             'conversations' => $conversations,
             'members' => $this->availableMembers($user),
             'filters' => $filters,
             'unreadCount' => $conversations->where('has_unread', true)->count(),
-            'prefillRecipientId' => $prefillRecipientId,
+            'prefillRecipient' => $prefillRecipient,
         ]);
     }
 
@@ -165,13 +175,26 @@ class ConversationController extends Controller
         return User::query()
             ->with('memberProfile')
             ->whereKeyNot($user->id)
-            ->whereHas('memberProfile', fn ($query) => $query->where('is_active', true))
-            // Mostra solo i membri del Pianeta attivo
+            // Stesse persone di K-Members: attive, visibili e iscritte al Pianeta attivo
+            ->whereHas('memberProfile', fn ($query) => $query
+                ->where('is_active', true)
+                ->where('is_visible_in_directory', true))
             ->when($activePlanetId, fn ($q) =>
                 $q->whereHas('planets', fn ($p) => $p->where('chapters.id', $activePlanetId))
             )
             ->orderBy('name')
             ->get();
+    }
+
+    /** Conversazione a due già esistente tra le due persone, se c'è. */
+    private function privateConversationBetween(int $userId, int $recipientId): ?Conversation
+    {
+        return Conversation::query()
+            ->whereHas('participants', fn ($query) => $query->where('users.id', $userId))
+            ->whereHas('participants', fn ($query) => $query->where('users.id', $recipientId))
+            ->withCount('participants')
+            ->get()
+            ->firstWhere('participants_count', 2);
     }
 
     public function start(Request $request): RedirectResponse
@@ -189,12 +212,7 @@ class ConversationController extends Controller
 
         abort_if($recipientId === $userId, 422, 'Non puoi avviare una conversazione con te stesso.');
 
-        $conversation = Conversation::query()
-            ->whereHas('participants', fn ($query) => $query->where('users.id', $userId))
-            ->whereHas('participants', fn ($query) => $query->where('users.id', $recipientId))
-            ->withCount('participants')
-            ->get()
-            ->firstWhere('participants_count', 2);
+        $conversation = $this->privateConversationBetween($userId, $recipientId);
 
         if (! $conversation) {
             $conversation = Conversation::query()->create([

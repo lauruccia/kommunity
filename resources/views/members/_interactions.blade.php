@@ -31,7 +31,7 @@
                     </svg>
                     {{ __('profile.interactions_messages') }}
                 </span>
-                <a href="{{ route('conversations.index', ['conversation' => $sharedConversation->id]) }}"
+                <a href="{{ route('conversations.show', $sharedConversation) }}"
                    class="text-xs font-semibold text-[color:var(--km-accent-strong)] hover:underline">
                     {{ __('profile.interactions_open') }} →
                 </a>

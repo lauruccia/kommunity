@@ -187,10 +187,22 @@
             </div>
             <form method="POST" action="{{ route('conversations.start') }}" class="space-y-4 px-5 py-5">
                 @csrf
-                <select name="recipient_id" class="km-dark-input h-12 w-full" required>
+                @if ($prefillRecipient)
+                    @php $prefillAvatar = $prefillRecipient->memberProfile?->displayImageUrl(); @endphp
+                    <div data-fixed-recipient class="flex items-center gap-3">
+                        <input type="hidden" name="recipient_id" value="{{ $prefillRecipient->id }}">
+                        @if ($prefillAvatar)
+                            <img src="{{ $prefillAvatar }}" alt="" class="km-chat-avatar">
+                        @else
+                            <div class="km-chat-avatar km-chat-avatar-fallback text-lg">{{ \Illuminate\Support\Str::of($prefillRecipient->name)->substr(0, 1)->upper() }}</div>
+                        @endif
+                        <strong class="min-w-0 truncate text-lg text-white">{{ $prefillRecipient->name }}</strong>
+                    </div>
+                @endif
+                <select name="recipient_id" class="km-dark-input h-12 w-full {{ $prefillRecipient ? 'hidden' : '' }}" required @disabled($prefillRecipient)>
                     <option value="">Seleziona utente</option>
                     @foreach ($members as $member)
-                        <option value="{{ $member->id }}" @selected((int) ($prefillRecipientId ?? 0) === $member->id)>{{ $member->name }}</option>
+                        <option value="{{ $member->id }}">{{ $member->name }}</option>
                     @endforeach
                 </select>
                 <textarea name="message" rows="5" class="km-dark-input w-full" placeholder="Scrivi il primo messaggio" required minlength="2"></textarea>
@@ -204,12 +216,21 @@
             const modal = document.getElementById('message-modal');
             const open = () => { modal?.classList.remove('hidden'); modal?.classList.add('flex'); };
             const close = () => { modal?.classList.add('hidden'); modal?.classList.remove('flex'); };
-            document.querySelectorAll('[data-open-message-modal]').forEach((button) => button.addEventListener('click', open));
+            // Il pulsante "Nuovo messaggio" fa sempre scegliere la persona dall'elenco,
+            // anche dopo aver chiuso il messaggio diretto a un destinatario fisso.
+            const chooseRecipient = () => {
+                const select = modal?.querySelector('select[name="recipient_id"]');
+                modal?.querySelector('[data-fixed-recipient]')?.remove();
+                select?.classList.remove('hidden');
+                select?.removeAttribute('disabled');
+                open();
+            };
+            document.querySelectorAll('[data-open-message-modal]').forEach((button) => button.addEventListener('click', chooseRecipient));
             document.querySelectorAll('[data-close-message-modal]').forEach((button) => button.addEventListener('click', close));
             modal?.addEventListener('click', (event) => { if (event.target === modal) close(); });
             document.addEventListener('keydown', (event) => { if (event.key === 'Escape') close(); });
 
-            @if (! empty($prefillRecipientId))
+            @if ($prefillRecipient)
                 open();
                 setTimeout(() => document.querySelector('#message-modal textarea[name="message"]')?.focus(), 50);
             @endif
