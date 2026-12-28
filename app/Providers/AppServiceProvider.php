@@ -37,6 +37,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         User::observe(UserObserver::class);
+        \App\Models\Event::observe(\App\Observers\EventObserver::class);
+        foreach ([\App\Models\Referral::class, \App\Models\ProfileVideoAccessRequest::class, \App\Models\MemberSubscription::class,
+            \App\Models\ForumCategoryProposal::class, \App\Models\ProfileSuggestion::class] as $model) {
+            $model::observe(\App\Observers\OutcomeObserver::class);
+        }
 
         // ── Policy registrations ─────────────────────────────────────────────
         // Registrazione esplicita: su hosting condiviso la cache delle classi

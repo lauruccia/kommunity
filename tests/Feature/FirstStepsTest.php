@@ -64,7 +64,7 @@ class FirstStepsTest extends OneToOneJourneyTestCase
         $this->actingAs($a)->post($url, $this->feedback())->assertSessionHasNoErrors();
         $step = OneToOneCommitment::query()->sole();
         $this->assertSame([$a->id, $b->id, 'Ti presento Marco'], [$step->author_id, $step->recipient_id, $step->text]);
-        Notification::assertSentTo($b, OneToOneCommitmentNotification::class, fn ($n) => $n->stage === 'created' && ! in_array('mail', $n->via($b), true));
+        Notification::assertSentTo($b, OneToOneCommitmentNotification::class, fn ($n) => $n->stage === 'created' && in_array('mail', $n->via($b), true));
 
         // Con 4 stelle è facoltativo, con 3 non si chiede
         $this->actingAs($b)->post($url, $this->feedback(['rating' => 4, 'step_text' => '', 'step_due' => '']))->assertSessionHasNoErrors();

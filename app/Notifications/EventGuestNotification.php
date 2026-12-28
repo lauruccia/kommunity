@@ -19,6 +19,7 @@ class EventGuestNotification extends Notification
     public const CONFIRMED = 'confirmed';
     public const REMINDER = 'reminder';
     public const AFTER = 'after';
+    public const CHANGED = 'changed';
     public const CANCELLED = 'cancelled';
     public const MEMBER = 'member';
 
@@ -45,7 +46,7 @@ class EventGuestNotification extends Notification
             ->greeting(__('kmatch.mail_greeting', ['name' => $this->guest->firstName()]))
             ->line(__("event_guests.mail_{$this->kind}_line", $params));
 
-        if (in_array($this->kind, [self::CONFIRMED, self::REMINDER], true)) {
+        if (in_array($this->kind, [self::CONFIRMED, self::REMINDER, self::CHANGED], true)) {
             $mail->line('**' . $params['when'] . '**');
             if (filled($this->event->location)) {
                 $mail->line(__('event_guests.where') . ' ' . $this->event->location);

@@ -68,6 +68,8 @@ return [
     'mail_after_more'        => 'Kommunity è una rete di professionisti che si incontrano, si presentano persone utili e si scambiano referenze. Se vuoi farne parte, la tua candidatura è già compilata: aggiungi il telefono e inviala.',
     'mail_after_cta'         => 'Apri la mia candidatura',
     'mail_after_last'        => 'Non ti scriveremo altro su questo incontro.',
+    'mail_changed_subject'   => 'L\'incontro è cambiato: :event',
+    'mail_changed_line'      => 'Data, luogo o collegamento di ":event" sono stati aggiornati. Ecco quelli giusti:',
     'mail_cancelled_subject' => 'Incontro annullato: :event',
     'mail_cancelled_line'    => 'L\'incontro ":event" (:when) è stato annullato. Non devi fare nulla.',
     'mail_member_subject'    => 'Hai già un account: :event',

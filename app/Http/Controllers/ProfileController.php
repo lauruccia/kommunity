@@ -317,6 +317,7 @@ class ProfileController extends Controller
             'notes' => $validated['notes'] ?? null,
             'status' => 'pending',
         ]);
+        \App\Services\Activity::tellAdmins(new \App\Notifications\ActivityNotification('suggestion_new', ['member' => $request->user()->name, 'name' => $validated['value']], url('/admin/profile-suggestions'), null, '💡'));
 
         if ($request->expectsJson()) {
             return response()->json(['ok' => true]);

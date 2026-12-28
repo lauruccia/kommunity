@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Referral;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
  * Inviata agli admin quando il cliente conferma di aver ricevuto il servizio.
  * La referenza conta già: l'admin può annullarla se qualcosa non torna.
  */
-class ReferralClientConfirmedNotification extends Notification
+class ReferralClientConfirmedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Conversation;
 use App\Models\User;
+use App\Services\EmailPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -21,12 +22,26 @@ class NewMessageNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        // Con il riepilogo settimanale acceso, l'email arriva solo a chi la vuole per ogni messaggio.
-        $instant = $notifiable instanceof \App\Models\User
-            ? \App\Services\EmailPreferences::wantsInstantMessages($notifiable)
-            : true;
+        return $this->deservesEmail($notifiable) ? ['mail', 'database', 'web_push'] : ['database', 'web_push'];
+    }
 
-        return $instant ? ['mail', 'database', 'web_push'] : ['database', 'web_push'];
+    /**
+     * L'email parte per il primo messaggio non letto della conversazione; i successivi non ne
+     * generano altre finché la persona non legge, salvo che ne voglia una per ogni messaggio
+     * o che dall'ultimo messaggio non letto sia passato un giorno.
+     */
+    private function deservesEmail(object $notifiable): bool
+    {
+        if (! $notifiable instanceof User || EmailPreferences::wantsInstantMessages($notifiable)) {
+            return true;
+        }
+
+        $readAt = $this->conversation->participants()->whereKey($notifiable->id)->first()?->pivot->last_read_at;
+
+        return $this->conversation->messages()->where('user_id', '!=', $notifiable->id)
+            ->where('created_at', '>', now()->subDay())
+            ->when($readAt, fn ($q) => $q->where('created_at', '>', $readAt))
+            ->count() <= 1;
     }
 
     public function toWebPush(object $notifiable): array
@@ -46,19 +61,19 @@ class NewMessageNotification extends Notification implements ShouldQueue
         $preview = mb_strimwidth($this->messagePreview, 0, 120, '…');
 
         return (new MailMessage)
-            ->subject('Nuovo messaggio da ' . $this->sender->name)
-            ->greeting('Ciao ' . $notifiable->name . '!')
-            ->line($this->sender->name . ' ti ha inviato un messaggio su Kommunity.')
+            ->subject(__('activity.message_title', ['name' => $this->sender->name]))
+            ->greeting(__('digest.greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
+            ->line(__('activity.message_text', ['name' => $this->sender->name]))
             ->line('"' . $preview . '"')
-            ->action('Leggi e rispondi', $url)
-            ->salutation('Il team Kommunity');
+            ->action(__('activity.message_cta'), $url)
+            ->salutation(__('kmatch.mail_salutation'));
     }
 
     public function toArray(object $notifiable): array
     {
         return [
             'type'       => 'new_message',
-            'title'      => 'Nuovo messaggio da ' . $this->sender->name,
+            'title'      => __('activity.message_title', ['name' => $this->sender->name]),
             'body'       => mb_strimwidth($this->messagePreview, 0, 80, '…'),
             'url'        => route('conversations.show', $this->conversation),
             'icon'       => '💬',

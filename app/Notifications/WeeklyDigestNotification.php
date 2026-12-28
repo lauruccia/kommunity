@@ -73,6 +73,10 @@ class WeeklyDigestNotification extends Notification implements ShouldQueue
             $mail->line(trans_choice('digest.open_matches', $d['open_matches'], ['n' => $d['open_matches']]));
         }
 
+        if (($d['favors'] ?? 0) > 0) {
+            $mail->line(trans_choice('digest.favors', $d['favors'], ['n' => $d['favors']]) . ' [' . __('digest.favors_cta') . '](' . route('kmatch.favors') . ')');
+        }
+
         return $mail
             ->action(__('digest.cta'), route('dashboard'))
             ->line(__('digest.footer_hint'))

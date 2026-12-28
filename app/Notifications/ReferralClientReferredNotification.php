@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Referral;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
  * Inviata al CLIENTE segnalato quando il segnalatore lo collega a un professionista.
  * "Francesco ti ha consigliato a <professionista>."
  */
-class ReferralClientReferredNotification extends Notification
+class ReferralClientReferredNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 

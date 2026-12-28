@@ -12,6 +12,8 @@ return [
     'board_offer'        => 'Offers',
     'events_title'       => 'Upcoming events',
     'open_matches'       => '{1} You also have 1 K-Match waiting for you.|[2,*] You also have :n K-Matches waiting for you.',
+    'favors'             => '{1} There is 1 person you can return a favour to.|[2,*] There are :n people you can return a favour to.',
+    'favors_cta'         => 'See whom to introduce',
     'cta'                => 'Open Kommunity',
     'footer_hint'        => 'You get this summary once a week, only when there is something new.',
     'push_title'         => 'Your week in the Planet',

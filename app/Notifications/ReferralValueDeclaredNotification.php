@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Referral;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
  * Inviata al cliente e al segnalatore quando il professionista segna il lavoro
  * come concluso: manca solo la conferma del cliente.
  */
-class ReferralValueDeclaredNotification extends Notification
+class ReferralValueDeclaredNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -21,7 +22,7 @@ class ReferralValueDeclaredNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database', 'web_push'];
+        return ['mail', 'database', 'web_push'];
     }
 
     /** Al cliente si chiede la conferma, al segnalatore si dà solo la notizia. */
@@ -55,6 +56,8 @@ class ReferralValueDeclaredNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
+            ->greeting(__('digest.greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
+            ->salutation(__('kmatch.mail_salutation'))
             ->subject(__('push.referral_declared_title'))
             ->line($this->body($notifiable))
             ->action(__('referrals.actions.view'), $this->url($notifiable));

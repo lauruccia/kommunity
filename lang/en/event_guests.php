@@ -68,6 +68,8 @@ return [
     'mail_after_more'        => 'Kommunity is a network of professionals who meet, introduce useful people to each other and exchange referrals. If you would like to be part of it, your application is already filled in: add your phone number and send it.',
     'mail_after_cta'         => 'Open my application',
     'mail_after_last'        => 'We won\'t write to you again about this meeting.',
+    'mail_changed_subject'   => 'The meeting has changed: :event',
+    'mail_changed_line'      => 'The date, place or link of ":event" has been updated. Here are the right ones:',
     'mail_cancelled_subject' => 'Meeting cancelled: :event',
     'mail_cancelled_line'    => 'The meeting ":event" (:when) has been cancelled. You don\'t need to do anything.',
     'mail_member_subject'    => 'You already have an account: :event',

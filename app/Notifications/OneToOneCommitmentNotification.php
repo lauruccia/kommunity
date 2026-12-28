@@ -10,10 +10,10 @@ use Illuminate\Notifications\Notification;
 
 /**
  * Primo passo dopo il 1:1:
- * - created: a chi lo riceve, appena scritto (solo campanella e push)
+ * - created: a chi lo riceve, appena scritto
  * - due:     a chi l'ha scritto, il giorno scelto
  * - ask:     a chi lo riceve, una settimana dopo ("com'è andata?")
- * - kept:    a chi l'ha scritto, quando l'altro conferma (solo campanella e push)
+ * - kept:    a chi l'ha scritto, quando l'altro conferma
  */
 class OneToOneCommitmentNotification extends Notification implements ShouldQueue
 {
@@ -34,9 +34,7 @@ class OneToOneCommitmentNotification extends Notification implements ShouldQueue
 
     public function via(object $notifiable): array
     {
-        return in_array($this->stage, [self::DUE, self::ASK], true)
-            ? ['mail', 'database', 'web_push']
-            : ['database', 'web_push'];
+        return ['mail', 'database', 'web_push'];
     }
 
     private function params(object $notifiable): array

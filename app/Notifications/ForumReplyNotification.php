@@ -16,11 +16,13 @@ class ForumReplyNotification extends Notification implements ShouldQueue
     public function __construct(
         private readonly ForumThread $thread,
         private readonly ForumPost $post,
+        public readonly bool $ownThread = true,
+        public readonly bool $withMail = true,
     ) {}
 
     public function via(object $notifiable): array
     {
-        return ['mail', 'database'];
+        return $this->withMail ? ['mail', 'database'] : ['database'];
     }
 
     public function toMail(object $notifiable): MailMessage
@@ -30,19 +32,19 @@ class ForumReplyNotification extends Notification implements ShouldQueue
         $preview = mb_strimwidth(strip_tags($this->post->content), 0, 120, '…');
 
         return (new MailMessage)
-            ->subject($replier->name . ' ha risposto nel forum: ' . $this->thread->title)
-            ->greeting('Ciao ' . $notifiable->name . '!')
-            ->line($replier->name . ' ha risposto alla tua discussione **"' . $this->thread->title . '"**.')
+            ->subject(__('activity.forum_reply_subject', ['name' => $replier->name, 'title' => $this->thread->title]))
+            ->greeting(__('digest.greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
+            ->line(__($this->ownThread ? 'activity.forum_reply_own' : 'activity.forum_reply_followed', ['name' => $replier->name, 'title' => $this->thread->title]))
             ->line('"' . $preview . '"')
-            ->action('Leggi la risposta', $url)
-            ->salutation('Il team Kommunity');
+            ->action(__('activity.forum_reply_cta'), $url)
+            ->salutation(__('kmatch.mail_salutation'));
     }
 
     public function toArray(object $notifiable): array
     {
         return [
             'type'  => 'forum_reply',
-            'title' => $this->post->user->name . ' ha risposto nel forum',
+            'title' => __('activity.forum_reply_bell', ['name' => $this->post->user->name]),
             'body'  => mb_strimwidth($this->thread->title, 0, 80, '…'),
             'url'   => route('forum.show', $this->thread),
             'icon'  => '💬',

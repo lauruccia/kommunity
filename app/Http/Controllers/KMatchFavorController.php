@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\KMatchFavor;
 use App\Models\User;
+use App\Notifications\ActivityNotification;
+use App\Services\Activity;
 use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\ReturnFavor;
 use Illuminate\Contracts\View\View;
@@ -58,6 +60,9 @@ class KMatchFavorController extends Controller
 
         $team = $data['action'] === 'team';
         $favors->close($me, (int) $user->id, $team ? KMatchFavor::TEAM : KMatchFavor::SKIPPED, $team ? ($data['request'] ?? null) : null);
+        if ($team) {
+            Activity::tellAdmins(new ActivityNotification('favor_team', ['member' => $request->user()->name, 'name' => $user->name], url('/admin/favors'), null, '🔄'));
+        }
 
         return redirect()->route('kmatch.favors')->with('success', __('kmatch_favor.' . ($team ? 'team_done' : 'skip_done'), ['name' => $user->name]));
     }

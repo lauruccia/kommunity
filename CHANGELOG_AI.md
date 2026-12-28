@@ -15,6 +15,15 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — Email per ogni attività e riepilogo del giorno
+- File NUOVI: `app/Notifications/{ActivityNotification,DailyActivityNotification}.php`, `app/Services/{Activity,DailyActivity}.php`, `app/Observers/{EventObserver,OutcomeObserver}.php`, `app/Console/Commands/SendDailyActivity.php`, `lang/{it,en}/activity.php`, migration `2026_12_28_300001_add_daily_digest_flag`, `riepilogo_del_giorno.sql`, `tests/Feature/ActivityEmailsTest.php`
+- File modificati: `EmailPreferences`, `PlanetDigest`, `EventGuests`, `EventAcquaintances`, `AppServiceProvider`, controller di messaggi, forum, eventi, profilo, abbonamenti e favori, `KMatchMaintenance`, `SendWeeklyDigest`, notifiche di messaggi, forum, referenze, primi passi, eventi e riepilogo settimanale, viste `profile/notifications` e `planet-admin/_comunicazioni`, `routes/console.php`, file di lingua, `NetworkingFeaturesTest`, `FirstStepsTest`
+- Cosa è cambiato: email immediata per il primo messaggio non letto di una conversazione (prima, con il riepilogo settimanale acceso, solo a chi lo chiedeva); email per referenza presa in carico, conclusa, confermata, annullata; conferma di iscrizione, cambio di data o luogo e annullamento degli eventi anche da /admin; risposte nel forum a chi ha partecipato; risposta allo scambio video; primi passi; proposte, suggerimenti e abbonamenti (richiesta agli admin, esito al membro); match da approvare e richieste sui favori agli admin.
+- Riepilogo del giorno (flag `daily_digest`, `kommunity:daily-activity` alle 18:30): chat, forum, bacheca, eventi, nuovi membri, iscrizioni ai propri eventi. Solo ciò che è successo dopo l'ultima visita, massimo una email al giorno, categoria `daily`.
+- Restano senza email per riservatezza: "Mi interessa" non ricambiato, match rifiutato, "Regala un incontro" rifiutato.
+- Motivazione: richiesta di Laura
+- SQL eseguito: DA ESEGUIRE `riepilogo_del_giorno.sql` (solo per il riepilogo del giorno)
+
 ## 2026-12-28 — La tua rete: leggibile anche con centinaia di membri
 - File NUOVI: vista `kmatch/_network_via`
 - File modificati: `KMatchNetworkController`, `NetworkMap`, `PersonCards` (`reasons()` pubblico), viste `kmatch/network`, `one-to-ones/show`, `lang/{it,en}/kmatch_network.php`, `KMatchNetworkTest`

@@ -77,6 +77,12 @@ Schedule::command('kommunity:weekly-digest')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Riepilogo del giorno: ogni sera alle 18:30, solo con novità non ancora viste (flag daily_digest) ──
+Schedule::command('kommunity:daily-activity')
+    ->dailyAt('18:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Incontro online del mese: ogni giorno controlla se è ora di creare l'evento (flag monthly_meeting) ──
 Schedule::command('kommunity:monthly-meeting')
     ->dailyAt('07:30')

@@ -29,7 +29,7 @@
                 <input id="kpa-when" type="datetime-local" name="send_at" class="kx-input" style="color-scheme:dark;" min="{{ now()->format('Y-m-d\TH:i') }}" value="{{ old('send_at') }}">
                 <p class="kx-muted kx-small" style="margin:.35rem 0 0;">{{ __('planet_admin.send_at_help') }}</p>
             </div>
-            <label class="kpa-check kx-field"><input type="checkbox" name="sent_by_email" value="1" @checked(old('sent_by_email'))> {{ __('planet_admin.announcement_email') }}</label>
+            <label class="kpa-check kx-field"><input type="checkbox" name="sent_by_email" value="1" @checked(old('_token') ? old('sent_by_email') : true)> {{ __('planet_admin.announcement_email') }}</label>
             <button type="submit" class="kx-btn kx-btn-primary">{{ __('planet_admin.announcement_send') }}</button>
         </form>
     </section>

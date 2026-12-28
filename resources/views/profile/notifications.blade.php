@@ -17,6 +17,7 @@
                 <h2>{{ __('email_prefs.section_email') }}</h2>
                 @foreach ($categories as $category)
                     @continue($category === 'digest' && ! \App\Services\Features::enabled('weekly_digest') && ! \App\Services\Features::enabled('member_reactivation') && ! \App\Services\Features::enabled('profile_reminders'))
+                    @continue($category === 'daily' && ! \App\Services\Features::enabled(\App\Services\DailyActivity::FLAG))
                     @continue($category === 'contacts' && ! \App\Services\Features::enabled('my_contacts'))
                     <label class="km-toggle-row">
                         <input type="hidden" name="email[{{ $category }}]" value="0">
@@ -26,7 +27,7 @@
                             <span>{{ __('email_prefs.cat_' . $category . '_help') }}</span>
                         </div>
                     </label>
-                    @if ($category === 'messages' && \App\Services\Features::enabled('weekly_digest'))
+                    @if ($category === 'messages')
                         <label class="km-toggle-row" style="margin-left:1.6rem;">
                             <input type="hidden" name="messages_instant" value="0">
                             <input type="checkbox" name="messages_instant" value="1" @checked($prefs['messages_instant'] ?? false)>

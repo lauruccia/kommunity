@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\KMatch\KMatchScorer;
 use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\MemberNetwork;
+use App\Services\KMatch\ReturnFavor;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -31,7 +32,7 @@ class PlanetDigest
     private ?KMatchService $kmatch = null;
 
     /**
-     * @return array{planet: ?string, new_members: Collection, board: Collection, events: Collection, unread: Collection, unread_total: int, open_matches: int, network: Collection}
+     * @return array{planet: ?string, new_members: Collection, board: Collection, events: Collection, unread: Collection, unread_total: int, open_matches: int, network: Collection, favors: int}
      */
     public function forUser(User $user, int $days = self::DAYS): array
     {
@@ -46,6 +47,7 @@ class PlanetDigest
             'unread'       => $unread = $this->unreadBySender($user),
             'unread_total' => (int) $unread->sum('count'),
             'open_matches' => $this->openMatches($user),
+            'favors'       => $this->openFavors($user),
             'network'      => $this->networkGrowth($user, $since),
         ];
     }
@@ -198,6 +200,16 @@ class PlanetDigest
                 return $count > 0 ? (object) ['name' => $other->name, 'count' => $count, 'url' => route('one-to-ones.show', $oto) . '#rete'] : null;
             })
             ->filter()->unique('name')->take($limit)->values();
+    }
+
+    /** Favori da ricambiare (flag kmatch_favors). */
+    public function openFavors(User $user): int
+    {
+        if (! KMatchService::enabled($user) || ! ReturnFavor::enabled() || ! Features::allows(ReturnFavor::FLAG, $user)) {
+            return 0;
+        }
+
+        return app(ReturnFavor::class)->owed((int) $user->id)->count();
     }
 
     /** Match K-Match ancora da vedere o da contattare. */

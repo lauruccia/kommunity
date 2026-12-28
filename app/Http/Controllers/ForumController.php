@@ -7,8 +7,10 @@ use App\Models\ForumCategoryProposal;
 use App\Models\ForumPost;
 use App\Models\ForumThread;
 use App\Models\User;
+use App\Notifications\ActivityNotification;
 use App\Notifications\ForumReplyNotification;
 use Illuminate\Contracts\View\View;
+use App\Services\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -158,6 +160,7 @@ class ForumController extends Controller
             'description' => $data['description'] ?? null,
             'status' => 'pending',
         ]);
+        Activity::tellAdmins(new ActivityNotification('category_new', ['member' => $request->user()->name, 'name' => $data['name']], url('/admin/forum-category-proposals'), null, '💡'));
 
         return back()->with('status', 'forum-category-proposed');
     }
@@ -203,14 +206,32 @@ class ForumController extends Controller
             'content' => $data['content'],
         ]);
 
-        // Notifica l'autore del thread (se non è lo stesso che ha risposto)
-        if ($thread->user_id !== $request->user()->id) {
-            $post->load('user');
-            $threadAuthor = User::find($thread->user_id);
-            $threadAuthor?->notify(new ForumReplyNotification($thread, $post));
-        }
+        $post->load('user');
+        $this->notifyReply($thread, $post, $parent);
 
         return back()->with('status', 'thread-replied');
+    }
+
+    /**
+     * Avvisa chi ha aperto la discussione, chi ha scritto il messaggio a cui si risponde e chi
+     * ha già partecipato. Questi ultimi ricevono al massimo un'email al giorno per discussione.
+     */
+    private function notifyReply(ForumThread $thread, ForumPost $post, ?ForumPost $parent): void
+    {
+        $authorId = (int) $thread->user_id;
+        $ids = ForumPost::query()->where('forum_thread_id', $thread->id)->distinct()->pluck('user_id')->push($authorId)
+            ->map(fn ($id) => (int) $id)->unique()->reject(fn (int $id) => $id === (int) $post->user_id);
+
+        foreach (User::query()->whereKey($ids)->with('memberProfile')->get() as $user) {
+            // Chi nel frattempo è passato a un altro Pianeta non potrebbe aprire la discussione
+            $planetId = $user->memberProfile?->active_chapter_id;
+            $direct = $user->id === $authorId || $user->id === (int) $parent?->user_id;
+            if (! $direct && $thread->chapter_id && $planetId && (int) $planetId !== (int) $thread->chapter_id) {
+                continue;
+            }
+            $mail = $direct || Cache::add("forum_reply_mail:{$thread->id}:{$user->id}", true, now()->addDay());
+            Activity::tell($user, new ForumReplyNotification($thread, $post, $user->id === $authorId, $mail));
+        }
     }
 
     private function abortIfThreadOutsideActivePlanet(ForumThread $thread, User $user): void

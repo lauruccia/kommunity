@@ -12,7 +12,9 @@ use App\Models\EventInvitation;
 use App\Models\Profession;
 use App\Models\Region;
 use App\Models\User;
+use App\Notifications\ActivityNotification;
 use App\Notifications\EventInvitationNotification;
+use App\Services\Activity;
 use App\Support\PlanetAccess;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -549,7 +551,8 @@ class EventController extends Controller
 
         $status = $validated['status'];
 
-        $flashStatus = DB::transaction(function () use ($event, $request, $status): string {
+        $newlyAttending = false;
+        $flashStatus = DB::transaction(function () use ($event, $request, $status, &$newlyAttending): string {
             $lockedEvent = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             abort_unless($lockedEvent->is_published, 404);
 
@@ -582,8 +585,14 @@ class EventController extends Controller
                 ->whereNull('accepted_at')
                 ->update(['status' => 'accepted', 'accepted_at' => now()]);
 
+            $newlyAttending = $isAttendingStatus && ! $wasAttending;
+
             return 'event-response-updated';
         });
+
+        if ($newlyAttending && $event->starts_at?->isFuture()) {
+            Activity::tell($request->user(), new ActivityNotification('event_registered', [], route('events.show', $event), 'events', '📅', $event));
+        }
 
         if ($flashStatus === 'event-cancelled-closed') {
             return back()->with('error', __('events.error_cancelled'));
@@ -607,26 +616,8 @@ class EventController extends Controller
     {
         $this->authorize('cancel', $event);
 
-        $wasCancelled = $event->status === 'cancelled';
-
+        // Iscritti e ospiti li avvisa EventObserver
         $event->update(['status' => 'cancelled']);
-
-        // Avvisa gli iscritti (una sola volta, solo per eventi non ancora passati)
-        if (! $wasCancelled && $event->starts_at?->isFuture()) {
-            $event->attendingRegistrations()->with('user')->get()
-                ->pluck('user')->filter()
-                ->reject(fn ($u) => $u->id === $request->user()->id)
-                ->each(function ($u) use ($event): void {
-                    try {
-                        $u->notify(new \App\Notifications\EventCancelledNotification($event));
-                    } catch (\Throwable $e) {
-                        report($e);
-                    }
-                });
-            if ($event->guests_open) {
-                app(\App\Services\EventGuests::class)->notifyCancelled($event);
-            }
-        }
 
         return back()->with('status', 'event-cancelled');
     }

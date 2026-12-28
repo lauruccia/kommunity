@@ -6,6 +6,8 @@ use App\Enums\PaymentMethod;
 use App\Enums\SubscriptionStatus;
 use App\Models\MemberSubscription;
 use App\Models\SubscriptionPlan;
+use App\Notifications\ActivityNotification;
+use App\Services\Activity;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -64,6 +66,7 @@ class SubscriptionController extends Controller
             'payment_notes'     => $validated['payment_notes'] ?? null,
             'requested_at'      => now(),
         ]);
+        Activity::tellAdmins(new ActivityNotification('subscription_new', ['member' => $user->name, 'plan' => $plan->name], url('/admin/member-subscriptions'), null, '💳'));
 
         return redirect()->route('subscriptions.index')
             ->with('success', 'Richiesta inviata! Il tuo abbonamento verrà attivato dopo la verifica del pagamento.');

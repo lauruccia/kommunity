@@ -295,21 +295,35 @@ class NetworkingFeaturesTest extends TestCase
         Notification::assertNotSentTo($me, WeeklyDigestNotification::class);
     }
 
-    public function test_message_email_goes_to_the_digest_unless_user_wants_it_instantly(): void
+    public function test_one_email_per_conversation_until_it_is_read_unless_user_wants_them_all(): void
     {
+        Notification::fake();
+        $this->flag('weekly_digest');
         $user = $this->member('Laura');
         $sender = $this->member('Marco');
-        $conv = Conversation::query()->create(['subject' => 'x']);
-        $n = new NewMessageNotification($conv, $sender, 'ciao');
+        $emails = fn () => Notification::sent($user, NewMessageNotification::class, fn ($n, $channels) => in_array('mail', $channels, true))->count();
 
-        $this->assertContains('mail', $n->via($user)); // riepilogo spento: come prima
+        $this->actingAs($sender)->post(route('conversations.start'), ['recipient_id' => $user->id, 'message' => 'Ciao!'])->assertRedirect();
+        $this->assertSame(1, $emails());
+        $conv = Conversation::query()->firstOrFail();
+        $write = fn () => $this->actingAs($sender)->post(route('conversations.messages.store', $conv), ['body' => 'Ancora io'])->assertRedirect();
+        $write();
+        $this->assertSame(1, $emails(), 'Il secondo messaggio non letto non manda un\'altra email');
+        Notification::assertSentToTimes($user, NewMessageNotification::class, 2);
 
-        $this->flag('weekly_digest');
-        $this->assertNotContains('mail', $n->via($user));
-        $this->assertContains('web_push', $n->via($user));
+        $this->travel(5)->minutes();
+        $this->actingAs($user)->get(route('conversations.show', $conv))->assertOk();
+        $this->travel(5)->minutes();
+        $write();
+        $this->assertSame(2, $emails(), 'Dopo la lettura si riparte');
+
+        $this->travel(25)->hours();
+        $write();
+        $this->assertSame(3, $emails(), 'Dopo un giorno senza lettura, un\'altra email');
 
         $this->actingAs($user)->patch(route('profile.notifications.update'), ['email' => ['messages' => 1], 'messages_instant' => 1])->assertRedirect();
-        $this->assertContains('mail', $n->via($user->fresh()));
+        $write();
+        $this->assertSame(4, $emails());
     }
 
     // ── 7. Riattivazione silenziosi ────────────────────────────────────────

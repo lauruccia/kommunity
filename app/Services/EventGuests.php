@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\EventGuest;
 use App\Models\MembershipApplication;
 use App\Models\User;
+use App\Notifications\ActivityNotification;
 use App\Notifications\EventGuestNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -93,8 +94,22 @@ class EventGuests
             return false;
         }
         $this->notify($guest, EventGuestNotification::CONFIRMED);
+        if ($guest->wasRecentlyCreated) {
+            Activity::tell($inviter, new ActivityNotification('event_guest_joined', ['name' => $guest->name, 'event' => $event->title], route('events.show', $event), 'events', '🎟️'));
+        }
 
         return true;
+    }
+
+    /** Data, luogo o collegamento sono cambiati. */
+    public function notifyChanged(Event $event): void
+    {
+        foreach ($event->guests()->with('event')->get() as $guest) {
+            if ($event->wasChanged('starts_at')) {
+                $guest->update(['reminder_sent_at' => null]);
+            }
+            $this->notify($guest, EventGuestNotification::CHANGED);
+        }
     }
 
     public function notifyCancelled(Event $event): void

@@ -27,6 +27,7 @@ class EmailPreferences
         'matches',
         'recap',
         'digest',
+        'daily',
         'contacts',
     ];
 
@@ -57,6 +58,8 @@ class EmailPreferences
         Notifications\GiftMeetingNotification::class             => 'matches',
         Notifications\KMatchTableNotification::class             => 'matches',
         Notifications\PlanetStarNotification::class              => 'matches',
+        Notifications\EventAcquaintanceNotification::class       => 'events',
+        Notifications\DailyActivityNotification::class           => 'daily',
         Notifications\MonthlyRecapNotification::class            => 'recap',
         Notifications\WeeklyDigestNotification::class            => 'digest',
         Notifications\ReactivationNudgeNotification::class       => 'digest',
@@ -64,11 +67,15 @@ class EmailPreferences
         Notifications\ContactReminderNotification::class         => 'contacts',
     ];
 
-    /** Chiave in email_preferences: "voglio anche un'email per ogni messaggio". */
+    /** Chiave in email_preferences: "voglio un'email per ogni messaggio", non solo per il primo non letto. */
     public const MESSAGES_INSTANT = 'messages_instant';
 
     public static function categoryFor(object $notification): ?string
     {
+        if ($notification instanceof Notifications\ActivityNotification) {
+            return $notification->category;
+        }
+
         return self::MAP[$notification::class] ?? null;
     }
 
@@ -81,15 +88,11 @@ class EmailPreferences
 
     /**
      * Email per ogni singolo messaggio privato?
-     * Con il riepilogo settimanale acceso i messaggi arrivano raggruppati lì,
-     * salvo che l'utente chieda anche l'email immediata.
+     * Se no, un'email sola per conversazione finché i messaggi non vengono letti
+     * (vedi NewMessageNotification), oltre al riepilogo settimanale.
      */
     public static function wantsInstantMessages(User $user): bool
     {
-        if (! Features::enabled('weekly_digest')) {
-            return true;
-        }
-
         return (bool) (($user->email_preferences ?? [])[self::MESSAGES_INSTANT] ?? false);
     }
 

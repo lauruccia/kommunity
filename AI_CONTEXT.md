@@ -98,6 +98,7 @@ Data: 2026-07-20 — Card `/card/{slug}`: riscritti i testi della sezione ammiss
 Data precedente: 2026-07-09 — Candidature di ammissione (`MembershipApplication`): form pubblico premium su card (`/card/{slug}`, sezione @guest in 6 lingue) e homepage (#candidatura, campo "chi ti ha fatto conoscere"), rotta `POST /candidatura` (throttle+honeypot), approvazione/rifiuto in Filament `/admin/membership-applications` (approva = crea User verificato + iscrive al Pianeta scelto + email "imposta password"; pianeta di default: attivo del proprietario card, o Kosmos da home). Nuova tabella `membership_applications` (in produzione: eseguire `membership_applications.sql` in phpMyAdmin). Lang: `application.php` (it/en) + chiavi `push.membership_application_*`. Dettagli in `CHANGELOG_AI.md`.
 
 ## Ultima analisi
+- 2026-12-28: email per ogni attività (`ActivityNotification` con testi in `lang/*/activity.php`, inviata con `App\Services\Activity`; `EventObserver` e `OutcomeObserver` avvisano anche per le modifiche da /admin) e riepilogo del giorno (`daily_digest`). Ogni nuova notifica va aggiunta a `EmailPreferences::MAP`.
 Data: 2026-06-10
 Cosa è stato analizzato: struttura completa del progetto (46 modelli, controller, 30 risorse Filament, enums, policies, services, observers, rotte, viste, 42 migrazioni)
 Decisioni prese: file di contesto AI aggiornati con dati reali scansionati dal repository

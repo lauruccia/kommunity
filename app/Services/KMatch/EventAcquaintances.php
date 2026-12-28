@@ -84,7 +84,8 @@ class EventAcquaintances
 
         // Un solo avviso, e solo se l'altra persona non ha ancora risposto
         if ($met && $row->wasRecentlyCreated && ! $other) {
-            $this->kmatch->notifyUser($otherId, new EventAcquaintanceNotification($event, User::find($userId)));
+            $first = EventAcquaintance::query()->where(['event_id' => $event->id, 'other_id' => $otherId, 'met' => true])->count() === 1;
+            $this->kmatch->notifyUser($otherId, new EventAcquaintanceNotification($event, User::find($userId), $first));
         }
 
         return $met && $other?->met === true;

@@ -2,6 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Models\MemberMatchSuggestion;
+use App\Notifications\ActivityNotification;
+use App\Services\Activity;
 use App\Services\KMatch\IntroductionOutcomes;
 use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\MatchRhythm;
@@ -29,6 +32,11 @@ class KMatchMaintenance extends Command
         $s = $kmatch->maintenance();
         $news = $outcomes->track();
         $dates = $rhythm->notifyNext();
+        // I match in attesa non arrivano a nessuno finché un admin non li approva
+        $waiting = MemberMatchSuggestion::query()->pending();
+        if ((clone $waiting)->where('created_at', '>=', now()->subDay())->exists()) {
+            Activity::tellAdmins(new ActivityNotification('matches_waiting', ['n' => $waiting->count()], url('/admin/member-match-suggestions'), null, '🤝'));
+        }
         $this->info("Promemoria: {$s['reminded']}, scaduti: {$s['expired']}, sostituiti: {$s['replaced']}, completati: {$s['completed']}, seguito delle presentazioni: {$news}, prossimo match: {$dates}.");
 
         return self::SUCCESS;

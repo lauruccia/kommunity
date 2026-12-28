@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\MemberMatch;
+use App\Services\Activity;
 use App\Services\KMatch\KMatchService;
 use App\Models\User;
 use App\Notifications\NewMessageNotification;
@@ -236,7 +237,7 @@ class ConversationController extends Controller
             // Notifica il destinatario
             $sender = $request->user();
             $recipient = User::find($recipientId);
-            $recipient?->notify(new NewMessageNotification($conversation, $sender, $message));
+            Activity::tell($recipient, new NewMessageNotification($conversation, $sender, $message));
 
             // K-Match: il primo messaggio tra due persone abbinate = "contattato".
             $kmatch = MemberMatch::query()
@@ -277,7 +278,8 @@ class ConversationController extends Controller
         $conversation->participants()
             ->where('users.id', '!=', $sender->id)
             ->get()
-            ->each(fn (User $participant) => $participant->notify(
+            ->each(fn (User $participant) => Activity::tell(
+                $participant,
                 new NewMessageNotification($conversation, $sender, $data['body'])
             ));
 

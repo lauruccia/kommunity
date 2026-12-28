@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Models\Referral;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
@@ -11,7 +12,7 @@ use Illuminate\Notifications\Notification;
  * Inviata al segnalatore quando il cliente (o un admin) conferma la referenza:
  * i punti sono già in classifica.
  */
-class ReferralConfirmedNotification extends Notification
+class ReferralConfirmedNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
@@ -21,7 +22,7 @@ class ReferralConfirmedNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database', 'web_push'];
+        return ['mail', 'database', 'web_push'];
     }
 
     public function toWebPush(object $notifiable): array
@@ -37,6 +38,8 @@ class ReferralConfirmedNotification extends Notification
     public function toMail(object $notifiable): MailMessage
     {
         return (new MailMessage)
+            ->greeting(__('digest.greeting', ['name' => explode(' ', trim($notifiable->name))[0]]))
+            ->salutation(__('kmatch.mail_salutation'))
             ->subject(__('push.referral_confirmed_title'))
             ->line(__('push.referral_confirmed_body', ['client' => $this->referral->client?->name ?? '—', 'points' => \App\Services\ReferralScoreService::PUNTI_BASE]))
             ->action(__('referrals.tabs.leaderboard'), route('referrals.index', ['tab' => 'classifica']));

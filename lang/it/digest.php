@@ -12,6 +12,8 @@ return [
     'board_offer'        => 'Offre',
     'events_title'       => 'Prossimi eventi',
     'open_matches'       => '{1} Hai anche 1 match K-Match che ti aspetta.|[2,*] Hai anche :n match K-Match che ti aspettano.',
+    'favors'             => '{1} C\'è 1 persona a cui puoi ricambiare un favore.|[2,*] Ci sono :n persone a cui puoi ricambiare un favore.',
+    'favors_cta'         => 'Vedi chi presentare',
     'cta'                => 'Apri Kommunity',
     'footer_hint'        => 'Ricevi questo riepilogo una volta a settimana, solo quando ci sono novità.',
     'push_title'         => 'La tua settimana nel Pianeta',
