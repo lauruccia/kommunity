@@ -154,7 +154,7 @@ class KMatchNetworkController extends Controller
             'perPage'     => self::PER_PAGE,
             'totals'      => array_map('count', $circles),
             'counts'      => $counts,
-            'map'         => NetworkMap::build(array_keys($circles['first']), $opens, $people),
+            'map'         => NetworkMap::build($circles, array_map('count', $opens), $people),
             'people'      => $people,
             'filters'     => $filters,
             'opens'       => array_map('count', $opens),

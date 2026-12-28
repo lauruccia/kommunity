@@ -347,9 +347,10 @@ class KMatchNetworkTest extends TestCase
         };
         $page = $this->get(route('kmatch.network'))->assertOk()->assertSee('id="kn-map"', false);
         $map = $page->viewData('map');
-        // Nel disegno solo chi conosco, con il numero di persone che può presentarmi
-        $this->assertSame([$a->id => 2, $b->id => 1], array_map(fn ($n) => $n['opens'], $map['nodes']));
-        $this->assertEqualsCanonicalizing([$l1->id, $l2->id], $map['opens'][$a->id]);
+        // Ognuno sta dietro chi lo può presentare
+        $this->assertCount(5, $map['nodes']);
+        $this->assertSame([2, 1], [$map['nodes'][$a->id]['opens'], $map['nodes'][$b->id]['opens']]);
+        $this->assertSame([$a->id, $a->id, $b->id], [$map['nodes'][$l1->id]['via'], $map['nodes'][$l2->id]['via'], $map['nodes'][$f->id]['via']]);
         $this->assertSame([['name' => 'Avvocato', 'n' => 2], ['name' => 'Fotografo', 'n' => 1]], $page->viewData('byProfession')->values()->all());
         $this->assertSame([$a->id => 2, $b->id => 1], $page->viewData('byFriend'));
 
@@ -390,9 +391,12 @@ class KMatchNetworkTest extends TestCase
         $all = $this->get(route('kmatch.network', ['mostra' => 60]))->assertOk()->assertDontSee('id="kn-more"', false);
         $this->assertCount(44, $all->viewData('rows'));
 
-        // Il disegno resta a 10 posti: 9 persone e "+5"
+        // Nel disegno 9 amici con la foto grande e "+5", e tutte le 50 persone: con la foto o come punto
         $map = $page->viewData('map');
-        $this->assertSame([9, 5, 18], [count($map['nodes']), $map['more']['n'], count($map['opens'][$friends[0]->id])]);
+        $byCircle = collect($map['nodes'])->groupBy('circle');
+        $this->assertSame([9, 5, 50], [$byCircle['first']->count(), $map['more']['n'], $byCircle['second']->count()]);
+        $this->assertSame([28], $byCircle['first']->pluck('r')->unique()->all());
+        $this->assertSame(['foto', 'punto'], $byCircle['second']->map(fn ($n) => $n['r'] >= 20 ? 'foto' : 'punto')->unique()->values()->all());
 
         // Chi ha già una richiesta in corso non viene consigliato
         $this->post(route('kmatch.introductions.store'), ['target_id' => $suggested[0], 'introducer_id' => $friends[0]->id, 'message' => 'Ciao'])->assertRedirect();

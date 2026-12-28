@@ -24,6 +24,12 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 - Motivazione: richiesta di Laura
 - SQL eseguito: DA ESEGUIRE `riepilogo_del_giorno.sql` (solo per il riepilogo del giorno)
 
+## 2026-12-28 — La tua rete: di nuovo tutta la rete nel disegno
+- File modificati: `NetworkMap`, `KMatchNetworkController`, vista `kmatch/network`, `lang/{it,en}/kmatch_network.php`, `KMatchNetworkTest`
+- Cosa è cambiato: tornano i tre cerchi sempre visibili e i tre numeri a lato. Chi si conosce ha sempre la foto grande con "+N" persone che apre; le altre foto entrano finché c'è posto, poi ogni persona è un punto. Toccando chi si conosce si accende tutto il suo ramo, toccando gli altri la strada per raggiungerli. Schede, consigliati, elenco e filtri non cambiano.
+- Motivazione: Laura preferiva il disegno di prima, che dà l'idea del moltiplicatore di relazioni
+- SQL eseguito: no, non serve
+
 ## 2026-12-28 — La tua rete: leggibile anche con centinaia di membri
 - File NUOVI: vista `kmatch/_network_via`
 - File modificati: `KMatchNetworkController`, `NetworkMap`, `PersonCards` (`reasons()` pubblico), viste `kmatch/network`, `one-to-ones/show`, `lang/{it,en}/kmatch_network.php`, `KMatchNetworkTest`
