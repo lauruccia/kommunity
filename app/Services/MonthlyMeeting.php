@@ -46,6 +46,8 @@ class MonthlyMeeting
             'status'        => $public ? 'published' : 'draft',
             'is_published'  => $public,
             'audience_type' => 'all',
+            // Vale solo con il flag event_guests acceso
+            'guests_open'   => (bool) (int) ($s['ospiti'] ?? 1),
         ]);
 
         return $event->wasRecentlyCreated ? $event : null;

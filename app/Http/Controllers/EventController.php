@@ -567,7 +567,7 @@ class EventController extends Controller
             if (
                 $isAttendingStatus && ! $wasAttending
                 && $lockedEvent->capacity !== null
-                && $lockedEvent->attendingRegistrations()->count() >= $lockedEvent->capacity
+                && $lockedEvent->takenSpots() >= $lockedEvent->capacity
             ) {
                 return 'event-full';
             }
@@ -623,6 +623,9 @@ class EventController extends Controller
                         report($e);
                     }
                 });
+            if ($event->guests_open) {
+                app(\App\Services\EventGuests::class)->notifyCancelled($event);
+            }
         }
 
         return back()->with('status', 'event-cancelled');

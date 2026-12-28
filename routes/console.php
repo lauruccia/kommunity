@@ -83,6 +83,13 @@ Schedule::command('kommunity:monthly-meeting')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Ospiti agli eventi: promemoria, candidatura dopo l'evento, pulizia (flag event_guests) ──
+Schedule::command('kommunity:event-guests')
+    ->hourlyAt(35)
+    ->between('9:00', '20:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Riattivazione membri silenziosi: ogni giorno alle 10:00 (flag member_reactivation) ──
 Schedule::command('kommunity:member-reactivation')
     ->dailyAt('10:00')

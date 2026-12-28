@@ -105,7 +105,7 @@ class MembershipApplicationResource extends Resource
                 TextColumn::make('source')
                     ->label('Da')
                     ->badge()
-                    ->color(fn (MembershipApplication $r): string => $r->source === 'card' ? 'success' : 'gray')
+                    ->color(fn (MembershipApplication $r): string => in_array($r->source, ['card', 'event'], true) ? 'success' : 'gray')
                     ->formatStateUsing(fn (MembershipApplication $r): string => $r->sourceLabel()),
 
                 TextColumn::make('presenter.name')
@@ -163,6 +163,7 @@ class MembershipApplicationResource extends Resource
                     ->options([
                         'card' => 'Card membro',
                         'home' => 'Homepage',
+                        'event' => 'Ospite di un evento',
                     ]),
 
                 SelectFilter::make('chapter_id')

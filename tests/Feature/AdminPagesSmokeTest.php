@@ -56,6 +56,7 @@ class AdminPagesSmokeTest extends TestCase
         $this->assertSame([], $missing, 'Aggiungi il testo in App\\Filament\\Support\\AdminHelp');
         $this->get('/admin')->assertOk()->assertSee('A cosa serve questa pagina');
         $this->get(\App\Filament\Pages\SiteSettingsPage::getUrl(panel: 'admin'))->assertOk()->assertSee('A cosa serve questa pagina');
+        $this->get(\App\Filament\Pages\FeatureUsagePage::getUrl(panel: 'admin'))->assertOk()->assertSee('A cosa serve questa pagina');
     }
 
     public function test_match_tables_show_short_reasons_and_the_full_detail(): void

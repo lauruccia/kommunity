@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Filament\Pages\FeatureUsagePage;
 use App\Filament\Pages\SiteSettingsPage;
 use App\Filament\Resources as R;
 use Filament\Pages\Dashboard;
@@ -24,6 +25,13 @@ class AdminHelp
         SiteSettingsPage::class => [
             'I testi della pagina di registrazione e le voci del menu dei membri.',
             'Una voce tolta dal menu sparisce solo da lì: la pagina resta raggiungibile dal suo indirizzo.',
+        ],
+
+        FeatureUsagePage::class => [
+            'Dove si fermano le persone dopo l\'iscrizione e quante usano davvero ogni funzione.',
+            'Usata: almeno 1 membro attivo su 10 negli ultimi 30 giorni. Poco usata: meno di così. Ferma: è stata usata, ma non nell\'ultimo mese.',
+            'Una funzione poco usata va prima spiegata meglio, poi, se non cambia nulla, spenta da Feature flags.',
+            'Presto per dirlo: c\'è da meno di 30 giorni. Non si misura: pagine da leggere ed email automatiche.',
         ],
 
         // ── Kommunity ───────────────────────────────────────────────────────

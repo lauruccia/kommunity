@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\MembershipApplicationReceivedMail;
 use App\Models\Chapter;
+use App\Models\EventGuest;
 use App\Models\MemberOnepage;
 use App\Models\MembershipApplication;
 use App\Models\User;
@@ -19,9 +20,10 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Candidature di ammissione a Kommunity (rotta pubblica, nessuna auth).
  *
- * Due punti di ingresso, stessa rotta POST:
+ * Tre punti di ingresso, stessa rotta POST:
  *   - card di un membro  → campo hidden card_slug: il pianeta proposto è
  *     quello attivo del proprietario della card, che risulta "presentatore"
+ *   - ospite di un evento → campo hidden guest_token: presenta chi l'ha invitato
  *   - homepage           → nessun card_slug: il pianeta proposto è Kosmos
  *
  * L'ammissione resta SEMPRE soggetta ad approvazione admin (Filament:
@@ -64,6 +66,7 @@ class MembershipApplicationController extends Controller
             'profession'     => ['required', 'string', 'min:2', 'max:150', 'not_regex:' . self::NO_LINKS_REGEX],
             'referrer_name'  => ['nullable', 'string', 'max:100', 'not_regex:' . self::NO_LINKS_REGEX],
             'card_slug'      => ['nullable', 'string', 'max:255'],
+            'guest_token'    => ['nullable', 'string', 'max:40'],
             'locale'         => ['nullable', 'string', 'max:5'],
             ...Statute::rules($statutePage),
         ], [
@@ -130,6 +133,17 @@ class MembershipApplicationController extends Controller
             }
         }
 
+        // ── Ospite di un evento: lo presenta chi l'ha invitato ───────────────
+        $guest = filled($validated['guest_token'] ?? null)
+            ? EventGuest::query()->with(['inviter', 'event.chapter'])->where('token', $validated['guest_token'])->first()
+            : null;
+
+        if ($guest) {
+            $source    = MembershipApplication::SOURCE_EVENT;
+            $presenter = $guest->inviter;
+            $chapter   = $presenter?->activePlanet() ?? $guest->event->chapter;
+        }
+
         // Fallback (homepage o presentatore senza pianeta): Pianeta Kosmos
         if (! $chapter) {
             $chapter = Chapter::query()
@@ -164,6 +178,7 @@ class MembershipApplicationController extends Controller
             'status'            => MembershipApplication::STATUS_PENDING,
             ...Statute::acceptance($statutePage),
         ]);
+        $guest?->update(['membership_application_id' => $application->id]);
 
         // ── Email di conferma al candidato (mai bloccante) ───────────────────
         try {

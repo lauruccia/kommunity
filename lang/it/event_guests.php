@@ -1,0 +1,76 @@
+<?php
+
+/** Ospiti non iscritti agli eventi (flag event_guests). */
+return [
+    // Pagina pubblica
+    'eyebrow'            => 'Un incontro aperto anche a chi non è iscritto a Kommunity',
+    'invited_by'         => ':name ti invita a questo incontro',
+    'online'             => 'Online, il collegamento arriva per email',
+    'where'              => 'Dove:',
+    'form_title'         => 'Partecipa come ospite',
+    'form_intro'         => 'È gratuito e non serve un account. Ricevi subito un\'email con tutto quello che ti serve.',
+    'form_submit'        => 'Conferma la mia presenza',
+    'form_privacy'       => 'Useremo questi dati per l\'incontro: conferma, promemoria e, dopo, un\'email con l\'invito a conoscere Kommunity. Chi organizza vede nome, professione ed email. Li cancelliamo entro 90 giorni dall\'incontro, se non ti candidi.',
+    'already_member'     => 'Fai già parte di Kommunity?',
+    'already_member_cta' => 'Rispondi dal tuo account',
+    'joined_title'       => 'Fatto, controlla la tua email',
+    'joined_text'        => 'Ti abbiamo scritto con i dettagli dell\'incontro. Se non trovi l\'email, guarda anche nella posta indesiderata.',
+    'closed'             => 'Le iscrizioni per gli ospiti sono chiuse.',
+    'full'               => 'I posti per gli ospiti sono finiti.',
+    'discover'           => 'Scopri Kommunity',
+    'left'               => 'Abbiamo tolto il tuo nome dall\'elenco e cancellato i tuoi dati.',
+
+    // Pagina personale
+    'mine_hello'       => 'Ciao :name',
+    'mine_confirmed'   => 'Il tuo posto è confermato.',
+    'mine_open_link'   => 'Entra nell\'incontro',
+    'mine_leave_text'  => 'Non riesci a venire? Liberi il posto per un\'altra persona.',
+    'mine_leave_cta'   => 'Non vengo più',
+    'mine_cancelled'   => 'Questo incontro è stato annullato.',
+    'mine_after_title' => 'Ti è piaciuto l\'incontro?',
+    'mine_already'     => 'Abbiamo già la tua candidatura, oppure fai già parte di Kommunity.',
+    'apply_intro'      => 'Abbiamo già scritto i dati che ci hai lasciato per l\'incontro. Aggiungi il telefono, controlla e invia: ogni candidatura viene valutata personalmente.',
+
+    // Pagina evento, membri
+    'box_title'     => 'Porta un ospite',
+    'box_text'      => 'Conosci qualcuno a cui questo incontro può servire? Può partecipare anche senza essere iscritto. Il messaggio è pronto.',
+    'box_message'   => 'Messaggio per il tuo ospite',
+    'box_whatsapp'  => 'Invia su WhatsApp',
+    'box_copy'      => 'Copia il messaggio',
+    'box_copied'    => 'Copiato ✓',
+    'share_message' => "Ciao! Ti invito a questo incontro: :event, :when.\nPuoi partecipare come ospite, senza iscriverti:\n:link",
+
+    // Pagina evento, chi organizza
+    'manage_closed_text'    => 'Questo evento è solo per gli iscritti. Se lo apri, i membri possono invitare persone che non fanno ancora parte di Kommunity.',
+    'manage_open'           => 'Apri agli ospiti',
+    'manage_close'          => 'Chiudi agli ospiti',
+    'manage_count'          => '{1} :count ospite|[2,*] :count ospiti',
+    'manage_invited_by'     => 'Invito di :name',
+    'manage_applied'        => 'Ha inviato la candidatura',
+    'manage_attended'       => 'Presente',
+    'manage_remove'         => 'Togli',
+    'manage_remove_confirm' => 'Vuoi togliere questa persona dall\'elenco? I suoi dati vengono cancellati e non riceve un avviso.',
+    'manage_after_note'     => 'Il giorno dopo gli ospiti ricevono l\'invito a candidarsi. Se segni chi è venuto, lo riceve solo chi c\'era.',
+    'opened'                => 'L\'evento è aperto agli ospiti.',
+    'closed_done'           => 'L\'evento è chiuso a nuovi ospiti. Chi è già in elenco resta.',
+    'removed'               => 'Ospite tolto dall\'elenco.',
+
+    // Email
+    'mail_confirmed_subject' => 'Ci vediamo a :event',
+    'mail_confirmed_line'    => 'Il tuo posto come ospite a ":event" è confermato.',
+    'mail_reminder_subject'  => 'Promemoria: :event',
+    'mail_reminder_line'     => 'Ti ricordiamo l\'incontro ":event".',
+    'mail_link'              => 'Per entrare:',
+    'mail_page_cta'          => 'Vedi i dettagli',
+    'mail_leave'             => 'Se non riesci a venire, dalla stessa pagina puoi liberare il posto.',
+    'mail_after_subject'     => 'Ti va di continuare con Kommunity?',
+    'mail_after_line'        => 'Grazie per l\'interesse per ":event".',
+    'mail_after_more'        => 'Kommunity è una rete di professionisti che si incontrano, si presentano persone utili e si scambiano referenze. Se vuoi farne parte, la tua candidatura è già compilata: aggiungi il telefono e inviala.',
+    'mail_after_cta'         => 'Apri la mia candidatura',
+    'mail_after_last'        => 'Non ti scriveremo altro su questo incontro.',
+    'mail_cancelled_subject' => 'Incontro annullato: :event',
+    'mail_cancelled_line'    => 'L\'incontro ":event" (:when) è stato annullato. Non devi fare nulla.',
+    'mail_member_subject'    => 'Hai già un account: :event',
+    'mail_member_line'       => 'Per partecipare a ":event" non serve iscriverti come ospite: fai già parte di Kommunity. Accedi e conferma la tua presenza dalla pagina dell\'evento.',
+    'mail_member_cta'        => 'Vai all\'evento',
+];

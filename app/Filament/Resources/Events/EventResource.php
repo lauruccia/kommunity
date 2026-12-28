@@ -9,6 +9,7 @@ use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\Events\Pages\ViewEvent;
 use App\Filament\Resources\Events\RelationManagers\EventInvitationsRelationManager;
 use App\Filament\Resources\Events\RelationManagers\EventRegistrationsRelationManager;
+use App\Services\EventGuests;
 use App\Models\Chapter;
 use App\Models\Event;
 use BackedEnum;
@@ -166,6 +167,10 @@ class EventResource extends Resource
                 Toggle::make('is_published')
                     ->label('Pubblicato')
                     ->required(),
+                Toggle::make('guests_open')
+                    ->label('Aperto agli ospiti')
+                    ->helperText('Chi non è iscritto può partecipare lasciando nome ed email.')
+                    ->visible(fn (): bool => EventGuests::isOn()),
                 Select::make('audience_type')
                     ->label('Audience')
                     ->options([

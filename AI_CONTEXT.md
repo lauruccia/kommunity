@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-28 — `EventGuests` (ospiti non iscritti agli eventi, pagine `/evento/{slug}` e `/ospite/{token}`, flag spento `event_guests`; i posti si contano con `Event::takenSpots()`) e `FeatureUsage` (Admin › Cosa funziona: aggiungere lì ogni nuova funzione, in `measured()` o `AUTOMATIC`). SQL: `ospiti_agli_eventi.sql`. Dettagli in `CHANGELOG_AI.md`.
+
 Data: 2026-12-28 — `ReturnFavor` (ricambia il favore), `GiftMeetings` (regala un incontro, parametro `regalo` nel link di registrazione), `MatchRhythm` (data del prossimo match, `/k-match/ritmo`), `MonthlyMeeting` (evento del mese, uno slug `incontro-del-mese-AAAA-MM` per mese). Flag spenti: `kmatch_favors`, `gift_meeting`, `kmatch_next_date`, `monthly_meeting`. SQL: `favori_regali_e_incontro_mensile.sql`. Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-12-23 — Nuova grafica di `/k-match/rete`: `NetworkMap` calcola posizioni e linee del disegno. Nessun SQL. Dettagli in `CHANGELOG_AI.md`.

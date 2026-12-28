@@ -15,6 +15,15 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — Ospiti agli eventi e pagina admin "Cosa funziona"
+- File NUOVI: `app/Services/{EventGuests,FeatureUsage}.php`, `app/Models/EventGuest.php`, `app/Http/Controllers/EventGuestController.php`, `app/Notifications/EventGuestNotification.php`, `app/Console/Commands/EventGuestEmails.php`, `app/Filament/Pages/FeatureUsagePage.php`, viste `event-guests/*` e `filament/pages/feature-usage`, `lang/{it,en}/event_guests.php`, migration `2026_12_28_200001_create_event_guests`, `ospiti_agli_eventi.sql`, `tests/Feature/EventGuestsAndFeatureUsageTest.php`
+- File modificati: `Event`, `EventController`, `MembershipApplication`, `MembershipApplicationController`, `MonthlyMeeting`, `EventResource`, `MembershipApplicationResource`, `AdminHelp`, `routes/{web,console}.php`, `events/show`, `AdminPagesSmokeTest`
+- Ospiti (flag `event_guests`, spento): chi gestisce apre l'evento (`events.guests_open`), i membri hanno un messaggio pronto con il proprio link (`/evento/{slug}?da=codice`), l'ospite lascia nome, email e professione. Il link dell'incontro arriva solo per email. `kommunity:event-guests` (ogni ora, 9-20): promemoria del giorno prima, candidatura già compilata il giorno dopo (solo a chi è venuto, se le presenze sono segnate), cancellazione dopo 90 giorni. Gli ospiti occupano i posti dell'evento. Candidature con origine `event`, presentate da chi ha invitato.
+- Riservatezza: se l'email è di un membro la pagina risponde come sempre e lo spiega solo per email.
+- "Cosa funziona" (solo admin, nessun flag, nessun SQL): percorso degli iscritti con chi è fermo a ogni passo e uso di ogni funzione negli ultimi 30 giorni. Usa solo dati già presenti; pagine da leggere ed email automatiche risultano "Non si misura".
+- Motivazione: richiesta di Laura (punti 1 e 2)
+- SQL eseguito: DA ESEGUIRE `ospiti_agli_eventi.sql`, dopo `favori_regali_e_incontro_mensile.sql` e prima dell'aggiornamento
+
 ## 2026-12-28 — Ricambia il favore, Regala un incontro, Il tuo prossimo match, incontro online del mese
 - File NUOVI: `app/Services/KMatch/{ReturnFavor,GiftMeetings,MatchRhythm}.php`, `app/Services/MonthlyMeeting.php`, `app/Models/{KMatchFavor,GiftInvite}.php`, `app/Http/Controllers/{KMatchFavorController,GiftMeetingController,MatchRhythmController}.php`, `app/Notifications/{GiftMeetingNotification,KMatchNextDateNotification}.php`, `app/Console/Commands/PlanMonthlyMeeting.php`, `app/Filament/Resources/KMatchFavors/*`, viste `kmatch/{favors,gift_meetings,rhythm}` e `emails/kmatch-next-date`, `lang/{it,en}/{kmatch_favor,gift_meeting,kmatch_rhythm,monthly_meeting}.php`, migration `2026_12_28_100001_favors_gifts_rhythm_and_monthly_meeting`, `favori_regali_e_incontro_mensile.sql`, `tests/Feature/FavorsGiftsAndRhythmTest.php`
 - File modificati: `KMatchService`, `KMatchPresentations`, `NextMove`, `EmailPreferences`, `KMatchMaintenance`, `MemberProfile`, `RegisteredUserController`, `AdminHelp`, `routes/{web,console}.php`, viste `kmatch/{index,introductions}` ed `events/show`, `lang/{it,en}/next_move.php`

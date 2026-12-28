@@ -29,6 +29,7 @@ use App\Http\Controllers\PlanetAdminController;
 use App\Http\Controllers\PlanetChatController;
 use App\Http\Controllers\PlanetContextController;
 use App\Http\Controllers\EmailPreferencesController;
+use App\Http\Controllers\EventGuestController;
 use App\Http\Controllers\GiftMeetingController;
 use App\Http\Controllers\KMatchController;
 use App\Http\Controllers\KMatchFavorController;
@@ -77,6 +78,13 @@ Route::get('/', function () {
 Route::post('/newsletter', [PageController::class, 'newsletter'])
     ->middleware('throttle:5,1')
     ->name('newsletter.subscribe');
+
+// ── Ospiti agli eventi (pagine pubbliche, flag event_guests) ──────────────────
+Route::get('/evento/{event:slug}', [EventGuestController::class, 'show'])->name('event-guests.show');
+Route::post('/evento/{event:slug}', [EventGuestController::class, 'store'])->middleware('throttle:6,10')->name('event-guests.store');
+Route::get('/ospite/{guest:token}', [EventGuestController::class, 'mine'])->name('event-guests.mine');
+Route::delete('/ospite/{guest:token}', [EventGuestController::class, 'leave'])->middleware('throttle:10,1')->name('event-guests.leave');
+Route::get('/ospite/{guest:token}/candidatura', [EventGuestController::class, 'apply'])->name('event-guests.apply');
 
 // ── Candidatura di ammissione (pubblica: da card membro e da homepage) ────────
 Route::post('/candidatura', [MembershipApplicationController::class, 'store'])
@@ -216,6 +224,9 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::post('/events/{event}/invite', [EventController::class, 'invite'])->name('events.invite');
     Route::get('/events/{event}/modifica', [EventController::class, 'edit'])->name('events.edit');
     Route::patch('/events/{event}', [EventController::class, 'update'])->name('events.update');
+    Route::patch('/events/{event}/ospiti', [EventGuestController::class, 'toggle'])->name('events.guests.toggle');
+    Route::post('/events/{event}/ospiti/{guest}', [EventGuestController::class, 'attended'])->name('events.guests.attended');
+    Route::delete('/events/{event}/ospiti/{guest}', [EventGuestController::class, 'destroy'])->name('events.guests.destroy');
     Route::patch('/events/{event}/cancel', [EventController::class, 'cancel'])->name('events.cancel');
 
     Route::get('/forum', [ForumController::class, 'index'])->name('forum.index');

@@ -35,6 +35,8 @@ class Event extends Model
         // 'by_profession'            → solo Professioni selezionate
         // 'by_planet_and_profession' → intersezione Pianeta + Professione
         'audience_type',
+        // Aperto agli ospiti non iscritti (flag event_guests)
+        'guests_open',
     ];
 
     protected function casts(): array
@@ -44,6 +46,7 @@ class Event extends Model
             'ends_at'      => 'datetime',
             'type'         => EventType::class,
             'is_published' => 'boolean',
+            'guests_open'  => 'boolean',
         ];
     }
 
@@ -82,7 +85,21 @@ class Event extends Model
             return null;
         }
 
-        return max($this->capacity - $this->attendingRegistrations()->count(), 0);
+        return max($this->capacity - $this->takenSpots(), 0);
+    }
+
+    public function guests(): HasMany
+    {
+        return $this->hasMany(EventGuest::class);
+    }
+
+    /** Posti occupati da membri e ospiti. */
+    public function takenSpots(): int
+    {
+        // Senza la colonna (SQL non ancora lanciato) la tabella degli ospiti può non esistere
+        $guests = array_key_exists('guests_open', $this->getAttributes()) ? $this->guests()->count() : 0;
+
+        return $this->attendingRegistrations()->count() + $guests;
     }
 
     public function invitations(): HasMany

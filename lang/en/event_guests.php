@@ -1,0 +1,76 @@
+<?php
+
+/** Non-member guests at events (event_guests flag). */
+return [
+    // Public page
+    'eyebrow'            => 'A meeting open to people who are not on Kommunity',
+    'invited_by'         => ':name invites you to this meeting',
+    'online'             => 'Online, the link arrives by email',
+    'where'              => 'Where:',
+    'form_title'         => 'Join as a guest',
+    'form_intro'         => 'It is free and you don\'t need an account. You get an email right away with everything you need.',
+    'form_submit'        => 'Confirm my place',
+    'form_privacy'       => 'We use these details for the meeting: confirmation, reminder and, afterwards, one email inviting you to get to know Kommunity. The organisers see your name, profession and email. We delete them within 90 days of the meeting, unless you apply.',
+    'already_member'     => 'Already part of Kommunity?',
+    'already_member_cta' => 'Reply from your account',
+    'joined_title'       => 'Done, check your email',
+    'joined_text'        => 'We have sent you the details of the meeting. If you can\'t find the email, look in your spam folder too.',
+    'closed'             => 'Guest registration is closed.',
+    'full'               => 'There are no guest places left.',
+    'discover'           => 'Discover Kommunity',
+    'left'               => 'We have removed your name from the list and deleted your details.',
+
+    // Personal page
+    'mine_hello'       => 'Hi :name',
+    'mine_confirmed'   => 'Your place is confirmed.',
+    'mine_open_link'   => 'Join the meeting',
+    'mine_leave_text'  => 'Can\'t make it? You free the place for someone else.',
+    'mine_leave_cta'   => 'I\'m not coming',
+    'mine_cancelled'   => 'This meeting has been cancelled.',
+    'mine_after_title' => 'Did you enjoy the meeting?',
+    'mine_already'     => 'We already have your application, or you are already part of Kommunity.',
+    'apply_intro'      => 'We have filled in the details you left for the meeting. Add your phone number, check and send: every application is reviewed personally.',
+
+    // Event page, members
+    'box_title'     => 'Bring a guest',
+    'box_text'      => 'Do you know someone who could benefit from this meeting? They can join without being a member. The message is ready.',
+    'box_message'   => 'Message for your guest',
+    'box_whatsapp'  => 'Send on WhatsApp',
+    'box_copy'      => 'Copy the message',
+    'box_copied'    => 'Copied ✓',
+    'share_message' => "Hi! I'd like to invite you to this meeting: :event, :when.\nYou can join as a guest, without signing up:\n:link",
+
+    // Event page, organisers
+    'manage_closed_text'    => 'This event is for members only. If you open it, members can invite people who are not part of Kommunity yet.',
+    'manage_open'           => 'Open to guests',
+    'manage_close'          => 'Close to guests',
+    'manage_count'          => '{1} :count guest|[2,*] :count guests',
+    'manage_invited_by'     => 'Invited by :name',
+    'manage_applied'        => 'Has applied',
+    'manage_attended'       => 'Attended',
+    'manage_remove'         => 'Remove',
+    'manage_remove_confirm' => 'Remove this person from the list? Their details are deleted and they are not notified.',
+    'manage_after_note'     => 'The day after, guests receive an invitation to apply. If you mark who attended, only they receive it.',
+    'opened'                => 'The event is open to guests.',
+    'closed_done'           => 'The event is closed to new guests. Those already on the list stay.',
+    'removed'               => 'Guest removed from the list.',
+
+    // Email
+    'mail_confirmed_subject' => 'See you at :event',
+    'mail_confirmed_line'    => 'Your guest place at ":event" is confirmed.',
+    'mail_reminder_subject'  => 'Reminder: :event',
+    'mail_reminder_line'     => 'A reminder about the meeting ":event".',
+    'mail_link'              => 'To join:',
+    'mail_page_cta'          => 'See the details',
+    'mail_leave'             => 'If you can\'t make it, you can free your place from the same page.',
+    'mail_after_subject'     => 'Would you like to continue with Kommunity?',
+    'mail_after_line'        => 'Thank you for your interest in ":event".',
+    'mail_after_more'        => 'Kommunity is a network of professionals who meet, introduce useful people to each other and exchange referrals. If you would like to be part of it, your application is already filled in: add your phone number and send it.',
+    'mail_after_cta'         => 'Open my application',
+    'mail_after_last'        => 'We won\'t write to you again about this meeting.',
+    'mail_cancelled_subject' => 'Meeting cancelled: :event',
+    'mail_cancelled_line'    => 'The meeting ":event" (:when) has been cancelled. You don\'t need to do anything.',
+    'mail_member_subject'    => 'You already have an account: :event',
+    'mail_member_line'       => 'You don\'t need to register as a guest for ":event": you are already part of Kommunity. Log in and confirm your place from the event page.',
+    'mail_member_cta'        => 'Go to the event',
+];

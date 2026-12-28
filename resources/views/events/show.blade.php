@@ -75,7 +75,7 @@
                         <p class="mt-2 text-sm text-white">{{ $event->capacity ?: 'Aperta' }}</p>
                         <p class="mt-1 text-sm text-white/60">
                             Posti disponibili:
-                            {{ $event->capacity ? max($event->capacity - $registrationStats[\App\Enums\EventAttendanceStatus::Attending->value], 0) : 'Illimitati' }}
+                            {{ $event->capacity ? $event->remainingSpots() : 'Illimitati' }}
                         </p>
                     </div>
                 </div>
@@ -183,6 +183,8 @@
                 @include('kmatch._event_meet')
 
                 @include('kmatch._event_met')
+
+                @include('event-guests._box')
 
                 {{-- Gestione evento (solo manager) --}}
                 @if ($canManageEvent)

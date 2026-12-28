@@ -21,6 +21,8 @@ class MembershipApplication extends Model
 {
     public const SOURCE_CARD = 'card';
     public const SOURCE_HOME = 'home';
+    /** Ospite di un evento che si candida dalla sua pagina. */
+    public const SOURCE_EVENT = 'event';
 
     public const TYPE_PRIVATE = 'privato';
     public const TYPE_COMPANY = 'azienda';
@@ -132,6 +134,7 @@ class MembershipApplication extends Model
         return match ($this->source) {
             self::SOURCE_CARD => 'Card membro',
             self::SOURCE_HOME => 'Homepage',
+            self::SOURCE_EVENT => 'Ospite di un evento',
             default           => ucfirst($this->source),
         };
     }
