@@ -9,7 +9,7 @@
     $isPending  = in_array($request->status->value, ['pending', 'rescheduled'], true);
     $statusV    = $request->status->value;
     [$col, $bg, $bor] = $request->status->tone();
-    $avatar = $other?->memberProfile?->avatarUrl();
+    $avatar = $other?->memberProfile?->displayImageUrl();
     $when   = $request->requested_at?->format('d/m H:i');
 @endphp
 

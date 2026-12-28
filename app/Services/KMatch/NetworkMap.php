@@ -105,7 +105,7 @@ class NetworkMap
             'r'        => $r,
             'name'     => $person->name,
             'about'    => collect([$profile?->professions->first()?->name ?? $profile?->profession_other, $profile?->city?->name])->filter()->join(' · '),
-            'photo'    => $face ? $profile?->avatarUrl() : null,
+            'photo'    => $face ? $profile?->displayImageUrl() : null,
             'initials' => $face ? self::initials($person->name) : '',
         ];
     }

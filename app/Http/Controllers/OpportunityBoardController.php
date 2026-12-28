@@ -35,7 +35,7 @@ class OpportunityBoardController extends Controller
             ];
 
             $posts = (clone $base)
-                ->with('user:id,name', 'user.memberProfile:id,user_id,avatar,company_name', 'user.memberProfile.professions:id,name')
+                ->with('user:id,name', 'user.memberProfile:id,user_id,avatar,logo,company_name', 'user.memberProfile.professions:id,name')
                 ->when($filter === 'miei', fn ($q) => $q->where('user_id', $user->id), fn ($q) => $q->open())
                 ->when($filter === 'cerco', fn ($q) => $q->where('type', OpportunityPost::SEEK))
                 ->when($filter === 'offro', fn ($q) => $q->where('type', OpportunityPost::OFFER))

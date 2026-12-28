@@ -20,7 +20,7 @@ class EventCheckinController extends Controller
         $this->guard($request, $event);
 
         $registrations = $event->registrations()
-            ->with('user:id,name', 'user.memberProfile:id,user_id,avatar,company_name')
+            ->with('user:id,name', 'user.memberProfile:id,user_id,avatar,logo,company_name')
             ->where(fn ($q) => $q->whereIn('status', EventAttendanceStatus::attendingValues())->orWhereNotNull('checked_in_at'))
             ->get()
             ->sortBy(fn ($r) => [$r->checked_in_at ? 0 : 1, mb_strtolower($r->user?->name ?? '')])

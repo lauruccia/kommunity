@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — Logo al posto delle iniziali in tutte le pagine
+- File modificati: `NetworkMap`, `LeaderStats`, `CardController`, `EventCheckinController`, `MyContactsController`, `OpportunityBoardController`, `PlanetChatController`, viste `kmatch/_avatar`, `components/{person-card,dashboard/one-to-one-row}`, `dashboard`, `layouts/sidebar`, `conversations/{index,show}`, `one-to-ones/{index,show,book}`, `board/index`, `card/show`, `events/checkin`, `forum/index`, `leader-stats/index`, `NetworkingFeaturesTest`
+- Cosa è cambiato: ovunque si mostra un membro si usa `MemberProfile::displayImageUrl()` (foto profilo o, se manca, logo). Nel modulo del profilo foto e logo restano separati; il completamento profilo chiede ancora la foto.
+- Motivazione: segnalazione di Laura su "La tua rete" (prima era corretto solo l'elenco K-Members)
+- SQL eseguito: no, non serve
+- Note: chi carica solo alcune colonne del profilo deve includere sia `avatar` sia `logo`
+
 ## 2026-12-28 — K-Match: una sola ricerca al posto di "Di cosa hai bisogno?"
 - File modificati: `NeedFinder`, `KMatchHelp`, `MissingNeeds`, `KMatchNetworkController`, `KMatchHelpController`, viste `kmatch/{need,_need_form}`, `lang/{it,en}/kmatch_network.php`, `KMatchNetworkTest`
 - Cosa è cambiato: tolta la scelta "Chi può presentarmi qualcuno", ripetizione dell'altra ricerca. Titolo "Trova chi può aiutarti" con una riga di spiegazione. I risultati della ricerca rimasta non cambiano. Le richieste di aiuto già inviate restano com'erano.

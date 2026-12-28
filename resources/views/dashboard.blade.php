@@ -265,7 +265,7 @@
                         @foreach ($toAnswer as $r)
                             @php
                                 $who = $r->requester_id === $user->id ? $r->recipient : $r->requester;
-                                $whoAvatar = $who?->memberProfile?->avatarUrl();
+                                $whoAvatar = $who?->memberProfile?->displayImageUrl();
                             @endphp
                             <div class="kd-item">
                                 <span class="kd-avatar">@if ($whoAvatar)<img src="{{ $whoAvatar }}" alt="">@else{{ $initials($who?->name) }}@endif</span>
@@ -383,7 +383,7 @@
                     </div>
                     <div class="kd-list">
                         @forelse ($receivedOneToOnes->take(4) as $r)
-                            @php $ra = $r->requester?->memberProfile?->avatarUrl(); @endphp
+                            @php $ra = $r->requester?->memberProfile?->displayImageUrl(); @endphp
                             <a href="{{ route('one-to-ones.show', $r->id) }}" class="kd-item">
                                 <span class="kd-avatar">@if ($ra)<img src="{{ $ra }}" alt="">@else{{ $initials($r->requester?->name) }}@endif</span>
                                 <div class="kd-item-body">
@@ -411,7 +411,7 @@
                             <a href="{{ route('kmatch.index') }}" class="kd-link">{{ __('dashboard.kmatch_all') }} →</a>
                         </div>
                         @if (! empty($kmatchOpen))
-                            @php $ku = $kmatchOpen->matchedUser; $kav = $ku?->memberProfile?->avatarUrl(); @endphp
+                            @php $ku = $kmatchOpen->matchedUser; $kav = $ku?->memberProfile?->displayImageUrl(); @endphp
                             <div class="kd-kmatch-person">
                                 <span class="kd-avatar">@if ($kav)<img src="{{ $kav }}" alt="">@else{{ $initials($ku?->name) }}@endif</span>
                                 <div style="flex:1;min-width:0;">

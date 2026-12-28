@@ -3,7 +3,7 @@
         $currentUserId = auth()->id();
         $otherParticipant = $conversation->participants->firstWhere('id', '!=', $currentUserId);
         $profile = $otherParticipant?->memberProfile;
-        $detailAvatar = $profile?->avatarUrl();
+        $detailAvatar = $profile?->displayImageUrl();
         $company = $profile?->company_name;
         $role = $profile?->profession?->name ?? $profile?->category?->name ?? null;
         $phone = ($profile?->show_phone ?? false) ? $profile?->phone : null;
@@ -150,7 +150,7 @@
                             $lastMessage = $item->getAttribute('last_message');
                             $hasUnread = $item->getAttribute('has_unread');
                             $unreadMessages = (int) $item->getAttribute('unread_count');
-                            $avatar = $participant?->memberProfile?->avatarUrl();
+                            $avatar = $participant?->memberProfile?->displayImageUrl();
                             $receipt = $messageReceipt($lastMessage, $item);
                         @endphp
                         @php
@@ -225,7 +225,7 @@
                         @php
                             $isOwnMessage = (int) $message->user_id === (int) $currentUserId;
                             $dayLabel = $message->created_at->isToday() ? 'Oggi' : $message->created_at->translatedFormat('d F Y');
-                            $avatar = $message->user?->memberProfile?->avatarUrl();
+                            $avatar = $message->user?->memberProfile?->displayImageUrl();
                             $receipt = $messageReceipt($message, $conversation);
                         @endphp
                         @if ($lastDay !== $dayLabel)

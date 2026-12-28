@@ -134,7 +134,7 @@
                             $other = $isRequester ? $item->recipient : $item->requester;
                             $op = $other?->memberProfile;
                             $otherName = $other?->name ?? __('oto.deleted_user');
-                            $otherAvatar = $op?->avatarUrl();
+                            $otherAvatar = $op?->displayImageUrl();
                             $otherJob = $op?->profession?->name ?? $op?->profession_other ?? $op?->company_name;
                             $isTodo = in_array((int) $item->id, $todoIds, true);
                             $canRespond = $item->canRespondTo($me);

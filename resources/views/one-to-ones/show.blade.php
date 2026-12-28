@@ -4,7 +4,7 @@
     @include('one-to-ones._styles')
     @php
         $p = $other?->memberProfile;
-        $avatar = $p?->avatarUrl();
+        $avatar = $p?->displayImageUrl();
         $profession = $p?->profession?->name ?? $p?->profession_other;
         $profileUrl = $other?->memberOnepage?->slug ? route('members.show', $other->memberOnepage->slug) : null;
         $next = $journey['next'];

@@ -1,5 +1,5 @@
 @php
-    $kmAvatar = $user?->memberProfile?->avatarUrl();
+    $kmAvatar = $user?->memberProfile?->displayImageUrl();
     $kmInitial = mb_strtoupper(mb_substr(trim((string) $user?->name), 0, 1));
 @endphp
 @if ($kmAvatar)

@@ -118,7 +118,7 @@
                             $lastMessage = $conversation->getAttribute('last_message');
                             $hasUnread = $conversation->getAttribute('has_unread');
                             $unreadMessages = (int) $conversation->getAttribute('unread_count');
-                            $avatar = $participant?->memberProfile?->avatarUrl();
+                            $avatar = $participant?->memberProfile?->displayImageUrl();
                             $receipt = $messageReceipt($lastMessage, $conversation);
                             $isOnline = (bool) ($participant?->show_online_status ?? true)
                                 && $participant?->last_seen_at

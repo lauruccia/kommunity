@@ -30,7 +30,7 @@
 ])
 @php
     $p = $user->memberProfile;
-    $avatar = $p?->avatarUrl();
+    $avatar = $p?->displayImageUrl();
     $name = $user->name;
     $initial = mb_strtoupper(mb_substr(trim((string) $name), 0, 1));
     $profession = $p?->professions?->first()?->name ?? $p?->profession?->name ?? $p?->profession_other;

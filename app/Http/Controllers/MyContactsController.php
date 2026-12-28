@@ -30,7 +30,7 @@ class MyContactsController extends Controller
 
         $saved = MemberContact::query()
             ->where('owner_id', $me->id)
-            ->with('contactUser:id,name,email', 'contactUser.memberProfile:id,user_id,avatar,company_name,phone,show_phone,profession_other', 'contactUser.memberProfile.professions:id,name', 'contactUser.memberOnepage:id,user_id,slug')
+            ->with('contactUser:id,name,email', 'contactUser.memberProfile:id,user_id,avatar,logo,company_name,phone,show_phone,profession_other', 'contactUser.memberProfile.professions:id,name', 'contactUser.memberOnepage:id,user_id,slug')
             ->get();
 
         $interactions = $this->interactions($me->id);
@@ -44,7 +44,7 @@ class MyContactsController extends Controller
         $savedByUser = $saved->whereNotNull('contact_user_id')->keyBy('contact_user_id');
         $missingIds = array_diff(array_keys($interactions), $savedByUser->keys()->all());
         $users = User::query()->whereIn('id', $missingIds)
-            ->with('memberProfile:id,user_id,avatar,company_name,phone,show_phone,profession_other', 'memberProfile.professions:id,name', 'memberOnepage:id,user_id,slug')
+            ->with('memberProfile:id,user_id,avatar,logo,company_name,phone,show_phone,profession_other', 'memberProfile.professions:id,name', 'memberOnepage:id,user_id,slug')
             ->get(['id', 'name', 'email'])->keyBy('id');
 
         $rows = collect();
@@ -262,7 +262,7 @@ class MyContactsController extends Controller
             'name' => $u?->name ?? (string) $c?->name,
             'company' => $u ? $profile?->company_name : $c?->company,
             'profession' => $profile?->professions->first()?->name ?? $profile?->profession_other,
-            'avatar' => $profile?->avatarUrl() ?: null,
+            'avatar' => $profile?->displayImageUrl() ?: null,
             'email' => $u ? null : $c?->email,
             'phone' => $u ? ($profile?->show_phone ? $profile?->phone : null) : $c?->phone,
             'profile_url' => $u?->memberOnepage?->slug ? route('members.show', $u->memberOnepage->slug) : null,

@@ -55,7 +55,7 @@
                 @forelse ($registrations as $r)
                     @continue(! $r->user)
                     <div class="kx-row" style="padding:.55rem 0;border-top:1px solid rgba(255,255,255,.07);">
-                        @php $av = $r->user->memberProfile?->avatarUrl(); @endphp
+                        @php $av = $r->user->memberProfile?->displayImageUrl(); @endphp
                         @if ($av)
                             <img src="{{ $av }}" alt="" class="kx-avatar">
                         @else

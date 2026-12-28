@@ -512,6 +512,35 @@ class NetworkingFeaturesTest extends TestCase
             ->assertDontSee('/media/members/logos/marco.jpg');
     }
 
+    /** Alcune pagine leggono solo certe colonne del profilo: senza "logo" tornerebbe l'iniziale. */
+    public function test_logo_replaces_the_missing_photo_wherever_a_member_is_shown(): void
+    {
+        foreach (['my_contacts', 'opportunity_board', 'ai_matching', 'kmatch_network'] as $f) {
+            $this->flag($f);
+        }
+        $logo = '/media/members/logos/linda.jpg';
+        $me = $this->member('Laura Elenco');
+        $linda = $this->member('Linda Logo', ['avatar' => null, 'logo' => 'members/logos/linda.jpg']);
+        OneToOneRequest::query()->create([
+            'requester_id' => $me->id, 'recipient_id' => $linda->id, 'goal' => 'x', 'meeting_mode' => 'online',
+            'status' => OneToOneStatus::Completed, 'requested_at' => now()->subDay(), 'completed_at' => now(),
+            'requester_completed_at' => now(), 'recipient_completed_at' => now(),
+        ]);
+        OpportunityPost::query()->create([
+            'chapter_id' => $this->planet->id, 'user_id' => $linda->id, 'type' => 'offer',
+            'title' => 'Offro formazione', 'body' => 'Corsi per piccole aziende', 'expires_at' => now()->addDays(10),
+        ]);
+
+        foreach (['kmatch.network', 'contacts.index', 'board.index', 'one-to-ones.index'] as $route) {
+            $this->actingAs($me)->get(route($route))->assertOk()->assertSee($logo);
+        }
+
+        $this->actingAs($linda)->postJson(route('planet.chat.store', $this->planet), ['body' => 'Ciao a tutti'])
+            ->assertSuccessful()->assertSee('linda.jpg');
+        $this->actingAs($me)->getJson(route('planet.chat.poll', $this->planet))
+            ->assertOk()->assertSee('linda.jpg');
+    }
+
     public function test_pages_render_with_all_new_flags_on(): void
     {
         foreach (['weekly_digest', 'member_reactivation', 'my_contacts', 'share_success', 'calendar_feed', 'opportunity_board'] as $f) {

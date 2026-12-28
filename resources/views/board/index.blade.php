@@ -52,7 +52,7 @@
                             $author = $post->user;
                             $mine = $post->user_id === auth()->id();
                             $open = $post->isOpen();
-                            $av = $author?->memberProfile?->avatarUrl();
+                            $av = $author?->memberProfile?->displayImageUrl();
                             $prof = $author?->memberProfile?->professions?->first()?->name;
                         @endphp
                         <article class="kb-post {{ $open ? '' : 'is-closed' }}" id="annuncio-{{ $post->id }}">

@@ -257,7 +257,7 @@
     @php
         $kmUser = Auth::user();
         $kmInitials = collect(preg_split('/\s+/', trim((string) $kmUser->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
-        $kmAvatar = $kmUser->memberProfile?->avatarUrl();
+        $kmAvatar = $kmUser->memberProfile?->displayImageUrl();
         $kmAccActive = request()->routeIs('profile.*');
     @endphp
     <div class="km-side-acc" x-data="{ acc: {{ $kmAccActive ? 'true' : 'false' }} }">

@@ -7,7 +7,7 @@
         $first = $ctx['first'];
         $profession = $p?->profession?->name ?? $p?->profession_other;
         $profileUrl = $host->memberOnepage?->slug ? route('members.show', $host->memberOnepage->slug) : null;
-        $avatar = $p?->avatarUrl();
+        $avatar = $p?->displayImageUrl();
         $hasFree = $freeCount > 0;
         $fmtDay = fn ($d) => ucfirst($d->translatedFormat('D j M'));
     @endphp

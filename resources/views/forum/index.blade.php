@@ -27,7 +27,7 @@
             return ['icon' => 'M7 8h10M7 12h10M7 16h6M5 4h14v16H5V4Z', 'color' => 'green'];
         };
 
-        $avatarFor = fn ($user) => $user?->memberProfile?->avatarUrl();
+        $avatarFor = fn ($user) => $user?->memberProfile?->displayImageUrl();
     @endphp
 
     <style>

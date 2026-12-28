@@ -47,7 +47,7 @@ class LeaderStats
         $memberships = ChapterMember::query()
             ->where('chapter_id', $chapterId)
             ->where('status', 'active')
-            ->with('user:id,name,email,last_seen_at,created_at', 'memberProfile:id,user_id,avatar,company_name,whatsapp_number,allow_whatsapp_contact')
+            ->with('user:id,name,email,last_seen_at,created_at', 'memberProfile:id,user_id,avatar,logo,company_name,whatsapp_number,allow_whatsapp_contact')
             ->get()
             ->filter(fn ($m) => $m->user !== null);
 

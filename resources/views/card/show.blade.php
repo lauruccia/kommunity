@@ -9,7 +9,7 @@
         ->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))
         ->take(2)->implode('');
 
-    $avatarUrl = $profile?->avatarUrl();
+    $avatarUrl = $profile?->displayImageUrl();
 
     // ── Professione ──────────────────────────────────────────────────
     $professionLabel = $profile?->professions?->first()?->name

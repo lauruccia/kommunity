@@ -87,7 +87,7 @@
                         <tbody>
                             @foreach ($members as $m)
                                 @php
-                                    $av = $m->profile?->avatarUrl();
+                                    $av = $m->profile?->displayImageUrl();
                                     $wa = ($m->profile?->whatsapp_number && $m->profile?->allow_whatsapp_contact) ? preg_replace('/\D+/', '', $m->profile->whatsapp_number) : null;
                                     $first = explode(' ', trim($m->user->name))[0];
                                 @endphp

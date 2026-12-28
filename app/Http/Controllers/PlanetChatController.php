@@ -29,7 +29,7 @@ class PlanetChatController extends Controller
 
         $messages = PlanetChatMessage::query()
             ->where('chapter_id', $chapter->id)
-            ->with('user:id,name', 'user.memberProfile:user_id,avatar')
+            ->with('user:id,name', 'user.memberProfile:user_id,avatar,logo')
             ->orderBy('id')
             ->latest('id')
             ->take(80)
@@ -69,7 +69,7 @@ class PlanetChatController extends Controller
             'body'       => $validated['body'],
         ]);
 
-        $message->load('user:id,name', 'user.memberProfile:user_id,avatar');
+        $message->load('user:id,name', 'user.memberProfile:user_id,avatar,logo');
 
         // Notifica push agli altri membri attivi
         $this->notifyMembers($chapter, $message);
@@ -99,7 +99,7 @@ class PlanetChatController extends Controller
         $query = PlanetChatMessage::query()
             ->where('chapter_id', $chapter->id)
             ->where('id', '>', $sinceId)
-            ->with('user:id,name', 'user.memberProfile:user_id,avatar')
+            ->with('user:id,name', 'user.memberProfile:user_id,avatar,logo')
             ->orderBy('id', 'desc')
             ->take($limit);
 
@@ -173,7 +173,7 @@ class PlanetChatController extends Controller
             'created_at' => $message->created_at->format('H:i'),
             'date'       => $message->created_at->format('d/m/Y'),
             'author'     => $user?->name ?? '—',
-            'avatar'     => $user?->memberProfile?->avatarUrl(),
+            'avatar'     => $user?->memberProfile?->displayImageUrl(),
             'initials'   => $user ? mb_strtoupper(mb_substr($user->name, 0, 1)) : '?',
         ];
     }

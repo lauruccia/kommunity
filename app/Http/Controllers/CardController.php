@@ -41,6 +41,7 @@ class CardController extends Controller
         // informazioni utili.
         $hasProfileData = $profile !== null && (
             filled($profile->avatar)
+            || filled($profile->logo)
             || filled($profile->phone)
             || filled($profile->website)
             || filled($profile->company_name)
