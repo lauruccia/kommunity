@@ -112,7 +112,7 @@ class ReferralController extends Controller
             }
         }
 
-        // Dal promemoria di K-Match: la persona conosciuta è già selezionata
+        // Dal promemoria di K-Meet: la persona conosciuta è già selezionata
         if ($prefill === null && ($known = $planetMembers->firstWhere('id', (int) $request->query('con')))) {
             $prefill = [
                 'recipient_id'   => $known->id,
@@ -168,7 +168,7 @@ class ReferralController extends Controller
             'notes'          => ['nullable', 'string', 'max:3000'],
         ]);
 
-        // Professionista e cliente: persone del proprio Pianeta, incontrate in un 1:1 o conosciute con K-Match.
+        // Professionista e cliente: persone del proprio Pianeta, incontrate in un 1:1 o conosciute con K-Meet.
         abort_unless(
             $known->contains((int) $data['recipient_id']) && $known->contains((int) $data['client_user_id']),
             403

@@ -165,7 +165,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::delete('/profile/video', [ProfileController::class, 'destroyVideo'])->name('profile.video.destroy');
     Route::patch('/profile/video-visibility', [ProfileController::class, 'updateVideoVisibility'])->name('profile.video-visibility.update');
 Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
-    // Preferenze email + K-Match
+    // Preferenze email + K-Meet
     Route::get('/profile/notifiche', [EmailPreferencesController::class, 'edit'])->name('profile.notifications.edit');
     Route::patch('/profile/notifiche', [EmailPreferencesController::class, 'update'])->name('profile.notifications.update');
     Route::post('/profile/calendario/rigenera', [CalendarController::class, 'regenerate'])->middleware('throttle:5,1')->name('calendar.feed.regenerate');
@@ -258,52 +258,52 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::post('/i-miei-inviti/invita', [MyInvitesController::class, 'invite'])->middleware('throttle:10,1')->name('my.invites.invite');
     Route::delete('/i-miei-inviti/invita/{invitation}', [MyInvitesController::class, 'revoke'])->name('my.invites.revoke');
 
-    // ── K-Match ──────────────────────────────────────────────────────────────
-    Route::get('/k-match', [KMatchController::class, 'index'])->name('kmatch.index');
-    Route::get('/k-match/guida', [KMatchController::class, 'guide'])->name('kmatch.guide');
-    Route::post('/k-match/pausa', [KMatchController::class, 'pause'])->middleware('throttle:20,1')->name('kmatch.pause');
-    Route::get('/k-match/scopri', [KMatchController::class, 'discover'])->name('kmatch.discover');
-    Route::get('/k-match/tavoli', [KMatchController::class, 'tables'])->name('kmatch.tables');
-    Route::post('/k-match/tavoli/{table}', [KMatchController::class, 'tableRespond'])->middleware('throttle:10,1')->name('kmatch.tables.respond');
-    Route::post('/k-match/obiettivo', [KMatchController::class, 'goal'])->middleware('throttle:10,1')->name('kmatch.goal');
+    // ── K-Meet ──────────────────────────────────────────────────────────────
+    Route::get('/k-meet', [KMatchController::class, 'index'])->name('kmatch.index');
+    Route::get('/k-meet/guida', [KMatchController::class, 'guide'])->name('kmatch.guide');
+    Route::post('/k-meet/pausa', [KMatchController::class, 'pause'])->middleware('throttle:20,1')->name('kmatch.pause');
+    Route::get('/k-meet/scopri', [KMatchController::class, 'discover'])->name('kmatch.discover');
+    Route::get('/k-meet/tavoli', [KMatchController::class, 'tables'])->name('kmatch.tables');
+    Route::post('/k-meet/tavoli/{table}', [KMatchController::class, 'tableRespond'])->middleware('throttle:10,1')->name('kmatch.tables.respond');
+    Route::post('/k-meet/obiettivo', [KMatchController::class, 'goal'])->middleware('throttle:10,1')->name('kmatch.goal');
     Route::post('/events/{event}/incontra/{user}', [KMatchController::class, 'eventMeet'])->middleware('throttle:10,1')->name('kmatch.event-meet');
-    Route::post('/k-match/scopri/{user}', [KMatchController::class, 'decide'])->middleware('throttle:30,1')->name('kmatch.decide');
-    Route::get('/k-match/presentazioni', [KMatchController::class, 'introductions'])->name('kmatch.introductions');
-    Route::post('/k-match/presentazioni', [KMatchController::class, 'requestIntroduction'])->middleware('throttle:5,1')->name('kmatch.introductions.store');
-    Route::post('/k-match/presentazioni/{memberIntroduction}/rispondi', [KMatchController::class, 'respondIntroduction'])->middleware('throttle:10,1')->name('kmatch.introductions.respond');
-    Route::post('/k-match/presentazioni/proponi', [KMatchNetworkController::class, 'offer'])->middleware('throttle:10,1')->name('kmatch.presentations.offer');
-    Route::post('/k-match/presentazioni/{memberIntroduction}/scelta', [KMatchNetworkController::class, 'answer'])->middleware('throttle:10,1')->name('kmatch.presentations.answer');
-    Route::get('/k-match/rete', [KMatchNetworkController::class, 'network'])->name('kmatch.network');
-    Route::get('/k-match/posso-presentare', [KMatchNetworkController::class, 'editIntroductions'])->name('kmatch.can-introduce');
-    Route::put('/k-match/posso-presentare', [KMatchNetworkController::class, 'updateIntroductions'])->middleware('throttle:20,1')->name('kmatch.can-introduce.update');
-    Route::get('/k-match/un-minuto', [\App\Http\Controllers\QuickSetupController::class, 'edit'])->name('kmatch.quick-setup');
-    Route::post('/k-match/un-minuto', [\App\Http\Controllers\QuickSetupController::class, 'update'])->middleware('throttle:20,1')->name('kmatch.quick-setup.update');
-    Route::get('/k-match/ricambia', [KMatchFavorController::class, 'index'])->name('kmatch.favors');
-    Route::post('/k-match/ricambia/{user}', [KMatchFavorController::class, 'store'])->middleware('throttle:20,1')->name('kmatch.favors.store');
-    Route::get('/k-match/ritmo', [MatchRhythmController::class, 'edit'])->name('kmatch.rhythm');
-    Route::post('/k-match/ritmo', [MatchRhythmController::class, 'update'])->middleware('throttle:20,1')->name('kmatch.rhythm.update');
+    Route::post('/k-meet/scopri/{user}', [KMatchController::class, 'decide'])->middleware('throttle:30,1')->name('kmatch.decide');
+    Route::get('/k-meet/presentazioni', [KMatchController::class, 'introductions'])->name('kmatch.introductions');
+    Route::post('/k-meet/presentazioni', [KMatchController::class, 'requestIntroduction'])->middleware('throttle:5,1')->name('kmatch.introductions.store');
+    Route::post('/k-meet/presentazioni/{memberIntroduction}/rispondi', [KMatchController::class, 'respondIntroduction'])->middleware('throttle:10,1')->name('kmatch.introductions.respond');
+    Route::post('/k-meet/presentazioni/proponi', [KMatchNetworkController::class, 'offer'])->middleware('throttle:10,1')->name('kmatch.presentations.offer');
+    Route::post('/k-meet/presentazioni/{memberIntroduction}/scelta', [KMatchNetworkController::class, 'answer'])->middleware('throttle:10,1')->name('kmatch.presentations.answer');
+    Route::get('/k-meet/rete', [KMatchNetworkController::class, 'network'])->name('kmatch.network');
+    Route::get('/k-meet/posso-presentare', [KMatchNetworkController::class, 'editIntroductions'])->name('kmatch.can-introduce');
+    Route::put('/k-meet/posso-presentare', [KMatchNetworkController::class, 'updateIntroductions'])->middleware('throttle:20,1')->name('kmatch.can-introduce.update');
+    Route::get('/k-meet/un-minuto', [\App\Http\Controllers\QuickSetupController::class, 'edit'])->name('kmatch.quick-setup');
+    Route::post('/k-meet/un-minuto', [\App\Http\Controllers\QuickSetupController::class, 'update'])->middleware('throttle:20,1')->name('kmatch.quick-setup.update');
+    Route::get('/k-meet/ricambia', [KMatchFavorController::class, 'index'])->name('kmatch.favors');
+    Route::post('/k-meet/ricambia/{user}', [KMatchFavorController::class, 'store'])->middleware('throttle:20,1')->name('kmatch.favors.store');
+    Route::get('/k-meet/ritmo', [MatchRhythmController::class, 'edit'])->name('kmatch.rhythm');
+    Route::post('/k-meet/ritmo', [MatchRhythmController::class, 'update'])->middleware('throttle:20,1')->name('kmatch.rhythm.update');
     Route::get('/regala-un-incontro', [GiftMeetingController::class, 'index'])->name('gift-meetings.index');
     Route::post('/regala-un-incontro', [GiftMeetingController::class, 'store'])->middleware('throttle:10,1')->name('gift-meetings.store');
     Route::post('/regala-un-incontro/{giftInvite}/rispondi', [GiftMeetingController::class, 'answer'])->middleware('throttle:20,1')->name('gift-meetings.answer');
     Route::post('/regala-un-incontro/{giftInvite}/incontro', [GiftMeetingController::class, 'meeting'])->middleware('throttle:20,1')->name('gift-meetings.meeting');
     Route::delete('/regala-un-incontro/{giftInvite}', [GiftMeetingController::class, 'destroy'])->name('gift-meetings.destroy');
-    Route::get('/k-match/cerca', [KMatchNetworkController::class, 'need'])->name('kmatch.need');
-    Route::post('/k-match/cerca', [KMatchNetworkController::class, 'search'])->middleware('throttle:20,1')->name('kmatch.need.search');
-    Route::get('/k-match/aiuto', [KMatchHelpController::class, 'index'])->name('kmatch.help');
-    Route::post('/k-match/aiuto', [KMatchHelpController::class, 'store'])->middleware('throttle:10,1')->name('kmatch.help.store');
-    Route::post('/k-match/aiuto/{reply}/rispondi', [KMatchHelpController::class, 'answer'])->middleware('throttle:20,1')->name('kmatch.help.answer');
-    Route::post('/k-match/aiuto/{helpRequest}/chiudi', [KMatchHelpController::class, 'close'])->middleware('throttle:20,1')->name('kmatch.help.close');
+    Route::get('/k-meet/cerca', [KMatchNetworkController::class, 'need'])->name('kmatch.need');
+    Route::post('/k-meet/cerca', [KMatchNetworkController::class, 'search'])->middleware('throttle:20,1')->name('kmatch.need.search');
+    Route::get('/k-meet/aiuto', [KMatchHelpController::class, 'index'])->name('kmatch.help');
+    Route::post('/k-meet/aiuto', [KMatchHelpController::class, 'store'])->middleware('throttle:10,1')->name('kmatch.help.store');
+    Route::post('/k-meet/aiuto/{reply}/rispondi', [KMatchHelpController::class, 'answer'])->middleware('throttle:20,1')->name('kmatch.help.answer');
+    Route::post('/k-meet/aiuto/{helpRequest}/chiudi', [KMatchHelpController::class, 'close'])->middleware('throttle:20,1')->name('kmatch.help.close');
     Route::post('/events/{event}/conosciuti', [KMatchHelpController::class, 'eventMet'])->middleware('throttle:60,1')->name('kmatch.event-met');
-    Route::post('/k-match/guida/consigli-ai', [KMatchController::class, 'coach'])->middleware('throttle:3,1')->name('kmatch.coach');
-    Route::post('/k-match/guida/applica', [KMatchController::class, 'applyPropose'])->middleware('throttle:3,1')->name('kmatch.apply');
-    Route::get('/k-match/guida/anteprima', [KMatchController::class, 'applyPreview'])->name('kmatch.apply.preview');
-    Route::post('/k-match/guida/anteprima', [KMatchController::class, 'applySave'])->middleware('throttle:10,1')->name('kmatch.apply.save');
-    Route::post('/k-match/guida/ripristina', [KMatchController::class, 'applyRestore'])->middleware('throttle:5,1')->name('kmatch.apply.restore');
-    Route::get('/k-match/{memberMatch}', [KMatchController::class, 'show'])->whereNumber('memberMatch')->name('kmatch.show');
-    Route::post('/k-match/{memberMatch}/rifiuta', [KMatchController::class, 'decline'])->middleware('throttle:10,1')->name('kmatch.decline');
-    Route::post('/k-match/{memberMatch}/feedback', [KMatchController::class, 'feedback'])->middleware('throttle:10,1')->name('kmatch.feedback');
-    Route::post('/k-match/{memberMatch}/posticipa', [KMatchController::class, 'postpone'])->middleware('throttle:10,1')->name('kmatch.postpone');
-    Route::post('/k-match/{memberMatch}/nessuna-risposta', [KMatchController::class, 'noResponse'])->middleware('throttle:10,1')->name('kmatch.no-response');
+    Route::post('/k-meet/guida/consigli-ai', [KMatchController::class, 'coach'])->middleware('throttle:3,1')->name('kmatch.coach');
+    Route::post('/k-meet/guida/applica', [KMatchController::class, 'applyPropose'])->middleware('throttle:3,1')->name('kmatch.apply');
+    Route::get('/k-meet/guida/anteprima', [KMatchController::class, 'applyPreview'])->name('kmatch.apply.preview');
+    Route::post('/k-meet/guida/anteprima', [KMatchController::class, 'applySave'])->middleware('throttle:10,1')->name('kmatch.apply.save');
+    Route::post('/k-meet/guida/ripristina', [KMatchController::class, 'applyRestore'])->middleware('throttle:5,1')->name('kmatch.apply.restore');
+    Route::get('/k-meet/{memberMatch}', [KMatchController::class, 'show'])->whereNumber('memberMatch')->name('kmatch.show');
+    Route::post('/k-meet/{memberMatch}/rifiuta', [KMatchController::class, 'decline'])->middleware('throttle:10,1')->name('kmatch.decline');
+    Route::post('/k-meet/{memberMatch}/feedback', [KMatchController::class, 'feedback'])->middleware('throttle:10,1')->name('kmatch.feedback');
+    Route::post('/k-meet/{memberMatch}/posticipa', [KMatchController::class, 'postpone'])->middleware('throttle:10,1')->name('kmatch.postpone');
+    Route::post('/k-meet/{memberMatch}/nessuna-risposta', [KMatchController::class, 'noResponse'])->middleware('throttle:10,1')->name('kmatch.no-response');
 
     Route::get('/referenze', [ReferralController::class, 'index'])->name('referrals.index');
     Route::post('/referenze', [ReferralController::class, 'store'])->middleware('throttle:10,1')->name('referrals.store');
@@ -396,3 +396,10 @@ Route::prefix('admin')
     });
 
 require __DIR__.'/auth.php';
+
+// Il servizio si chiamava K-Match: i link nelle email e nelle notifiche già inviate portano alla pagina nuova.
+Route::any('/k-match/{path?}', function (\Illuminate\Http\Request $request, string $path = '') {
+    $query = $request->getQueryString();
+
+    return redirect()->to(rtrim('/k-meet/' . $path, '/') . ($query ? '?' . $query : ''), 307);
+})->where('path', '.*')->name('kmatch.legacy');

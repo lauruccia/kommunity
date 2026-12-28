@@ -1,9 +1,9 @@
 <?php
 
-// Scheda persona unica (directory, K-Match, Scopri, evento)
+// Scheda persona unica (directory, K-Meet, Scopri, evento)
 return [
     'affinity'      => ':n% affine',
-    'affinity_help' => 'Affinità K-Match con il tuo profilo',
+    'affinity_help' => 'Affinità K-Meet con il tuo profilo',
     'free_at'       => 'Libero :when',
     'met_on'        => 'Vi siete visti il :date',
     'met'           => 'Vi siete già visti',

@@ -212,7 +212,7 @@ class PlanetDigest
         return app(ReturnFavor::class)->owed((int) $user->id)->count();
     }
 
-    /** Match K-Match ancora da vedere o da contattare. */
+    /** Match K-Meet ancora da vedere o da contattare. */
     public function openMatches(User $user): int
     {
         if (! KMatchService::enabled($user) || ! Schema::hasTable('member_matches')) {

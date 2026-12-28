@@ -32,14 +32,14 @@ return [
         'intro'             => 'Connect a client who needs a service with a professional in the Kommunity.',
         'professional'      => 'Professional (who provides the service)',
         'professional_ph'   => 'Select professional',
-        'professional_help' => 'Type at least 2 letters. You will find members of your Planets and people you met in a One-to-One or through K-Match, anywhere in Italy.',
+        'professional_help' => 'Type at least 2 letters. You will find members of your Planets and people you met in a One-to-One or through K-Meet, anywhere in Italy.',
         'client'            => 'Client (who needs the service)',
         'client_ph'         => 'Select client',
         'client_help'       => 'The member you are referring (e.g. your friend).',
         'submit'            => 'Send referral',
         'prefill_banner'    => 'Record the referral that came from meeting :name: choose the client and send.',
         'empty_title'       => 'You have no contacts to refer yet',
-        'empty_text'        => 'Here you will find members of your Planets and people you meet in a One-to-One or through K-Match.',
+        'empty_text'        => 'Here you will find members of your Planets and people you meet in a One-to-One or through K-Meet.',
     ],
 
     'actions' => [

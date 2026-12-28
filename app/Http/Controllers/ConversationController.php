@@ -239,7 +239,7 @@ class ConversationController extends Controller
             $recipient = User::find($recipientId);
             Activity::tell($recipient, new NewMessageNotification($conversation, $sender, $message));
 
-            // K-Match: il primo messaggio tra due persone abbinate = "contattato".
+            // K-Meet: il primo messaggio tra due persone abbinate = "contattato".
             $kmatch = MemberMatch::query()
                 ->where('user_id', $userId)
                 ->where('matched_user_id', $recipientId)

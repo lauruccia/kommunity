@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
-/** K-Match, fase 2: calcolo reciproco, abbinamento equo e confronto con quello attuale. */
+/** K-Meet, fase 2: calcolo reciproco, abbinamento equo e confronto con quello attuale. */
 class KMatchReciprocalTest extends TestCase
 {
     use RefreshDatabase;
@@ -48,7 +48,7 @@ class KMatchReciprocalTest extends TestCase
 
     private function mode(string $mode, array $extra = []): void
     {
-        FeatureFlag::query()->firstOrNew(['key' => 'ai_matching'])->fill(['name' => 'K-Match', 'is_enabled' => true, 'settings' => $extra + [
+        FeatureFlag::query()->firstOrNew(['key' => 'ai_matching'])->fill(['name' => 'K-Meet', 'is_enabled' => true, 'settings' => $extra + [
             'min_score' => '50', 'approvazione_admin' => '1', 'calcolo_reciproco' => $mode,
         ]])->save();
         Cache::flush();

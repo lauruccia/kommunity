@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** "Mi interessa / Salta" di un utente su un profilo suggerito da K-Match. */
+/** "Mi interessa / Salta" di un utente su un profilo suggerito da K-Meet. */
 class MemberMatchInterest extends Model
 {
     public const LIKE = 'like';

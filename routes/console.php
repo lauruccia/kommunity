@@ -41,7 +41,7 @@ Schedule::command('kommunity:one-to-one-expire')
     ->withoutOverlapping()
     ->runInBackground();
 
-// ── K-Match: calcolo il lunedì alle 8:00, manutenzione ogni giorno alle 9:00 ─
+// ── K-Meet: calcolo il lunedì alle 8:00, manutenzione ogni giorno alle 9:00 ─
 // Entrambi gated dal feature flag ai_matching (spento = non fanno nulla).
 Schedule::command('kommunity:kmatch-run')
     ->weeklyOn(1, '08:00')

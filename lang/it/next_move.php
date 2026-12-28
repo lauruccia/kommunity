@@ -60,10 +60,10 @@ return [
     'monthly_meeting_cta'   => 'Rispondi all\'invito',
 
     'quick_setup_title' => 'Rispondi a una domanda per avere match migliori|Rispondi a :n domande per avere match migliori',
-    'quick_setup_text'  => 'Basta un minuto. K-Match usa le tue risposte per scegliere chi farti conoscere.',
+    'quick_setup_text'  => 'Basta un minuto. K-Meet usa le tue risposte per scegliere chi farti conoscere.',
     'quick_setup_cta'   => 'Inizia',
 
-    'match_title' => 'Hai un K-Match con :name',
+    'match_title' => 'Hai un K-Meet con :name',
     'match_text'  => 'Affinità :score%. Guarda perché vi abbiamo abbinati e proponi un 1:1.',
     'match_cta'   => 'Apri il match',
 

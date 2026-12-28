@@ -11,7 +11,7 @@ return [
     'board_seek'         => 'Looking for',
     'board_offer'        => 'Offers',
     'events_title'       => 'Upcoming events',
-    'open_matches'       => '{1} You also have 1 K-Match waiting for you.|[2,*] You also have :n K-Matches waiting for you.',
+    'open_matches'       => '{1} You also have 1 K-Meet waiting for you.|[2,*] You also have :n K-Meets waiting for you.',
     'favors'             => '{1} There is 1 person you can return a favour to.|[2,*] There are :n people you can return a favour to.',
     'favors_cta'         => 'See whom to introduce',
     'cta'                => 'Open Kommunity',

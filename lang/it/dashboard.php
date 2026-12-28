@@ -21,7 +21,7 @@ return [
     'todo_rescheduled' => ':name ha proposto una nuova data',
     'todo_profile'     => 'Completa il profilo: mancano :count campi',
     'todo_profile_sub' => 'Un profilo completo riceve più richieste e match migliori.',
-    'todo_kmatch'      => 'Nuovo K-Match: :name (affinità :score%)',
+    'todo_kmatch'      => 'Nuovo K-Meet: :name (affinità :score%)',
     'todo_kmatch_sub'  => 'Scopri perché dovreste conoscervi.',
     'todo_unread'      => 'Hai :count messaggi da leggere',
     'todo_unread_one'  => 'Hai 1 messaggio da leggere',
@@ -47,8 +47,8 @@ return [
     'recent_cta'       => 'Agenda relazionale',
     'recent_empty'     => 'Nessuna richiesta ricevuta per ora.',
 
-    'kmatch_next'      => 'Il prossimo K-Match arriva lunedì mattina.',
-    'kmatch_prefs'     => 'Preferenze K-Match',
+    'kmatch_next'      => 'Il prossimo K-Meet arriva lunedì mattina.',
+    'kmatch_prefs'     => 'Preferenze K-Meet',
     'kmatch_all'       => 'Tutti i tuoi match',
 
     'planet_title'     => 'Il tuo Pianeta',

@@ -25,7 +25,7 @@ class EmailPreferencesTest extends TestCase
     {
         $user = User::factory()->create(['email_verified_at' => now()]);
 
-        $this->actingAs($user)->get(route('profile.notifications.edit'))->assertOk()->assertSee('Notifiche e K-Match');
+        $this->actingAs($user)->get(route('profile.notifications.edit'))->assertOk()->assertSee('Notifiche e K-Meet');
 
         $this->actingAs($user)->patch(route('profile.notifications.update'), [
             'email' => ['one_to_one' => '1', 'messages' => '0', 'referrals' => '1', 'events' => '1', 'matches' => '0'],

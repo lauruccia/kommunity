@@ -24,7 +24,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
-/** K-Match attraverso le persone: "Vi presento", "Chi posso presentare", "La tua rete", "Di cosa hai bisogno?". */
+/** K-Meet attraverso le persone: "Vi presento", "Chi posso presentare", "La tua rete", "Di cosa hai bisogno?". */
 class KMatchNetworkController extends Controller
 {
     /** Righe dell'elenco della rete, e quante se ne aggiungono con "Mostra altri". */

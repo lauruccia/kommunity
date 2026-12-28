@@ -1,4 +1,4 @@
-{{-- Dettaglio di una coppia K-Match (Match da approvare e Confronto calcoli) --}}
+{{-- Dettaglio di una coppia K-Meet (Match da approvare e Confronto calcoli) --}}
 <div style="display:grid;gap:1.1rem;font-size:.9rem;line-height:1.55;">
     <div>
         <strong>Affinità {{ $record->score }}%</strong>

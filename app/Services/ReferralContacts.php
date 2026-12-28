@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  * Le persone che un membro può indicare in una referenza (come professionista o come cliente):
  *  - chi condivide con lui almeno un Pianeta;
  *  - chi ha già incontrato in un one-to-one, anche di un altro Pianeta;
- *  - chi ha conosciuto con K-Match (contattato, prenotato o incontrato), in tutta Italia.
+ *  - chi ha conosciuto con K-Meet (contattato, prenotato o incontrato), in tutta Italia.
  */
 class ReferralContacts
 {

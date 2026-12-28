@@ -167,7 +167,7 @@ class NeedFinder
             ? [] : $this->kmatch->mutualConnections($viewerId, $targetId, 5)->pluck('name', 'id')->all();
     }
 
-    /** @param array<int,int> $ids @return array<int,int> persona => id del K-Match con lei */
+    /** @param array<int,int> $ids @return array<int,int> persona => id del K-Meet con lei */
     private function matches(int $viewerId, array $ids): array
     {
         return MemberMatch::query()->where('user_id', $viewerId)->whereIn('matched_user_id', $ids)->pluck('id', 'matched_user_id')->all();

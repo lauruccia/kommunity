@@ -18,7 +18,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Prenotazione 1:1 unica ("Prenota con …"), usata da directory, profilo,
- * K-Match, bacheca, contatti ed eventi.
+ * K-Meet, bacheca, contatti ed eventi.
  *
  * - occurrences(): gli slot settimanali dell'ospite trasformati in date vere
  *   per le prossime settimane, con gli orari già occupati segnati.

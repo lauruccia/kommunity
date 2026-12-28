@@ -13,9 +13,9 @@ return [
     'pause'        => 'Faccio una pausa',
     'pause_text'   => 'Per il periodo che scegli non arrivano nuovi match. Quelli già aperti restano.',
     'saved'        => 'Fatto: adesso puoi ricevere :rhythm.',
-    'disabled'     => 'K-Match è spento nel tuo profilo: per ricevere match riaccendilo.',
+    'disabled'     => 'K-Meet è spento nel tuo profilo: per ricevere match riaccendilo.',
     'mail_subject' => 'Il tuo prossimo match: da :date',
-    'mail_line'    => 'Hai appena ricevuto un K-Match. Con il ritmo che hai scelto, un altro può arrivare da :date, se troviamo una persona adatta a te.',
+    'mail_line'    => 'Hai appena ricevuto un K-Meet. Con il ritmo che hai scelto, un altro può arrivare da :date, se troviamo una persona adatta a te.',
     'mail_choice'  => 'Il ritmo va bene così? Non devi fare nulla. Altrimenti lo cambi in un attimo:',
     'mail_confirm' => 'I pulsanti aprono una pagina dove confermi la scelta.',
 ];

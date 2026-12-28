@@ -13,14 +13,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** K-Match legge i testi del profilo a regole (ai_matching › leggi_profili = 1). */
+/** K-Meet legge i testi del profilo a regole (ai_matching › leggi_profili = 1). */
 class KMatchProfileReadingTest extends TestCase
 {
     use RefreshDatabase;
 
     private function flag(array $settings): void
     {
-        FeatureFlag::query()->firstOrNew(['key' => 'ai_matching'])->fill(['name' => 'K-Match', 'is_enabled' => true, 'settings' => $settings])->save();
+        FeatureFlag::query()->firstOrNew(['key' => 'ai_matching'])->fill(['name' => 'K-Meet', 'is_enabled' => true, 'settings' => $settings])->save();
         Cache::flush();
         app()->forgetInstance(KMatchScorer::class);
     }

@@ -69,7 +69,7 @@ class KMatchProfileApplier
 
         $language = $locale === 'en' ? 'English' : 'italiano';
         $instructions = <<<PROMPT
-Sei il coach di K-Match. Applica i consigli ricevuti al profilo professionale della persona.
+Sei il coach di K-Meet. Applica i consigli ricevuti al profilo professionale della persona.
 Riscrivi i testi (short_bio, bio, services, skills, networking_goals) seguendo i consigli, partendo dai testi attuali.
 Regole: non inventare numeri, anni di esperienza, clienti, certificazioni o risultati che non sono già nei testi o nel contesto.
 Se un consiglio chiede un dato che non conosci (es. un numero), riformula senza inventarlo.
@@ -98,7 +98,7 @@ PROMPT;
 
             if (! $response->successful()) {
                 $this->lastError = 'HTTP ' . $response->status() . ': ' . Str::limit(strip_tags($response->body()), 300);
-                Log::error('K-Match applica consigli: risposta AI non valida', ['status' => $response->status(), 'body' => Str::limit($response->body(), 600)]);
+                Log::error('K-Meet applica consigli: risposta AI non valida', ['status' => $response->status(), 'body' => Str::limit($response->body(), 600)]);
 
                 return null;
             }
@@ -106,13 +106,13 @@ PROMPT;
             $data = $this->coach->parseAiJson($response->json());
             if (! is_array($data)) {
                 $this->lastError = 'Risposta non leggibile: ' . Str::limit($response->body(), 300);
-                Log::error('K-Match applica consigli: JSON AI non leggibile', ['body' => Str::limit($response->body(), 600)]);
+                Log::error('K-Meet applica consigli: JSON AI non leggibile', ['body' => Str::limit($response->body(), 600)]);
 
                 return null;
             }
         } catch (\Throwable $e) {
             $this->lastError = str_replace($key ?: '§', '***', $e->getMessage());
-            Log::error('K-Match applica consigli: AI non disponibile', ['error' => $this->lastError]);
+            Log::error('K-Meet applica consigli: AI non disponibile', ['error' => $this->lastError]);
 
             return null;
         }

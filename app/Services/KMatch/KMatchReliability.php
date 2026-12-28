@@ -8,7 +8,7 @@ use App\Services\OneToOne\OneToOneCommitments;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Affidabilità K-Match visibile, da 0 a 100.
+ * Affidabilità K-Meet visibile, da 0 a 100.
  * Parte da 60 e sale con i feedback lasciati (+5, max +20) e gli One-to-One
  * fatti nell'ultimo anno (+5, max +20); scende di 15 per ogni "non ha risposto"
  * confermato negli ultimi 180 giorni.
@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  *
  * Livelli: new (nessuna attività), high (>= 80), good (>= 60), low (< 60).
  * In pubblico si mostrano solo new, good e high: il livello basso lo vede
- * solo l'interessato, nella guida K-Match.
+ * solo l'interessato, nella guida K-Meet.
  */
 class KMatchReliability
 {

@@ -1,5 +1,5 @@
 {{--
-    Scheda persona unica: la stessa in directory, K-Match, Scopri ed evento.
+    Scheda persona unica: la stessa in directory, K-Meet, Scopri ed evento.
     Foto, nome, professione, luogo · motivo di affinità · affidabilità · prossimo orario libero ·
     stato della relazione · 2 bottoni (Prenota 1:1, Profilo). Stili inline (niente build CSS).
 

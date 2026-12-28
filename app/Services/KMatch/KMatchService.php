@@ -24,18 +24,18 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * K-Match: genera i match automatici, li notifica e ne gestisce il ciclo
+ * K-Meet: genera i match automatici, li notifica e ne gestisce il ciclo
  * di vita (promemoria, scadenza, sostituzione).
  *
  * Impostazioni dal feature flag `ai_matching` (Admin › Feature flags):
  *   min_score, per_run, max_open, expire_days, reminder_days ("7,14"),
- *   require_subscription (1/0, default 0 = K-Match per tutti i membri), exclude_recent_days,
+ *   require_subscription (1/0, default 0 = K-Meet per tutti i membri), exclude_recent_days,
  *   peso_professione/peso_clienti/peso_territorio/peso_settore/peso_obiettivi/peso_affidabilita
  *   (pesi dell'affinità, vedi KMatchScorer),
  *   calcolo_migliorato (1/0, default 0: parole simili, sigle, chi si cerca a vicenda, vedi KMatchScorer),
  *   leggi_profili (1/0, default 0: legge anche la bio, ambiti simili e professioni complementari, vedi ProfileTopics),
  *   calcolo_reciproco (0 / confronto / 1: nuovo calcolo, vedi KMatchScorer::reciprocalMode()),
- *   pubblico (tutti/admin/volontari) e volontari (email o ID): chi vede e riceve K-Match,
+ *   pubblico (tutti/admin/volontari) e volontari (email o ID): chi vede e riceve K-Meet,
  *   approvazione_admin (1/0: i match calcolati aspettano l'ok in Admin › Match da approvare).
  */
 class KMatchService
@@ -79,13 +79,13 @@ class KMatchService
         return $this->learning ??= KMatchLearning::load();
     }
 
-    /** K-Match è acceso per $user (default: chi è collegato)? */
+    /** K-Meet è acceso per $user (default: chi è collegato)? */
     public static function enabled(?User $user = null): bool
     {
         $user ??= auth()->user();
 
         // Senza utente (cron) conta solo l'interruttore: snapshots() lascia comunque
-        // fuori chi non è tra gli admin o i volontari, se K-Match è riservato a loro.
+        // fuori chi non è tra gli admin o i volontari, se K-Meet è riservato a loro.
         return Features::isOn('ai_matching') && ($user === null || Features::allows('ai_matching', $user));
     }
 
@@ -533,8 +533,8 @@ class KMatchService
     {
         $labels = [
             'no_profile' => 'non ha più un profilo', 'email' => 'non ha l\'email verificata', 'onboarding' => 'non ha completato il profilo',
-            'inactive' => 'non è più attivo', 'hidden' => 'non è più visibile nella directory', 'disabled' => 'ha disattivato K-Match',
-            'paused' => 'ha messo K-Match in pausa', 'subscription' => 'non ha un abbonamento attivo',
+            'inactive' => 'non è più attivo', 'hidden' => 'non è più visibile nella directory', 'disabled' => 'ha disattivato K-Meet',
+            'paused' => 'ha messo K-Meet in pausa', 'subscription' => 'non ha un abbonamento attivo',
         ];
         $audience = Features::audienceUserIds('ai_matching');
         $problems = [];
@@ -547,7 +547,7 @@ class KMatchService
             if ($issues = $this->eligibilityIssues($user)) {
                 $problems[] = $user->name . ' ' . ($labels[$issues[0]] ?? 'non è idoneo') . '.';
             } elseif ($audience !== null && ! in_array((int) $id, $audience, true)) {
-                $problems[] = $user->name . ' non è tra le persone che possono usare K-Match in questa fase.';
+                $problems[] = $user->name . ' non è tra le persone che possono usare K-Meet in questa fase.';
             }
         }
         if (MemberMatch::query()->where('pair_key', $s->pair_key)->exists()) {
@@ -937,7 +937,7 @@ class KMatchService
     // ─────────────────────────────────────────────────────────────────────
 
     /**
-     * Perché un utente non entra in K-Match: stesse condizioni di snapshots().
+     * Perché un utente non entra in K-Meet: stesse condizioni di snapshots().
      * Restituisce le chiavi delle condizioni non soddisfatte (vuoto = idoneo).
      *
      * @return array<int,string>
@@ -1562,7 +1562,7 @@ class KMatchService
                 $user->notify($notification);
             }
         } catch (\Throwable $e) {
-            Log::warning('K-Match: notifica non inviata', ['user' => $userId, 'error' => $e->getMessage()]);
+            Log::warning('K-Meet: notifica non inviata', ['user' => $userId, 'error' => $e->getMessage()]);
         }
     }
 
@@ -1621,7 +1621,7 @@ class KMatchService
                 $user->notify($notification);
             }
         } catch (\Throwable $e) {
-            Log::warning('K-Match: notifica non inviata', ['match' => $match->id, 'error' => $e->getMessage()]);
+            Log::warning('K-Meet: notifica non inviata', ['match' => $match->id, 'error' => $e->getMessage()]);
         }
     }
 }

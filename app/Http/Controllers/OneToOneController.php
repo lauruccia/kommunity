@@ -267,7 +267,7 @@ class OneToOneController extends Controller
         $oneToOneRequest->load('requester');
         $recipient?->notify(new OneToOneReceivedNotification($oneToOneRequest));
 
-        // K-Match: se tra i due c'è un match aperto, lo collega a questo 1:1.
+        // K-Meet: se tra i due c'è un match aperto, lo collega a questo 1:1.
         $kmatch = MemberMatch::query()
             ->where('user_id', $request->user()->id)
             ->where('matched_user_id', $data['recipient_id'])

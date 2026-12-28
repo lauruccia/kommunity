@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * Guida K-Match: controlla quanto il profilo è pronto per i match
+ * Guida K-Meet: controlla quanto il profilo è pronto per i match
  * (lista di controllo a regole, 0-100) e, se Gemini è configurato,
  * chiede all'AI consigli concreti per ricevere match migliori.
  */
@@ -113,7 +113,7 @@ class KMatchProfileCoach
 
         $language = $locale === 'en' ? 'English' : 'italiano';
         $instructions = <<<PROMPT
-Sei il coach di K-Match, il sistema che presenta ogni settimana due professionisti complementari della community Kommunity.
+Sei il coach di K-Meet, il sistema che presenta ogni settimana due professionisti complementari della community Kommunity.
 Il match funziona incrociando cosa offre una persona (servizi, bio) con chi cerca l'altra (professioni cercate, tipi di cliente, obiettivi).
 Leggi il profilo e dai al massimo 5 consigli concreti e specifici per ricevere match migliori. Ogni consiglio: una frase, cosa scrivere o aggiungere e perché.
 Priorità: chiarire il problema che risolve e per chi, il cliente ideale (settore, dimensione, problema), le professioni da cui può ricevere o a cui può dare clienti, obiettivi di networking misurabili.
@@ -145,7 +145,7 @@ PROMPT;
 
             if (! $response->successful()) {
                 $this->lastError = 'HTTP ' . $response->status() . ': ' . Str::limit(strip_tags($response->body()), 300);
-                Log::error('K-Match coach: risposta AI non valida', [
+                Log::error('K-Meet coach: risposta AI non valida', [
                     'status' => $response->status(),
                     'model'  => $model,
                     'body'   => Str::limit($response->body(), 600),
@@ -159,7 +159,7 @@ PROMPT;
 
             if (! is_array($tips) || $tips === []) {
                 $this->lastError = 'Risposta non leggibile (' . (Arr::get($response->json() ?? [], 'candidates.0.finishReason') ?? '?') . '): ' . Str::limit($response->body(), 300);
-                Log::error('K-Match coach: JSON AI non leggibile', [
+                Log::error('K-Meet coach: JSON AI non leggibile', [
                     'model'  => $model,
                     'finish' => Arr::get($response->json() ?? [], 'candidates.0.finishReason'),
                     'body'   => Str::limit($response->body(), 600),
@@ -184,7 +184,7 @@ PROMPT;
             return $review;
         } catch (\Throwable $e) {
             $this->lastError = str_replace((string) config('services.openai.api_key'), '***', $e->getMessage());
-            Log::error('K-Match coach: AI non disponibile', ['model' => $model, 'error' => $this->lastError]);
+            Log::error('K-Meet coach: AI non disponibile', ['model' => $model, 'error' => $this->lastError]);
 
             return null;
         }

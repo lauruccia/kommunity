@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * K-Match, fase 1 "motore sicuro" (dicembre 2026): storico senza la colonna sector_id,
+ * K-Meet, fase 1 "motore sicuro" (dicembre 2026): storico senza la colonna sector_id,
  * ricontrollo all'approvazione, un match a testa per lunedì, calcolo migliorato,
  * prova riservata ad admin e volontari.
  */
@@ -49,7 +49,7 @@ class KMatchSafeEngineTest extends TestCase
     private function settings(array $extra = [], bool $on = true): void
     {
         $flag = FeatureFlag::query()->firstOrNew(['key' => 'ai_matching']);
-        $flag->fill(['name' => 'K-Match', 'is_enabled' => $on, 'settings' => $extra + ['min_score' => '20', 'per_run' => '1', 'max_open' => '3']])->save();
+        $flag->fill(['name' => 'K-Meet', 'is_enabled' => $on, 'settings' => $extra + ['min_score' => '20', 'per_run' => '1', 'max_open' => '3']])->save();
         Cache::flush();
     }
 
@@ -138,7 +138,7 @@ class KMatchSafeEngineTest extends TestCase
         $this->assertNull($kmatch->approveSuggestion($suggestion, null));
 
         $this->assertSame(MemberMatchSuggestion::CANCELLED, $suggestion->fresh()->status);
-        $this->assertStringContainsString('Bruno ha disattivato K-Match', $suggestion->fresh()->admin_note);
+        $this->assertStringContainsString('Bruno ha disattivato K-Meet', $suggestion->fresh()->admin_note);
         $this->assertSame(0, MemberMatch::query()->count());
         Notification::assertNothingSent();
 

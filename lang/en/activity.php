@@ -73,7 +73,7 @@ return [
     'subscription_trial_cta'      => 'View the subscription',
 
     'matches_waiting_title' => 'Matches to approve: :n',
-    'matches_waiting_text'  => 'K-Match matches waiting: :n. Members receive nothing until you approve them.',
+    'matches_waiting_text'  => 'K-Meet matches waiting: :n. Members receive nothing until you approve them.',
     'matches_waiting_cta'   => 'Approve the matches',
     'favor_team_title'      => ':member asks for help returning a favour',
     'favor_team_text'       => ':member would like to return a favour to :name but does not know whom to introduce.',

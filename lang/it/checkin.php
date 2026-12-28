@@ -18,7 +18,7 @@ return [
     'no_registrations' => 'Nessun iscritto per ora. Chi inquadra il QR viene iscritto e segnato presente.',
     'closed_title' => 'Check-in non ancora aperto',
     'closed_text' => 'Il QR compare da 2 ore prima dell\'inizio (dal :from) fino a 3 ore dopo la fine.',
-    'reliability_note' => 'Le presenze contano per l\'affidabilità K-Match: +5 punti per ogni evento (fino a +15 in un anno). Chi si iscrive con «Parteciperò» a un evento in presenza e non fa il check-in perde 5 punti, ma solo se a quell\'evento il check-in è stato usato.',
+    'reliability_note' => 'Le presenze contano per l\'affidabilità K-Meet: +5 punti per ogni evento (fino a +15 in un anno). Chi si iscrive con «Parteciperò» a un evento in presenza e non fa il check-in perde 5 punti, ma solo se a quell\'evento il check-in è stato usato.',
     'manual_added' => ':name segnato presente.',
     'manual_removed' => 'Presenza di :name tolta.',
     'done' => 'Presenza registrata a «:event». Buon evento!',

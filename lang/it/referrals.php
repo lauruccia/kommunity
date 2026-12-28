@@ -32,14 +32,14 @@ return [
         'intro'             => 'Collega un cliente che ha bisogno di un servizio a un professionista della Kommunity.',
         'professional'      => 'Professionista (chi offre il servizio)',
         'professional_ph'   => 'Seleziona professionista',
-        'professional_help' => 'Scrivi almeno 2 lettere. Trovi i membri dei tuoi Pianeti e chi hai incontrato in un One-to-One o con K-Match, in tutta Italia.',
+        'professional_help' => 'Scrivi almeno 2 lettere. Trovi i membri dei tuoi Pianeti e chi hai incontrato in un One-to-One o con K-Meet, in tutta Italia.',
         'client'            => 'Cliente (chi ha bisogno del servizio)',
         'client_ph'         => 'Seleziona cliente',
         'client_help'       => 'Il membro che stai segnalando (es. il tuo amico Fabbro).',
         'submit'            => 'Invia segnalazione',
         'prefill_banner'    => 'Registra la referenza nata con :name: scegli il cliente e invia.',
         'empty_title'       => 'Non hai ancora contatti da segnalare',
-        'empty_text'        => 'Qui trovi i membri dei tuoi Pianeti e le persone che incontri in un One-to-One o con K-Match.',
+        'empty_text'        => 'Qui trovi i membri dei tuoi Pianeti e le persone che incontri in un One-to-One o con K-Meet.',
     ],
 
     'actions' => [

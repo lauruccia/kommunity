@@ -21,7 +21,7 @@ return [
     'todo_rescheduled' => ':name proposed a new date',
     'todo_profile'     => 'Complete your profile: :count fields missing',
     'todo_profile_sub' => 'A complete profile gets more requests and better matches.',
-    'todo_kmatch'      => 'New K-Match: :name (:score% affinity)',
+    'todo_kmatch'      => 'New K-Meet: :name (:score% affinity)',
     'todo_kmatch_sub'  => 'See why you should meet.',
     'todo_unread'      => 'You have :count unread messages',
     'todo_unread_one'  => 'You have 1 unread message',
@@ -47,8 +47,8 @@ return [
     'recent_cta'       => 'Relationship agenda',
     'recent_empty'     => 'No requests received yet.',
 
-    'kmatch_next'      => 'Your next K-Match arrives on Monday morning.',
-    'kmatch_prefs'     => 'K-Match preferences',
+    'kmatch_next'      => 'Your next K-Meet arrives on Monday morning.',
+    'kmatch_prefs'     => 'K-Meet preferences',
     'kmatch_all'       => 'All your matches',
 
     'planet_title'     => 'Your Planet',

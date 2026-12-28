@@ -18,7 +18,7 @@ return [
     'no_registrations' => 'No one has registered yet. Whoever scans the QR code is registered and marked present.',
     'closed_title' => 'Check-in is not open yet',
     'closed_text' => 'The QR code appears from 2 hours before the start (from :from) until 3 hours after the end.',
-    'reliability_note' => 'Attendance counts towards K-Match reliability: +5 points per event (up to +15 in a year). Members who answer "Attending" to an in-person event and do not check in lose 5 points, but only if check-in was used at that event.',
+    'reliability_note' => 'Attendance counts towards K-Meet reliability: +5 points per event (up to +15 in a year). Members who answer "Attending" to an in-person event and do not check in lose 5 points, but only if check-in was used at that event.',
     'manual_added' => ':name marked present.',
     'manual_removed' => 'Attendance removed for :name.',
     'done' => 'You are checked in to ":event". Enjoy the event!',

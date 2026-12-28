@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * K-Match: una proposta di conoscenza per un utente (user_id) verso
+ * K-Meet: una proposta di conoscenza per un utente (user_id) verso
  * un altro (matched_user_id). Ogni coppia ha due righe con lo stesso pair_key.
  */
 class MemberMatch extends Model

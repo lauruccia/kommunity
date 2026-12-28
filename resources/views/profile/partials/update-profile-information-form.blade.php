@@ -277,7 +277,7 @@
                     <x-input-error class="mt-2" :messages="$errors->get('profession_interest_ids')" />
                 </div>
 
-                {{-- Clienti tipo (tipologie di azienda/gruppo): usati da K-Match per "clienti target in comune" --}}
+                {{-- Clienti tipo (tipologie di azienda/gruppo): usati da K-Meet per "clienti target in comune" --}}
                 @php
                     $clientTypeOptions = ($companyInterestTypes ?? collect())->map(fn($t) => ['id' => $t->id, 'label' => $t->name])->values()->all();
                     $selectedClientTypeIds = collect(old('company_interest_type_ids', $profile->companyInterestTypes->pluck('id')->all()))->map(fn($v) => (int) $v)->values()->all();

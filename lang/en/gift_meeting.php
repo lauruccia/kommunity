@@ -37,7 +37,7 @@ return [
     'goal'                    => 'Getting to know each other: :name brought us together with "Gift a meeting".',
 
     // To the inviter
-    'no_members'              => 'To use this page you need at least one contact in Kommunity who receives K-Match: someone you met, who wrote to you or who invited you. In the meantime you can invite anyone with your link.',
+    'no_members'              => 'To use this page you need at least one contact in Kommunity who receives K-Meet: someone you met, who wrote to you or who invited you. In the meantime you can invite anyone with your link.',
     'plain_invite'            => 'My invitations',
     'new_title'               => 'Who do you want to invite?',
     'how'                     => 'How it works',

@@ -37,7 +37,7 @@ return [
     'goal'                    => 'Conoscerci: ci ha fatto incontrare :name con "Regala un incontro".',
 
     // A chi invita
-    'no_members'              => 'Per usare questa pagina serve almeno un contatto in Kommunity che riceve K-Match: una persona incontrata, che ti ha scritto o che ti ha invitato. Nel frattempo puoi invitare chi vuoi con il tuo link.',
+    'no_members'              => 'Per usare questa pagina serve almeno un contatto in Kommunity che riceve K-Meet: una persona incontrata, che ti ha scritto o che ti ha invitato. Nel frattempo puoi invitare chi vuoi con il tuo link.',
     'plain_invite'            => 'I miei inviti',
     'new_title'               => 'Chi vuoi invitare?',
     'how'                     => 'Come funziona',

@@ -17,8 +17,8 @@ return [
     'goal_active_until'=> 'Obiettivo attivo fino al :date.',
 
     // Valore generato
-    'value_dashboard'      => 'Valore generato dai tuoi K-Match: € :value (:count referenze)',
-    'value_dashboard_none' => 'Quando da un K-Match nasce una referenza, qui vedrai il valore generato.',
+    'value_dashboard'      => 'Valore generato dai tuoi K-Meet: € :value (:count referenze)',
+    'value_dashboard_none' => 'Quando da un K-Meet nasce una referenza, qui vedrai il valore generato.',
 
     // Chi incontrare all'evento
     'event_title'       => 'Chi incontrare all\'evento',
@@ -26,13 +26,13 @@ return [
     'event_book'        => 'Prenota 15 minuti',
     'event_booked'      => 'Incontro con :name già richiesto',
     'event_booked_done' => 'Richiesta inviata a :name. La trovi tra i tuoi One-to-One.',
-    'event_goal'        => 'Incontro di :minutes minuti all\'evento ":event" (suggerito da K-Match).',
+    'event_goal'        => 'Incontro di :minutes minuti all\'evento ":event" (suggerito da K-Meet).',
 
     // Tavolo da 4
     'tables_title'       => 'Tavolo da 4',
     'tables_intro'       => 'Una volta al mese ti invitiamo a una videocall di 45 minuti con 3 persone complementari. Più contatti in meno tempo, in un clima informale.',
     'tables_empty_title' => 'Nessun tavolo in programma',
-    'tables_empty_body'  => 'Il primo del mese formiamo i tavoli e ti mandiamo l\'invito. Puoi disattivarli nelle preferenze K-Match.',
+    'tables_empty_body'  => 'Il primo del mese formiamo i tavoli e ti mandiamo l\'invito. Puoi disattivarli nelle preferenze K-Meet.',
     'table_join'      => 'Entra nella videocall',
     'table_confirm'   => 'Ci sarò',
     'table_decline'   => 'Non posso',

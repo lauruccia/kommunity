@@ -77,7 +77,7 @@
             .kd-empty { padding: 1.3rem; border-radius: 16px; border: 1px dashed rgba(255,255,255,.12); text-align: center; font-size: .85rem; color: rgba(226,232,240,.6); }
             .kd-empty.is-ok { border-style: solid; border-color: rgba(139,197,63,.25); background: rgba(139,197,63,.06); color: #cfe8b0; }
 
-            /* K-Match */
+            /* K-Meet */
             .kd-kmatch { background: radial-gradient(circle at 100% 0%, rgba(139,197,63,.25), transparent 55%), linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border-color: rgba(139,197,63,.25); }
             .kd-kmatch-person { display: flex; align-items: center; gap: .9rem; }
             .kd-kmatch-person .kd-avatar { width: 56px; height: 56px; font-size: 1.05rem; }
@@ -407,7 +407,7 @@
                 @if ($kmatchEnabled)
                     <section class="kd-card kd-kmatch">
                         <div class="kd-card-head">
-                            <div><span class="kd-eyebrow">✨ K-Match</span></div>
+                            <div><span class="kd-eyebrow">✨ K-Meet</span></div>
                             <a href="{{ route('kmatch.index') }}" class="kd-link">{{ __('dashboard.kmatch_all') }} →</a>
                         </div>
                         @if (! empty($kmatchOpen))

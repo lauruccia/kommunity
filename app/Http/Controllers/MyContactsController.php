@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
  * "I miei contatti": rubrica personale.
  *
  * L'elenco unisce in automatico i membri con cui hai avuto a che fare
- * (One-to-One, messaggi, match K-Match, referenze) e i contatti salvati
+ * (One-to-One, messaggi, match K-Meet, referenze) e i contatti salvati
  * (anche esterni). Note, etichette e promemoria sono privati.
  */
 class MyContactsController extends Controller

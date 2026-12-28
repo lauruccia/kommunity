@@ -95,7 +95,7 @@ class DirectoryController extends Controller
             ? DirectorySearch::sortBySurname($names, $filters['sort'] === 'za')
             : $this->shuffleIds(array_keys($names), $this->randomSeed($request));
 
-        // Ordinamento "Più affini a me": punteggio K-Match tra me e ogni membro del Pianeta.
+        // Ordinamento "Più affini a me": punteggio K-Meet tra me e ogni membro del Pianeta.
         $affinityDetails = $filters['sort'] === 'affinity'
             ? DirectorySearch::affinityDetails($user->id, $orderedIds)
             : null;

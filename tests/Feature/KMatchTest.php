@@ -35,7 +35,7 @@ class KMatchTest extends TestCase
         $this->withoutVite();
 
         FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], [
-            'name' => 'K-Match', 'is_enabled' => true,
+            'name' => 'K-Meet', 'is_enabled' => true,
             'settings' => ['min_score' => '40', 'require_subscription' => '0', 'per_run' => '1', 'max_open' => '3'],
         ]);
         Cache::flush();
@@ -168,13 +168,13 @@ class KMatchTest extends TestCase
         $oto->forceFill(['requested_at' => now()->subHour()])->save();
         $this->assertTrue($match->fresh()->canGiveFeedback());
 
-        // 1:1 completato → con i promemoria dopo il 1:1 attivi (default) niente doppione K-Match
+        // 1:1 completato → con i promemoria dopo il 1:1 attivi (default) niente doppione K-Meet
         $oto->forceFill(['status' => OneToOneStatus::Completed])->save();
         app(KMatchService::class)->maintenance();
         $this->assertSame(MemberMatch::STATUS_COMPLETED, $match->fresh()->status);
         Notification::assertNotSentTo($a, KMatchReminderNotification::class, fn ($n) => $n->kind === 'feedback');
 
-        // promemoria dopo il 1:1 spenti → la manutenzione K-Match chiede il feedback
+        // promemoria dopo il 1:1 spenti → la manutenzione K-Meet chiede il feedback
         $match->forceFill(['status' => MemberMatch::STATUS_BOOKED])->save();
         $this->flag('one_to_one_followup', false);
         app(KMatchService::class)->maintenance();
@@ -254,7 +254,7 @@ class KMatchTest extends TestCase
         $sent = collect($messages)->first(fn ($m) => $m->getEnvelope()->getRecipients()[0]->getAddress() === $a->email);
         $html = $sent->getOriginalMessage()->getHtmlBody();
 
-        $this->assertStringContainsString('Hai un nuovo K-Match', $sent->getOriginalMessage()->getSubject());
+        $this->assertStringContainsString('Hai un nuovo K-Meet', $sent->getOriginalMessage()->getSubject());
         $this->assertStringContainsString('brand/kommunity-logo.png', $html);
         $this->assertStringContainsString('Bruno Leggi', $html);
         $this->assertStringContainsString('email/disiscrizione/' . $a->id . '/matches', $html);
@@ -423,7 +423,7 @@ class KMatchTest extends TestCase
 
         $this->actingAs($a)->get(route('kmatch.guide'))
             ->assertOk()
-            ->assertSee('Come ottenere il massimo da K-Match')
+            ->assertSee('Come ottenere il massimo da K-Meet')
             ->assertSee('Chi vuoi incontrare')
             ->assertSee('Scegli almeno 2 professioni');
 
@@ -680,7 +680,7 @@ class KMatchTest extends TestCase
         app(KMatchService::class)->maintenance();
         $this->assertSame(3, $match->fresh()->value_asked_count);
 
-        $this->actingAs($a)->get(route('dashboard'))->assertOk()->assertSee('Valore generato dai tuoi K-Match');
+        $this->actingAs($a)->get(route('dashboard'))->assertOk()->assertSee('Valore generato dai tuoi K-Meet');
     }
 
     public function test_event_matchmaking_suggests_and_books_15_minutes(): void

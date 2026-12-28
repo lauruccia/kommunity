@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Riconoscimento mensile per Pianeta (feature flag `planet_star`).
- * Punti nel mese: referenza data 5, One-to-One fatto 3, presentazione fatta 3, feedback K-Match 1.
+ * Punti nel mese: referenza data 5, One-to-One fatto 3, presentazione fatta 3, feedback K-Meet 1.
  */
 class PlanetStars
 {

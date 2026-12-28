@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** "K-Match in un minuto" e "La tua prossima mossa". */
+/** "K-Meet in un minuto" e "La tua prossima mossa". */
 class QuickSetupAndNextMoveTest extends TestCase
 {
     use RefreshDatabase;

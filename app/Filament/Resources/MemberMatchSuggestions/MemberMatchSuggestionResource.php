@@ -25,7 +25,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * K-Match con approvazione admin: le coppie calcolate restano qui finché
+ * K-Meet con approvazione admin: le coppie calcolate restano qui finché
  * un admin non le approva (allora i due membri ricevono il match) o le scarta.
  */
 class MemberMatchSuggestionResource extends Resource
@@ -220,7 +220,7 @@ class MemberMatchSuggestionResource extends Resource
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
                     ->visible(fn (MemberMatchSuggestion $r) => $r->status === MemberMatchSuggestion::PENDING)
-                    ->modalDescription('I due membri ricevono il match K-Match (email, notifica e campanella).')
+                    ->modalDescription('I due membri ricevono il match K-Meet (email, notifica e campanella).')
                     ->form([
                         Textarea::make('note')->label('Messaggio del team (facoltativo)')->rows(2)->maxLength(300)
                             ->helperText('Compare come primo motivo, es. "Vi presentiamo perché state lavorando entrambi sul turismo".'),
@@ -261,7 +261,7 @@ class MemberMatchSuggestionResource extends Resource
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalDescription('Ogni coppia selezionata riceve il match K-Match.')
+                    ->modalDescription('Ogni coppia selezionata riceve il match K-Meet.')
                     ->action(function (Collection $records): void {
                         $records = $records->filter(fn (MemberMatchSuggestion $r) => $r->status === MemberMatchSuggestion::PENDING);
                         $done = $records->filter(fn (MemberMatchSuggestion $r) => self::approve($r, null))->count();

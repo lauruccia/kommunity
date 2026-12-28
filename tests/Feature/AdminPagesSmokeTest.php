@@ -102,7 +102,7 @@ class AdminPagesSmokeTest extends TestCase
             ->assertSee('Incontri fatti')->assertSee('100%')->assertSee('I primi passi si contano quando accendi');
 
         Livewire::test(ListMemberMatchSuggestions::class)->assertActionHidden('blockedProfessions');
-        $flag = \App\Models\FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], ['name' => 'K-Match', 'is_enabled' => true, 'settings' => ['impara_dai_voti' => '1']]);
+        $flag = \App\Models\FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], ['name' => 'K-Meet', 'is_enabled' => true, 'settings' => ['impara_dai_voti' => '1']]);
         \App\Services\Features::forget('ai_matching');
         $key = array_key_first(\App\Services\KMatch\KMatchLearning::load()->blockedLabels());
         Livewire::test(ListMemberMatchSuggestions::class)

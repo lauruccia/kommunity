@@ -32,7 +32,7 @@ use Illuminate\Validation\Rule;
  * - book():     "Prenota con …" (calendario unico, da ogni punto del sito)
  * - show():     la pagina del singolo 1:1 con le 5 tappe e la prossima azione
  * - feedback(): "Com'è andata?" — conferma l'incontro, recensione, opportunità,
- *               e aggiorna anche il feedback K-Match se il 1:1 nasce da un match.
+ *               e aggiorna anche il feedback K-Meet se il 1:1 nasce da un match.
  */
 class OneToOnePageController extends Controller
 {
@@ -283,7 +283,7 @@ class OneToOnePageController extends Controller
             $this->commitments->notify($newStep, OneToOneCommitmentNotification::CREATED);
         }
 
-        // 5. K-Match: niente doppio voto, il feedback del 1:1 aggiorna il match
+        // 5. K-Meet: niente doppio voto, il feedback del 1:1 aggiorna il match
         $match = MemberMatch::query()
             ->where('user_id', $me)
             ->where(fn ($q) => $q

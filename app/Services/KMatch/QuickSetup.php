@@ -12,7 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "K-Match in un minuto" (flag kmatch_quick_setup): chi vuoi conoscere, chi sono i tuoi clienti,
+ * "K-Meet in un minuto" (flag kmatch_quick_setup): chi vuoi conoscere, chi sono i tuoi clienti,
  * quando sei libero. Si chiede solo quello che manca: ciò che è già nel profilo non si tocca.
  */
 class QuickSetup

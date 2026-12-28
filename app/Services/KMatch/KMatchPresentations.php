@@ -149,7 +149,7 @@ class KMatchPresentations
     }
 
     /**
-     * Solo chi riceve K-Match e può vedere la funzione (se è riservata ad admin o volontari).
+     * Solo chi riceve K-Meet e può vedere la funzione (se è riservata ad admin o volontari).
      *
      * @param  array<int,int>  $ids
      * @return array<int,int>

@@ -119,7 +119,7 @@ class ProfileEssentialsController extends Controller
             );
         }
 
-        // "K-Match in un minuto": poi si torna comunque alla sezione che stava aprendo
+        // "K-Meet in un minuto": poi si torna comunque alla sezione che stava aprendo
         if (app(QuickSetup::class)->toAsk($user->setRelation('memberProfile', $profile)) !== []) {
             return redirect()->route('kmatch.quick-setup')->with('success', __('profile_essentials.saved'));
         }

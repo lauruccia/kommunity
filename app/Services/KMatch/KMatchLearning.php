@@ -11,7 +11,7 @@ use App\Models\Profession;
 use App\Services\Features;
 
 /**
- * Cosa K-Match impara da voti, rifiuti e scarti (flag ai_matching, impara_dai_voti = 1).
+ * Cosa K-Meet impara da voti, rifiuti e scarti (flag ai_matching, impara_dai_voti = 1).
  * Solo regole, sugli ultimi 12 mesi:
  *
  * Per la singola persona
@@ -180,7 +180,7 @@ class KMatchLearning
                     : ($m->decline_reason === 'competitor' ? 'competitor' : 'bad');
             });
 
-        // Anche i 1:1 nati fuori da K-Match dicono chi serve a chi
+        // Anche i 1:1 nati fuori da K-Meet dicono chi serve a chi
         OneToOneReference::query()->whereNotNull('rating')->where('updated_at', '>=', $since)->orderBy('id')
             ->get(['author_id', 'recipient_id', 'rating'])
             ->each(function (OneToOneReference $r) use (&$signals): void {

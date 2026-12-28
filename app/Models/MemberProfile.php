@@ -308,7 +308,7 @@ class MemberProfile extends Model
         );
     }
 
-    /** Professioni a cui il membro può presentare gli altri (K-Match, "Chi posso presentare"). */
+    /** Professioni a cui il membro può presentare gli altri (K-Meet, "Chi posso presentare"). */
     public function introProfessions(): BelongsToMany
     {
         return $this->belongsToMany(Profession::class, 'member_profile_intro_profession');

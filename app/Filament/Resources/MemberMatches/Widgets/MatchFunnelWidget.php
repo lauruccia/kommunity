@@ -5,7 +5,7 @@ namespace App\Filament\Resources\MemberMatches\Widgets;
 use App\Services\KMatch\KMatchFunnel;
 use Filament\Widgets\Widget;
 
-/** Il percorso dei match in cinque numeri, sopra l'elenco dei K-Match. */
+/** Il percorso dei match in cinque numeri, sopra l'elenco dei K-Meet. */
 class MatchFunnelWidget extends Widget
 {
     protected string $view = 'filament.match-funnel';

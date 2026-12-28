@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * K-Match con approvazione admin: una coppia proposta dal calcolo che
+ * K-Meet con approvazione admin: una coppia proposta dal calcolo che
  * aspetta l'ok del team prima di diventare un match visibile ai membri.
  */
 class MemberMatchSuggestion extends Model

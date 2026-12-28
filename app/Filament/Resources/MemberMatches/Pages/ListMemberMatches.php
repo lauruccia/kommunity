@@ -28,7 +28,7 @@ class ListMemberMatches extends ListRecords
                 ? (app(KMatchService::class)->needsApproval()
                     ? 'Nessun match ancora. Il lunedì alle 8:00 il calcolo prepara i suggerimenti in "Match da approvare".'
                     : 'Nessun match ancora. Il calcolo automatico gira il lunedì alle 8:00.')
-                : 'K-Match è spento: accendilo da Feature flags › ai_matching.';
+                : 'K-Meet è spento: accendilo da Feature flags › ai_matching.';
         }
 
         $engaged = MemberMatch::query()->whereIn('status', MemberMatch::ENGAGED_STATUSES)->count();
@@ -73,7 +73,7 @@ class ListMemberMatches extends ListRecords
             Action::make('concierge')
                 ->label('Presenta due persone')
                 ->icon(Heroicon::OutlinedUserPlus)
-                ->modalDescription('Presenta tu due persone: ricevono entrambe la notifica K-Match con la motivazione "scelto dal team".')
+                ->modalDescription('Presenta tu due persone: ricevono entrambe la notifica K-Meet con la motivazione "scelto dal team".')
                 ->form([
                     Select::make('user_a')->label('Prima persona')->searchable()->required()
                         ->getSearchResultsUsing($userOptions)

@@ -129,7 +129,7 @@ class EventCheckin
     }
 
     /**
-     * Contributo degli eventi all'affidabilità K-Match.
+     * Contributo degli eventi all'affidabilità K-Meet.
      *
      * @return array{checkins:int, no_shows:int, points:int}
      */

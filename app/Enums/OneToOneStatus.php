@@ -30,7 +30,7 @@ enum OneToOneStatus: string
     }
 
     /**
-     * Colore unico dello stato in tutto il sito (Agenda, pagina 1:1, dashboard, K-Match):
+     * Colore unico dello stato in tutto il sito (Agenda, pagina 1:1, dashboard, K-Meet):
      * giallo = in attesa, verde = confermato, blu = fatto, grigio = chiuso.
      *
      * @return array{0:string,1:string,2:string} [testo, sfondo, bordo]

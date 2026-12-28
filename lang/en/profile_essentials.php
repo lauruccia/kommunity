@@ -3,7 +3,7 @@
 return [
     'eyebrow'            => 'Last step',
     'title'              => 'Complete your profile in a minute',
-    'intro'              => 'These details open up K-Members, events, messages, One-to-Ones and K-Match. You can add the rest whenever you like.',
+    'intro'              => 'These details open up K-Members, events, messages, One-to-Ones and K-Meet. You can add the rest whenever you like.',
 
     'profession_label'   => 'What do you do?',
     'profession_ph'      => 'Start typing your profession',

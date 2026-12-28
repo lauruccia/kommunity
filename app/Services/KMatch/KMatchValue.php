@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Valore generato da K-Match: referenze nate tra due persone abbinate,
+ * Valore generato da K-Meet: referenze nate tra due persone abbinate,
  * registrate dopo il match (in qualunque direzione), sia che uno segnali l'altro
  * come professionista sia che lo segnali come cliente. Valore = confermato,
  * altrimenti dichiarato, altrimenti stimato.

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
-/** K-Match impara da voti, rifiuti e scarti (ai_matching › impara_dai_voti). */
+/** K-Meet impara da voti, rifiuti e scarti (ai_matching › impara_dai_voti). */
 class KMatchLearningTest extends TestCase
 {
     use RefreshDatabase;
@@ -38,7 +38,7 @@ class KMatchLearningTest extends TestCase
 
     private function settings(array $extra = [], bool $learn = true): void
     {
-        FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], ['name' => 'K-Match', 'is_enabled' => true,
+        FeatureFlag::query()->updateOrCreate(['key' => 'ai_matching'], ['name' => 'K-Meet', 'is_enabled' => true,
             'settings' => array_merge(['min_score' => '10'], $learn ? ['impara_dai_voti' => '1'] : [], $extra)]);
         Cache::flush();
     }

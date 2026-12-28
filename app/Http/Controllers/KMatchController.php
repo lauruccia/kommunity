@@ -52,7 +52,7 @@ class KMatchController extends Controller
         ]);
     }
 
-    /** "In ferie o troppi match?": pausa, ripresa e frequenza dalla pagina K-Match. */
+    /** "In ferie o troppi match?": pausa, ripresa e frequenza dalla pagina K-Meet. */
     public function pause(Request $request): RedirectResponse
     {
         abort_unless(KMatchService::enabled() && \App\Services\Features::enabled('kmatch_pause_box'), 404);
@@ -292,7 +292,7 @@ class KMatchController extends Controller
         return back()->with('success', __('kmatch_intro.declined_done'));
     }
 
-    /** Guida "Come ottenere il massimo da K-Match" con controllo del profilo. */
+    /** Guida "Come ottenere il massimo da K-Meet" con controllo del profilo. */
     public function guide(Request $request, KMatchProfileCoach $coach, KMatchReliability $reliability): View
     {
         $user = $request->user();

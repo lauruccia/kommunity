@@ -3,7 +3,7 @@
 return [
     'eyebrow'            => 'Ultimo passaggio',
     'title'              => 'Completa il profilo in un minuto',
-    'intro'              => 'Con questi dati si aprono K-Members, eventi, messaggi, One-to-One e K-Match. Il resto lo aggiungi quando vuoi.',
+    'intro'              => 'Con questi dati si aprono K-Members, eventi, messaggi, One-to-One e K-Meet. Il resto lo aggiungi quando vuoi.',
 
     'profession_label'   => 'Che lavoro fai?',
     'profession_ph'      => 'Scrivi, per esempio: avvocato',

@@ -10,7 +10,7 @@ class PlanKMatchTables extends Command
 {
     protected $signature = 'kommunity:kmatch-tables';
 
-    protected $description = 'K-Match: crea i Tavoli da 4 del mese e invita i partecipanti';
+    protected $description = 'K-Meet: crea i Tavoli da 4 del mese e invita i partecipanti';
 
     public function handle(KMatchTables $tables): int
     {

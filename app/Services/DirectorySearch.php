@@ -21,7 +21,7 @@ use Illuminate\Support\Str;
  *   descrizioni, servizi, competenze, obiettivi di networking, professione,
  *   categoria oppure un suo annuncio aperto nella bacheca del Pianeta.
  *   Se nessuno le ha tutte, il controller riprova con "almeno una" parola.
- * - "Più affini a me" usa lo stesso punteggio di K-Match (0-100).
+ * - "Più affini a me" usa lo stesso punteggio di K-Meet (0-100).
  */
 class DirectorySearch
 {
@@ -166,7 +166,7 @@ class DirectorySearch
     }
 
     /**
-     * Affinità K-Match tra chi guarda e i profili della directory.
+     * Affinità K-Meet tra chi guarda e i profili della directory.
      *
      * @param  array<int,int>  $profileIds  ordine di partenza (random stabile), usato a parità di punteggio
      * @return array<int,int>  profile_id => punteggio 0-100, dal più affine

@@ -30,7 +30,7 @@ return [
     'sort_za'               => "Surname Z-A",
     'sort_affinity'         => "Best match for me",
     'affinity'              => "Match :n%",
-    'affinity_help'         => "K-Match score: professions you look for, shared clients, area, sector, goals and profile reliability.",
+    'affinity_help'         => "K-Meet score: professions you look for, shared clients, area, sector, goals and profile reliability.",
     'affinity_why'          => "This person: :parts.",
     'affinity_part_profession'=> "profession sought",
     'affinity_part_clients' => "shared clients",

@@ -171,7 +171,7 @@ class FeatureUsage
             ['Email confermata', 'Non hanno aperto il collegamento di conferma: spesso l\'email è finita nello spam.', fn ($u) => $u->email_verified_at !== null],
             ['Profilo completo', 'Mancano professione, città o telefono: senza non si trovano e non ricevono match.', fn ($u) => (bool) $u->memberProfile?->onboarding_completed],
             ['Visti negli ultimi 30 giorni', 'Profilo a posto ma non entrano più: un messaggio personale vale più di un\'email.', fn ($u) => (bool) $u->last_seen_at?->gte($recent)],
-            ['In K-Match', 'Hanno spento i match, oppure il profilo non è attivo o non è visibile.', fn ($u) => $u->memberProfile && $u->memberProfile->match_enabled && $u->memberProfile->is_active && $u->memberProfile->is_visible_in_directory],
+            ['In K-Meet', 'Hanno spento i match, oppure il profilo non è attivo o non è visibile.', fn ($u) => $u->memberProfile && $u->memberProfile->match_enabled && $u->memberProfile->is_active && $u->memberProfile->is_visible_in_directory],
             ['Hanno ricevuto un match', 'Nessun match finora: controlla i suggerimenti in attesa e le professioni che cercano.', fn ($u) => isset($matched[$u->id])],
             ['Hanno un 1:1 in corso o fatto', 'Hanno ricevuto un match ma non è diventato un incontro.', fn ($u) => isset($meetings[$u->id])],
             ['Hanno concluso un 1:1', 'L\'incontro è fissato, oppure c\'è stato ma nessuno l\'ha segnato come fatto.', fn ($u) => isset($met[$u->id])],

@@ -17,9 +17,9 @@ class MemberMatchResource extends Resource
     use RestrictedToAdmins;
 
     protected static ?string $model = MemberMatch::class;
-    protected static ?string $navigationLabel = 'K-Match';
+    protected static ?string $navigationLabel = 'K-Meet';
     protected static ?string $modelLabel = 'match';
-    protected static ?string $pluralModelLabel = 'K-Match';
+    protected static ?string $pluralModelLabel = 'K-Meet';
     protected static string|\UnitEnum|null $navigationGroup = 'Kommunity';
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedSparkles;
 

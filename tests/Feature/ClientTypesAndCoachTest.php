@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 /**
- * "Clienti tipo" modificabili dal profilo e consigli AI di K-Match più robusti.
+ * "Clienti tipo" modificabili dal profilo e consigli AI di K-Meet più robusti.
  */
 class ClientTypesAndCoachTest extends TestCase
 {
@@ -86,7 +86,7 @@ class ClientTypesAndCoachTest extends TestCase
         $user = User::factory()->create();
         $this->assertNull(app(KMatchProfileCoach::class)->aiReview($user->memberProfile()->first()));
 
-        Log::shouldHaveReceived('error')->withArgs(fn ($msg, $ctx) => str_contains($msg, 'K-Match coach')
+        Log::shouldHaveReceived('error')->withArgs(fn ($msg, $ctx) => str_contains($msg, 'K-Meet coach')
             && $ctx['status'] === 400 && str_contains($ctx['body'], 'API key not valid'));
     }
 
@@ -99,7 +99,7 @@ class ClientTypesAndCoachTest extends TestCase
 
         $issues = app(\App\Services\KMatch\KMatchService::class)->eligibilityIssues($user->fresh());
         $this->assertContains('hidden', $issues);
-        $this->assertNotContains('subscription', $issues); // K-Match aperto a tutti, non solo agli abbonati
+        $this->assertNotContains('subscription', $issues); // K-Meet aperto a tutti, non solo agli abbonati
         $this->assertNotContains('disabled', $issues);
 
         if (\App\Services\KMatch\KMatchService::enabled()) {

@@ -1,4 +1,4 @@
-{{-- Badge affidabilità K-Match. Parametro: $level (new|good|high) --}}
+{{-- Badge affidabilità K-Meet. Parametro: $level (new|good|high) --}}
 @php
     $kmBadgeColor = ['high' => '#8bc53f', 'good' => '#2dd4bf', 'new' => '#94a3b8'][$level] ?? '#94a3b8';
 @endphp

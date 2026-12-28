@@ -4,7 +4,7 @@ return [
     'subject'           => 'Ci sei mancato su Kommunity',
     'intro'             => 'è da un po\' che non passi da Kommunity. Nel frattempo ti aspettano un paio di cose:',
     'item_unread'       => '{1} 1 messaggio da leggere|[2,*] :n messaggi da leggere',
-    'item_matches'      => '{1} 1 persona che K-Match ti ha proposto di conoscere|[2,*] :n persone che K-Match ti ha proposto di conoscere',
+    'item_matches'      => '{1} 1 persona che K-Meet ti ha proposto di conoscere|[2,*] :n persone che K-Meet ti ha proposto di conoscere',
     'item_board'        => 'in bacheca c\'è un annuncio che potrebbe fare per te: “:title”',
     'item_board_count'  => '{1} 1 annuncio aperto nella bacheca del tuo Pianeta|[2,*] :n annunci aperti nella bacheca del tuo Pianeta',
     'item_event'        => 'il prossimo evento: “:title”, il :date',

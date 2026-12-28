@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — K-Match diventa K-Meet
+- File NUOVI: migration `2026_12_28_400001_rename_kmatch_to_kmeet`, `nome_kmeet.sql`, `tests/Feature/KMeetRenameTest.php`
+- File modificati: testi in `lang/{it,en}`, viste, notifiche, pagine Filament, commenti e test; `routes/web.php`
+- Cosa è cambiato: il servizio si chiama K-Meet ovunque lo vedano membri e admin, in italiano e in inglese. Gli indirizzi passano da `/k-match/...` a `/k-meet/...`; i vecchi portano alla pagina nuova (307, vale anche per i moduli).
+- I nomi interni restano: classi `KMatch*`, tabelle `kmatch_*`, flag `kmatch_*` e `ai_matching`, nomi delle route `kmatch.*`, file di lingua `kmatch*.php`. Migration e SQL precedenti non sono stati toccati. Nei testi nuovi scrivere sempre K-Meet.
+- Motivazione: richiesta di Laura, cambia il nome del servizio
+- SQL eseguito: DA ESEGUIRE `nome_kmeet.sql` (nomi in Feature flags e notifiche già ricevute)
+
 ## 2026-12-28 — Email per ogni attività e riepilogo del giorno
 - File NUOVI: `app/Notifications/{ActivityNotification,DailyActivityNotification}.php`, `app/Services/{Activity,DailyActivity}.php`, `app/Observers/{EventObserver,OutcomeObserver}.php`, `app/Console/Commands/SendDailyActivity.php`, `lang/{it,en}/activity.php`, migration `2026_12_28_300001_add_daily_digest_flag`, `riepilogo_del_giorno.sql`, `tests/Feature/ActivityEmailsTest.php`
 - File modificati: `EmailPreferences`, `PlanetDigest`, `EventGuests`, `EventAcquaintances`, `AppServiceProvider`, controller di messaggi, forum, eventi, profilo, abbonamenti e favori, `KMatchMaintenance`, `SendWeeklyDigest`, notifiche di messaggi, forum, referenze, primi passi, eventi e riepilogo settimanale, viste `profile/notifications` e `planet-admin/_comunicazioni`, `routes/console.php`, file di lingua, `NetworkingFeaturesTest`, `FirstStepsTest`

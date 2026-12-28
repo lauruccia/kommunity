@@ -6,7 +6,7 @@ use App\Services\KMatch\KMatchService;
 use Illuminate\Console\Command;
 
 /**
- * Calcolo settimanale K-Match (schedulato il lunedì alle 8:00).
+ * Calcolo settimanale K-Meet (schedulato il lunedì alle 8:00).
  * Gated dal feature flag `ai_matching`: se spento non fa nulla.
  */
 class RunKMatch extends Command
@@ -15,12 +15,12 @@ class RunKMatch extends Command
                             {--user= : Calcola solo per questo utente (ID)}
                             {--ignore-frequency : Ignora la frequenza scelta dagli utenti}';
 
-    protected $description = 'K-Match: genera i nuovi match e invia le notifiche';
+    protected $description = 'K-Meet: genera i nuovi match e invia le notifiche';
 
     public function handle(KMatchService $kmatch): int
     {
         if (! KMatchService::enabled()) {
-            $this->info('K-Match disattivato (feature flag ai_matching).');
+            $this->info('K-Meet disattivato (feature flag ai_matching).');
 
             return self::SUCCESS;
         }

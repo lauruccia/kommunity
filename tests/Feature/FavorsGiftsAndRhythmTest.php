@@ -142,7 +142,7 @@ class FavorsGiftsAndRhythmTest extends TestCase
         $this->referral($a, $b);
         $this->assertCount(0, $favors->owed($b->id));
 
-        // Chi ha spento K-Match non viene proposto
+        // Chi ha spento K-Meet non viene proposto
         $b->memberProfile->forceFill(['match_enabled' => false])->saveQuietly();
         $this->assertCount(0, $favors->owed($a->id));
     }

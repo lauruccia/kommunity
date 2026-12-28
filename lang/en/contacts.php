@@ -17,7 +17,7 @@ return [
     'external'         => 'External',
     'kind_one_to_one'  => 'One-to-One',
     'kind_message'     => 'Messages',
-    'kind_match'       => 'K-Match',
+    'kind_match'       => 'K-Meet',
     'kind_referral'    => 'Referrals',
     'met_at_short'     => 'met at :where',
     'last_at'          => 'last contact :when',

@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** "K-Match in un minuto": tre domande rapide, solo per ciò che manca nel profilo. */
+/** "K-Meet in un minuto": tre domande rapide, solo per ciò che manca nel profilo. */
 class QuickSetupController extends Controller
 {
     private const MAX_CHOICES = 10;

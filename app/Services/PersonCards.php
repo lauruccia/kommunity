@@ -14,10 +14,10 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Dati della "scheda persona" unica (componente x-person-card), calcolati in blocco
- * per tutte le persone di una pagina: directory, K-Match, Scopri, evento.
+ * per tutte le persone di una pagina: directory, K-Meet, Scopri, evento.
  *
  * Per ogni persona:
- * - score / reason: affinità K-Match con chi guarda e il primo motivo (chiave + parametri);
+ * - score / reason: affinità K-Meet con chi guarda e il primo motivo (chiave + parametri);
  * - next_free: il prossimo orario libero prenotabile (Carbon) se ha orari pubblicati;
  * - relation: ['state' => 'open'|'met', 'at' => ?Carbon, 'id' => int] rispetto a chi guarda;
  * - level: affidabilità pubblica (solo 'good' o 'high', come sul profilo).

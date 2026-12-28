@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'link'        => 'How to get the most out of K-Match',
-    'title'       => 'How to get the most out of K-Match',
-    'intro'       => 'K-Match introduces you to complementary people: it matches what you offer with what others are looking for. The clearer your profile, the better the matches.',
+    'link'        => 'How to get the most out of K-Meet',
+    'title'       => 'How to get the most out of K-Meet',
+    'intro'       => 'K-Meet introduces you to complementary people: it matches what you offer with what others are looking for. The clearer your profile, the better the matches.',
 
     'how_title'       => 'How it works',
     'how_weekly'      => '<strong>Every Monday</strong> you get a new match (or more, if you choose so in your preferences). You can also pause matches, for example during holidays.',
@@ -14,10 +14,10 @@ return [
     'how_no_reply'    => '<strong>No reply?</strong> Report it: you get someone else right away. The other person has 7 days to reply, then loses reliability.',
     'how_reliability' => '<strong>Reliability matters</strong>: people who reply, meet and leave feedback get more matches and a badge on their profile.',
 
-    'profile_title'    => 'Your profile for K-Match',
+    'profile_title'    => 'Your profile for K-Meet',
     'profile_cta'      => 'Complete your profile',
     'slots_cta'        => 'Add availability',
-    'profile_complete' => 'Profile complete: K-Match has everything it needs. Update it when something changes in your work.',
+    'profile_complete' => 'Profile complete: K-Meet has everything it needs. Update it when something changes in your work.',
     'item_avatar'      => 'Profile photo',
     'item_short_bio'   => 'Short bio',
     'item_bio'         => 'Full bio',
@@ -61,14 +61,14 @@ return [
     'rel_penalties' => '{0} No "did not reply"|{1} 1 "did not reply" in the last 6 months|[2,*] :n "did not reply" in the last 6 months',
 
     'prefs_title' => 'Pause and number of matches',
-    'prefs_body'  => 'You can pause K-Match until a date, get up to 3 matches a week and choose the area.',
+    'prefs_body'  => 'You can pause K-Meet until a date, get up to 3 matches a week and choose the area.',
 
     'criterion_top'     => 'Chosen for the highest affinity',
     'criterion_variety' => 'Chosen to introduce you to a new sector',
     'criterion_active'  => 'Chosen among the most active members',
     'mutual_title'      => 'Mutual connections',
     'mutual_help'       => 'People you have both had a One-to-One with: you can ask them what working with :name is like.',
-    'badge_title'       => 'K-Match reliability',
+    'badge_title'       => 'K-Meet reliability',
     'clients_cta'    => 'Add your typical clients',
     'ai_link'        => 'AI tips on your profile',
     'ai_admin_detail' => 'admin detail',

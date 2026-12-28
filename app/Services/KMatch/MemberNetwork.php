@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
  * Chi conosce chi, dentro Kommunity (pagina "La tua rete", flag kmatch_network).
  *
  * Due persone si conoscono se hanno fatto un 1:1, si sono scambiate una referenza o dei messaggi,
- * qualcuno le ha presentate, una ha invitato l'altra, hanno risposto "Ci conosciamo già" a un K-Match
+ * qualcuno le ha presentate, una ha invitato l'altra, hanno risposto "Ci conosciamo già" a un K-Meet
  * o hanno confermato entrambe di essersi conosciute a un evento (flag kmatch_event_network).
  *
  * I messaggi contano solo se hanno scritto entrambe, in una conversazione a due. Il tipo di legame

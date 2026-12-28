@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 /**
- * Confronto tra il calcolo K-Match attuale e quello reciproco: qui stanno le coppie
+ * Confronto tra il calcolo K-Meet attuale e quello reciproco: qui stanno le coppie
  * che sceglierebbe solo il nuovo. Gli admin dicono se sono buone; ai membri non arriva nulla.
  */
 class MatchComparisonResource extends Resource

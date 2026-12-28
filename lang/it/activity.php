@@ -73,7 +73,7 @@ return [
     'subscription_trial_cta'      => 'Vedi l\'abbonamento',
 
     'matches_waiting_title' => 'Match da approvare: :n',
-    'matches_waiting_text'  => 'Match K-Match in attesa: :n. Finché non li approvi, i membri non ricevono nulla.',
+    'matches_waiting_text'  => 'Match K-Meet in attesa: :n. Finché non li approvi, i membri non ricevono nulla.',
     'matches_waiting_cta'   => 'Approva i match',
     'favor_team_title'      => ':member chiede aiuto per ricambiare un favore',
     'favor_team_text'       => ':member vorrebbe ricambiare :name ma non sa chi presentare.',

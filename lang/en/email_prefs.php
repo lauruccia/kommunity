@@ -2,10 +2,10 @@
 
 return [
     'page_eyebrow'   => 'Your account',
-    'page_title'     => 'Notifications and K-Match',
+    'page_title'     => 'Notifications and K-Meet',
     'page_intro'     => 'Choose which emails you want to receive. Bell and push notifications stay on. Service emails (login, password, subscription) are always sent.',
     'section_email'  => 'Email',
-    'section_kmatch' => 'K-Match',
+    'section_kmatch' => 'K-Meet',
     'kmatch_intro'   => 'Every week we suggest someone in the community worth meeting, based on professions, clients, location and goals.',
     'save'           => 'Save preferences',
     'saved'          => 'Preferences saved.',
@@ -20,10 +20,10 @@ return [
     'cat_events_help'     => 'Invitations, confirmations, changes and reminders.',
     'cat_announcements'      => 'Planet announcements',
     'cat_announcements_help' => 'Announcements from the leaders to the members of your Planet.',
-    'cat_matches'         => 'K-Match',
+    'cat_matches'         => 'K-Meet',
     'cat_matches_help'    => 'New matches, reminders and feedback requests.',
 
-    'kmatch_enabled'      => 'I want to receive K-Match',
+    'kmatch_enabled'      => 'I want to receive K-Meet',
     'kmatch_frequency'    => 'Frequency',
     'freq_weekly'         => 'Every week',
     'freq_biweekly'       => 'Every 2 weeks',
@@ -36,7 +36,7 @@ return [
     'unsub_title'      => 'Email unsubscribe',
     'unsub_question'   => 'Do you want to stop receiving ":category" emails?',
     'unsub_confirm'    => 'Yes, unsubscribe me',
-    'unsub_done'       => 'Done: you will no longer receive ":category" emails. You can turn them back on any time from Profile › Notifications and K-Match.',
+    'unsub_done'       => 'Done: you will no longer receive ":category" emails. You can turn them back on any time from Profile › Notifications and K-Meet.',
     'unsub_manage'     => 'Manage all preferences',
 
     'footer_manage'      => 'Manage emails',
@@ -49,7 +49,7 @@ return [
     'kmatch_per_week_n'  => '{1} 1 match|[2,*] :n matches',
     'kmatch_pause'       => 'Pause until (optional)',
     'kmatch_pause_help'  => 'For example during holidays: until that date you get no new matches. Leave empty for no pause.',
-    'kmatch_paused_until'=> 'K-Match is paused until :date. Clear the field to resume right away.',
+    'kmatch_paused_until'=> 'K-Meet is paused until :date. Clear the field to resume right away.',
     'cat_recap'          => 'Your month',
     'cat_recap_help'     => 'Monthly summary: One-to-Ones, referrals, matches and reliability.',
     'cat_digest'         => 'Weekly summary',

@@ -4,7 +4,7 @@ return [
     'subject'           => 'We missed you on Kommunity',
     'intro'             => 'it has been a while since you visited Kommunity. In the meantime a few things are waiting for you:',
     'item_unread'       => '{1} 1 unread message|[2,*] :n unread messages',
-    'item_matches'      => '{1} 1 person K-Match suggested you meet|[2,*] :n people K-Match suggested you meet',
+    'item_matches'      => '{1} 1 person K-Meet suggested you meet|[2,*] :n people K-Meet suggested you meet',
     'item_board'        => 'a board post that might be right for you: “:title”',
     'item_board_count'  => '{1} 1 open post on your Planet board|[2,*] :n open posts on your Planet board',
     'item_event'        => 'the next event: “:title”, on :date',

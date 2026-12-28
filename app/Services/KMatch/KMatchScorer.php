@@ -3,7 +3,7 @@
 namespace App\Services\KMatch;
 
 /**
- * Calcolo dell'affinità K-Match tra due profili (0-100), simmetrico.
+ * Calcolo dell'affinità K-Meet tra due profili (0-100), simmetrico.
  *
  * Lavora su "snapshot" in array (vedi KMatchService::snapshots()) per non
  * fare query dentro il doppio ciclo. Ogni criterio produce punti e, quando

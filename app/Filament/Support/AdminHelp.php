@@ -62,8 +62,8 @@ class AdminHelp
         ],
         R\KMatchFavors\KMatchFavorResource::class => [
             'Le richieste di chi ha ricevuto una referenza o una presentazione, vuole ricambiare e non trova chi presentare tra i suoi contatti.',
-            'Trova una persona adatta, poi vai in K-Match e usa "Presenta due persone". Alla fine torna qui e premi "Gestita".',
-            'Si riempie solo con "K-Match: ricambia il favore" acceso in Feature flags.',
+            'Trova una persona adatta, poi vai in K-Meet e usa "Presenta due persone". Alla fine torna qui e premi "Gestita".',
+            'Si riempie solo con "K-Meet: ricambia il favore" acceso in Feature flags.',
         ],
         R\MissingNeeds\MissingNeedResource::class => [
             'Le ricerche di "Di cosa hai bisogno?" che non hanno trovato nessuno: ti dicono quali professionisti invitare.',
@@ -72,21 +72,21 @@ class AdminHelp
             'Si riempie solo con "Chi manca in Kommunity" acceso in Feature flags.',
         ],
         R\MemberMatches\MemberMatchResource::class => [
-            'I match K-Match già arrivati ai membri: chi è stato presentato a chi e com\'è andata.',
+            'I match K-Meet già arrivati ai membri: chi è stato presentato a chi e com\'è andata.',
             '"Il percorso dei match": quanti diventano incontri, voti alti e primi passi mantenuti. Dove il numero crolla c\'è da lavorare.',
             '"Le presentazioni": quante sono state proposte e accettate dai membri, quante hanno portato a un incontro o a una referenza.',
             '"Presenta due persone": scegli tu una coppia e il match parte subito, con notifica a entrambi.',
             '"Calcola ora": fa partire il calcolo senza aspettare lunedì. Prima di confermare leggi se le coppie passano dall\'approvazione.',
         ],
         R\MemberMatchSuggestions\MemberMatchSuggestionResource::class => [
-            'Le coppie trovate da K-Match che aspettano il tuo ok. Finché non approvi, i membri non ricevono nulla.',
+            'Le coppie trovate da K-Meet che aspettano il tuo ok. Finché non approvi, i membri non ricevono nulla.',
             'Approva e invia: le due persone ricevono subito il match, con il tuo messaggio se lo scrivi.',
             'Scarta: la coppia non viene più proposta. Il motivo serve a migliorare il calcolo.',
             'Clicca una riga per leggere tutti i motivi e i punti.',
             'Con impara_dai_voti acceso, "Sono concorrenti" blocca le due professioni per tutti: le ritrovi, e le riammetti, in "Professioni che non si abbinano".',
         ],
         R\MatchComparisons\MatchComparisonResource::class => [
-            'Una prova: qui ci sono le coppie che sceglierebbe solo il nuovo calcolo di K-Match. Ai membri non arriva nulla, qualunque cosa premi.',
+            'Una prova: qui ci sono le coppie che sceglierebbe solo il nuovo calcolo di K-Meet. Ai membri non arriva nulla, qualunque cosa premi.',
             'Buona coppia: le presenteresti davvero. Il giudizio serve solo a capire quale calcolo funziona meglio.',
             'Non va bene: la coppia non verrà proposta da nessuno dei due calcoli.',
             'Clicca una riga per leggere tutti i motivi. Dopo almeno 40 giudizi si può decidere se passare al nuovo calcolo.',
@@ -137,7 +137,7 @@ class AdminHelp
         ],
         R\MemberProfiles\MemberProfileResource::class => [
             'I profili professionali dei membri: professioni, città, servizi, contatti e Pianeta.',
-            'Chi non è attivo, o non è visibile in directory, non compare tra i membri e non riceve K-Match.',
+            'Chi non è attivo, o non è visibile in directory, non compare tra i membri e non riceve K-Meet.',
             'Più il profilo è completo, più i match sono precisi.',
         ],
         R\MemberOnepages\MemberOnepageResource::class => [
@@ -157,27 +157,27 @@ class AdminHelp
         // ── Anagrafiche ─────────────────────────────────────────────────────
         R\Professions\ProfessionResource::class => [
             'L\'elenco delle professioni che i membri scelgono nel profilo, per sé e per chi vogliono conoscere.',
-            'K-Match si basa soprattutto su queste voci: evita doppioni e nomi troppo simili.',
+            'K-Meet si basa soprattutto su queste voci: evita doppioni e nomi troppo simili.',
         ],
         R\Categories\CategoryResource::class => [
             'Le categorie e sottocategorie di attività che i membri possono indicare nel profilo.',
-            'Contano per l\'affinità di K-Match e per scegliere a chi mostrare i banner.',
+            'Contano per l\'affinità di K-Meet e per scegliere a chi mostrare i banner.',
         ],
         R\CompanyInterestTypes\CompanyInterestTypeResource::class => [
             'I tipi di cliente e di azienda che un membro vuole raggiungere ("clienti tipo").',
-            'Due membri con clienti tipo in comune hanno più affinità in K-Match.',
+            'Due membri con clienti tipo in comune hanno più affinità in K-Meet.',
         ],
         R\Sectors\SectorResource::class => [
             'I vecchi settori di attività.',
             'Il profilo oggi usa Professioni e Categorie: di norma qui non serve intervenire.',
         ],
         R\Regions\RegionResource::class => [
-            'Le regioni italiane, usate per città, filtri e K-Match.',
+            'Le regioni italiane, usate per città, filtri e K-Meet.',
             'Di solito non serve toccarle: eliminarne una può lasciare città e profili senza regione.',
         ],
         R\Cities\CityResource::class => [
             'I comuni che i membri scelgono nel profilo.',
-            'Controlla che regione e provincia siano giuste: K-Match dà più punti a chi è vicino.',
+            'Controlla che regione e provincia siano giuste: K-Meet dà più punti a chi è vicino.',
         ],
 
         // ── Banner ──────────────────────────────────────────────────────────
@@ -215,7 +215,7 @@ class AdminHelp
         R\FeatureFlags\FeatureFlagResource::class => [
             'Gli interruttori delle funzioni del sito: accese o spente, senza toccare il codice.',
             'Con la chiave "pubblico" puoi provarne una solo con gli admin o con alcuni volontari prima di aprirla a tutti.',
-            'Le impostazioni di K-Match sono nella voce con chiave ai_matching.',
+            'Le impostazioni di K-Meet sono nella voce con chiave ai_matching.',
         ],
     ];
 

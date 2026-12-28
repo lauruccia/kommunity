@@ -30,7 +30,7 @@ return [
     'sort_za'               => "Cognome Z-A",
     'sort_affinity'         => "Più affini a me",
     'affinity'              => "Affinità :n%",
-    'affinity_help'         => "Punteggio K-Match: professioni che cercate, clienti in comune, territorio, settore, obiettivi e affidabilità del profilo.",
+    'affinity_help'         => "Punteggio K-Meet: professioni che cercate, clienti in comune, territorio, settore, obiettivi e affidabilità del profilo.",
     'affinity_why'          => "Questa persona: :parts.",
     'affinity_part_profession'=> "professione cercata",
     'affinity_part_clients' => "clienti in comune",
