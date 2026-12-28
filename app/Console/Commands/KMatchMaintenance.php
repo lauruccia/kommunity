@@ -2,7 +2,6 @@
 
 namespace App\Console\Commands;
 
-use App\Services\KMatch\GiftMeetings;
 use App\Services\KMatch\IntroductionOutcomes;
 use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\MatchRhythm;
@@ -19,7 +18,7 @@ class KMatchMaintenance extends Command
 
     protected $description = 'K-Match: promemoria, scadenze e richieste di feedback';
 
-    public function handle(KMatchService $kmatch, IntroductionOutcomes $outcomes, MatchRhythm $rhythm, GiftMeetings $gifts): int
+    public function handle(KMatchService $kmatch, IntroductionOutcomes $outcomes, MatchRhythm $rhythm): int
     {
         if (! KMatchService::enabled()) {
             $this->info('K-Match disattivato (feature flag ai_matching).');
@@ -30,8 +29,6 @@ class KMatchMaintenance extends Command
         $s = $kmatch->maintenance();
         $news = $outcomes->track();
         $dates = $rhythm->notifyNext();
-        // Anche a funzione spenta: sono dati di persone non iscritte
-        rescue(fn () => $gifts->prune());
         $this->info("Promemoria: {$s['reminded']}, scaduti: {$s['expired']}, sostituiti: {$s['replaced']}, completati: {$s['completed']}, seguito delle presentazioni: {$news}, prossimo match: {$dates}.");
 
         return self::SUCCESS;

@@ -30,6 +30,7 @@ use App\Http\Controllers\PlanetChatController;
 use App\Http\Controllers\PlanetContextController;
 use App\Http\Controllers\EmailPreferencesController;
 use App\Http\Controllers\EventGuestController;
+use App\Http\Controllers\GiftGuestController;
 use App\Http\Controllers\GiftMeetingController;
 use App\Http\Controllers\KMatchController;
 use App\Http\Controllers\KMatchFavorController;
@@ -85,6 +86,19 @@ Route::post('/evento/{event:slug}', [EventGuestController::class, 'store'])->mid
 Route::get('/ospite/{guest:token}', [EventGuestController::class, 'mine'])->name('event-guests.mine');
 Route::delete('/ospite/{guest:token}', [EventGuestController::class, 'leave'])->middleware('throttle:10,1')->name('event-guests.leave');
 Route::get('/ospite/{guest:token}/candidatura', [EventGuestController::class, 'apply'])->name('event-guests.apply');
+
+// ── Regala un incontro: pagina personale di chi è stato invitato (flag gift_meeting) ──
+Route::prefix('/incontro/{gift:token}')->name('gift-guest.')->controller(GiftGuestController::class)->group(function (): void {
+    Route::get('/', 'show')->name('show');
+    Route::get('/non-scrivermi', 'stopForm')->name('stop');
+    Route::middleware('throttle:20,1')->group(function (): void {
+        Route::post('/', 'book')->name('book');
+        Route::post('/proponi', 'propose')->name('propose');
+        Route::post('/annulla', 'cancel')->name('cancel');
+        Route::post('/non-mi-interessa', 'decline')->name('decline');
+        Route::post('/non-scrivermi', 'stop')->name('stop.store');
+    });
+});
 
 // ── Candidatura di ammissione (pubblica: da card membro e da homepage) ────────
 Route::post('/candidatura', [MembershipApplicationController::class, 'store'])
@@ -271,6 +285,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
     Route::get('/regala-un-incontro', [GiftMeetingController::class, 'index'])->name('gift-meetings.index');
     Route::post('/regala-un-incontro', [GiftMeetingController::class, 'store'])->middleware('throttle:10,1')->name('gift-meetings.store');
     Route::post('/regala-un-incontro/{giftInvite}/rispondi', [GiftMeetingController::class, 'answer'])->middleware('throttle:20,1')->name('gift-meetings.answer');
+    Route::post('/regala-un-incontro/{giftInvite}/incontro', [GiftMeetingController::class, 'meeting'])->middleware('throttle:20,1')->name('gift-meetings.meeting');
     Route::delete('/regala-un-incontro/{giftInvite}', [GiftMeetingController::class, 'destroy'])->name('gift-meetings.destroy');
     Route::get('/k-match/cerca', [KMatchNetworkController::class, 'need'])->name('kmatch.need');
     Route::post('/k-match/cerca', [KMatchNetworkController::class, 'search'])->middleware('throttle:20,1')->name('kmatch.need.search');

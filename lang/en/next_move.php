@@ -35,9 +35,13 @@ return [
     'event_met_text'  => 'They say they met you at “:event”. If you confirm, you join each other\'s network.',
     'event_met_cta'   => 'Reply',
 
-    'gift_ask_title' => ':name would like to mention you',
-    'gift_ask_text'  => 'They want to invite :guest (:job) to Kommunity and say they could meet you.',
+    'gift_ask_title' => ':name would like you to meet someone',
+    'gift_ask_text'  => 'It is :guest (:job), who is not in Kommunity. If you say yes, they receive an invitation to book an online meeting with you.',
     'gift_ask_cta'   => 'Answer',
+
+    'gift_times_title' => ':guest suggests some times',
+    'gift_times_text'  => 'This is the person (:job) that :name invited to meet you. Choose the time that suits you.',
+    'gift_times_cta'   => 'Choose a time',
 
     'gift_present_title' => ':name has joined: introduce them to :other',
     'gift_present_text'  => 'You promised it in your invitation, and :other agrees.',

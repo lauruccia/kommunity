@@ -13,6 +13,7 @@ use App\Models\OneToOneCommitment;
 use App\Models\OneToOneRequest;
 use App\Models\User;
 use App\Services\KMatch\EventAcquaintances;
+use App\Services\KMatch\GiftGuests;
 use App\Services\KMatch\GiftMeetings;
 use App\Services\KMatch\KMatchHelp;
 use App\Services\KMatch\KMatchPresentations;
@@ -40,6 +41,7 @@ class NextMove
         private readonly EventAcquaintances $acquaintances,
         private readonly ReturnFavor $favors,
         private readonly GiftMeetings $gifts,
+        private readonly GiftGuests $giftGuests,
         private readonly MonthlyMeeting $meeting,
     ) {}
 
@@ -61,6 +63,7 @@ class NextMove
             ?? $this->introductionRequest($me)
             ?? $this->helpRequest($me)
             ?? $this->giftRequest($me)
+            ?? $this->giftTimes($me)
             ?? $this->oneToOneToConfirm($me)
             ?? $this->commitmentToCheck($me)
             ?? $this->commitmentDue($me)
@@ -186,6 +189,16 @@ class NextMove
 
         return $invite ? $this->move('gift_ask', '🎁', route('gift-meetings.index'), [
             'name' => $this->name($invite->user), 'guest' => $invite->guest_name, 'job' => $invite->guest_job,
+        ]) : null;
+    }
+
+    /** Una persona invitata ha proposto degli orari per incontrarmi. */
+    private function giftTimes(int $me): ?array
+    {
+        $invite = GiftMeetings::enabled() ? $this->giftGuests->forMember($me)->first(fn (GiftInvite $i) => GiftGuests::proposals($i)->isNotEmpty()) : null;
+
+        return $invite ? $this->move('gift_times', '🎁', route('gift-meetings.index'), [
+            'guest' => $invite->firstName(), 'job' => $invite->guest_job, 'name' => $this->name($invite->user),
         ]) : null;
     }
 

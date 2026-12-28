@@ -3,6 +3,7 @@
 namespace App\Services\Calendar;
 
 use App\Models\Event;
+use App\Models\GiftInvite;
 use App\Models\OneToOneRequest;
 use Illuminate\Support\Carbon;
 
@@ -34,6 +35,20 @@ class IcsCalendar
             'start'       => $start,
             'end'         => $start->copy()->addMinutes(self::ONE_TO_ONE_MINUTES),
             'url'         => route('one-to-ones.show', $r->id),
+        ];
+    }
+
+    /** Incontro con una persona non iscritta, nel calendario del membro. */
+    public static function forGift(GiftInvite $gift): array
+    {
+        return [
+            'uid'         => 'gift-' . $gift->id . '@kommunity.it',
+            'title'       => __('gift_meeting.calendar_title', ['guest' => $gift->guest_name]),
+            'description' => trim($gift->guest_job . "\n\n" . $gift->meeting_link),
+            'location'    => (string) $gift->meeting_link,
+            'start'       => $gift->meeting_at,
+            'end'         => $gift->meeting_at->copy()->addMinutes(self::ONE_TO_ONE_MINUTES),
+            'url'         => route('gift-meetings.index'),
         ];
     }
 

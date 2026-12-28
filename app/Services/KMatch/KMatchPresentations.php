@@ -77,13 +77,21 @@ class KMatchPresentations
         return null;
     }
 
-    public function offer(int $introducerId, int $a, int $b, string $note): MemberIntroduction
+    /** Per "Regala un incontro" a chi è già membro: non serve che chi presenta li conosca tutti e due sul sito. */
+    public function canIntroduce(int $a, int $b): bool
+    {
+        return self::enabled() && $a !== $b && count($this->reachable([$a, $b])) === 2 && $this->pairIsFree($a, $b);
+    }
+
+    /** $bAgrees: la seconda persona ha già detto sì, quindi si chiede solo alla prima. */
+    public function offer(int $introducerId, int $a, int $b, string $note, bool $bAgrees = false): MemberIntroduction
     {
         $intro = MemberIntroduction::query()->create([
             'requester_id' => $a, 'target_id' => $b, 'introducer_id' => $introducerId,
             'introducer_note' => $note, 'status' => MemberIntroduction::OFFERED, 'origin' => MemberIntroduction::ORIGIN_OFFER,
+            'target_ok_at' => $bAgrees ? now() : null,
         ]);
-        foreach ([$a, $b] as $userId) {
+        foreach ($bAgrees ? [$a] : [$a, $b] as $userId) {
             $this->kmatch->notifyUser($userId, new KMatchIntroductionNotification($intro, 'offer'));
         }
 
@@ -119,7 +127,7 @@ class KMatchPresentations
                 ? MemberMatch::query()->where('pair_key', $match->pair_key)->where('user_id', $userId)->first()
                 : null;
         }
-        if ($outcome === 'declined') {
+        if ($outcome === 'declined' && ! $intro->isHiddenGift()) {
             // Solo a chi presenta: dirlo a chi aveva accettato equivarrebbe a nominare chi ha rifiutato
             $this->kmatch->notifyUser($intro->introducer_id, new KMatchIntroductionNotification($intro, 'offer_closed'));
         }

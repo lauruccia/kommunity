@@ -3,6 +3,7 @@
         $headline    = \App\Models\SiteSetting::getCached('registration_headline', 'Entra in Kommunity');
         $subheadline = \App\Models\SiteSetting::getCached('registration_subheadline', 'Kommunity: la piattaforma che fa crescere il tuo business');
         $body        = \App\Models\SiteSetting::getCached('registration_body');
+        $gift        = $gift ?? null;
     @endphp
 
     <div class="grid gap-10 lg:grid-cols-2 lg:gap-16">
@@ -46,18 +47,22 @@
                 <p class="text-xs uppercase tracking-[0.24em] text-white/50">Registrazione</p>
             </div>
 
+            @if ($gift)
+                <p class="mb-5 text-sm" style="color:#d7ecb8;border:1px solid rgba(139,197,63,.5);background:rgba(139,197,63,.12);border-radius:.9rem;padding:.8rem 1rem;">{{ $gift->meeting_at ? __('gift_guest.register_meeting', ['member' => $gift->member?->name]) : __('gift_guest.register_plain') }}</p>
+            @endif
+
             <form method="POST" action="{{ route('register') }}" class="space-y-4">
                 @csrf
 
                 <div>
                     <x-input-label for="name" :value="'Nome e cognome'" />
-                    <x-text-input id="name" class="km-portal-input mt-1 block w-full" type="text" name="name" :value="old('name')" required autofocus autocomplete="name" />
+                    <x-text-input id="name" class="km-portal-input mt-1 block w-full" type="text" name="name" :value="old('name', $gift?->guest_name ?? '')" required autofocus autocomplete="name" />
                     <x-input-error :messages="$errors->get('name')" class="mt-2" />
                 </div>
 
                 <div>
                     <x-input-label for="email" :value="'Email'" />
-                    <x-text-input id="email" class="km-portal-input mt-1 block w-full" type="email" name="email" :value="old('email')" required autocomplete="username" />
+                    <x-text-input id="email" class="km-portal-input mt-1 block w-full" type="email" name="email" :value="$gift?->guest_email ?? old('email')" :readonly="(bool) $gift" required autocomplete="username" />
                     <x-input-error :messages="$errors->get('email')" class="mt-2" />
                 </div>
 

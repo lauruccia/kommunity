@@ -78,6 +78,13 @@
             </div>
         </div>
 
+        @foreach ($guestMeetings as $gift)
+            <div class="ko-note ko-note-green" style="margin-bottom:.8rem;">
+                🎁 {{ __('gift_meeting.agenda_line', ['guest' => $gift->guest_name, 'name' => $gift->user?->name, 'when' => $gift->meeting_at->translatedFormat('l j F, H:i')]) }}
+                <a href="{{ route('gift-meetings.index') }}" class="ko-link">{{ __('gift_meeting.agenda_open') }} →</a>
+            </div>
+        @endforeach
+
         <div class="ka-layout">
             <section style="min-width:0;">
                 <nav class="ka-tabs" aria-label="{{ __('oto.agenda_title') }}">

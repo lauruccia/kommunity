@@ -232,7 +232,7 @@ class KMatchController extends Controller
         // Senza le colonne nuove (SQL non ancora lanciato) la funzione è spenta e la pagina resta quella di prima
         $presentations = KMatchPresentations::enabled();
 
-        $done = MemberIntroduction::query()->where('introducer_id', $uid)->where('status', '!=', MemberIntroduction::PENDING)->with($with)->latest()->limit(20)->get();
+        $done = MemberIntroduction::query()->where('introducer_id', $uid)->where('status', '!=', MemberIntroduction::PENDING)->withoutHiddenGifts()->with($with)->latest()->limit(20)->get();
         $tellsOutcome = IntroductionOutcomes::enabled();
 
         return view('kmatch.introductions', [

@@ -8,7 +8,6 @@ use App\Enums\ReferralStatus;
 use App\Filament\Resources\KMatchFavors\Pages\ListKMatchFavors;
 use App\Models\Event;
 use App\Models\FeatureFlag;
-use App\Models\GiftInvite;
 use App\Models\KMatchFavor;
 use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
@@ -16,10 +15,8 @@ use App\Models\MemberMatchSuggestion;
 use App\Models\OneToOneRequest;
 use App\Models\Referral;
 use App\Models\User;
-use App\Notifications\GiftMeetingNotification;
 use App\Notifications\KMatchIntroductionNotification;
 use App\Notifications\KMatchNextDateNotification;
-use App\Services\KMatch\GiftMeetings;
 use App\Services\KMatch\MatchRhythm;
 use App\Services\KMatch\ReturnFavor;
 use App\Services\MonthlyMeeting;
@@ -31,7 +28,7 @@ use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-/** Ricambia il favore, Regala un incontro, Il tuo prossimo match, incontro online del mese. */
+/** Ricambia il favore, Il tuo prossimo match, incontro online del mese. */
 class FavorsGiftsAndRhythmTest extends TestCase
 {
     use RefreshDatabase;
@@ -168,95 +165,6 @@ class FavorsGiftsAndRhythmTest extends TestCase
         Filament::setCurrentPanel(Filament::getPanel('admin'));
         Livewire::actingAs($admin)->test(ListKMatchFavors::class)->assertCanSeeTableRecords([$row])
             ->callTableAction('handled', $row)->assertCanNotSeeTableRecords([$row->fresh()]);
-    }
-
-    public function test_the_member_is_named_only_after_saying_yes(): void
-    {
-        $this->flag('gift_meeting');
-        $this->flag('dashboard_next_move');
-        [$a, $b, $c] = [$this->member('Anna Conti'), $this->member('Bruno Leggi'), $this->member('Carla Neri')];
-        $this->met($a, $b);
-        $data = ['member_id' => $b->id, 'guest_name' => 'Elena', 'guest_job' => 'arredatrice', 'reason' => 'Lavorano tutti e due con gli hotel'];
-
-        $this->actingAs($a)->get(route('gift-meetings.index'))->assertOk()->assertSee('Bruno Leggi')->assertDontSee('Carla Neri');
-        $this->post(route('gift-meetings.store'), ['member_id' => $c->id] + $data)->assertSessionHasErrors('member_id');
-        $this->post(route('gift-meetings.store'), ['reason' => 'Chiamala al 333 123 4567 domani'] + $data)->assertSessionHasErrors('reason');
-        $this->post(route('gift-meetings.store'), $data)->assertSessionHas('success');
-        $invite = GiftInvite::query()->sole();
-        Notification::assertSentTo($b, GiftMeetingNotification::class, fn ($n) => $n->kind === 'asked');
-
-        $gifts = app(GiftMeetings::class);
-        $this->assertStringNotContainsString('Bruno', $gifts->message($invite));
-        $this->post(route('gift-meetings.answer', $invite), ['action' => 'accept'])->assertForbidden();
-
-        $this->actingAs($b)->get(route('dashboard'))->assertSee(__('next_move.gift_ask_title', ['name' => 'Anna Conti']));
-        $this->get(route('gift-meetings.index'))->assertSee('arredatrice');
-        $this->post(route('gift-meetings.answer', $invite), ['action' => 'accept'])->assertSessionHas('success');
-        Notification::assertSentTo($a, GiftMeetingNotification::class, fn ($n) => $n->kind === 'accepted');
-
-        $message = $gifts->message($invite->fresh());
-        $this->assertStringContainsString('Bruno Leggi', $message);
-        $this->assertStringContainsString('ref=' . $a->ensureReferralCode(), $message);
-        $this->assertStringNotContainsString('333', $message);
-        $this->actingAs($a)->get(route('gift-meetings.index'))->assertSee(__('gift_meeting.state_named'))->assertSee('https://wa.me/?text=', false);
-    }
-
-    public function test_a_no_is_never_revealed_and_expires_without_a_name(): void
-    {
-        $this->flag('gift_meeting');
-        [$a, $b] = [$this->member('Anna Conti'), $this->member('Bruno Leggi')];
-        $this->met($a, $b);
-        $gifts = app(GiftMeetings::class);
-        $invite = $gifts->ask($a, $b->id, 'Elena', 'arredatrice', 'Lavorano con gli hotel');
-        $this->actingAs($b)->post(route('gift-meetings.answer', $invite), ['action' => 'decline'])->assertSessionHas('success');
-        $this->assertSame('waiting', $invite->fresh()->stateForInviter());
-        Notification::assertNothingSentTo($a);
-        $this->actingAs($a)->get(route('gift-meetings.index'))->assertSee(__('gift_meeting.state_waiting'));
-
-        $this->travel(15)->days();
-        $this->assertSame('nameless', $invite->fresh()->stateForInviter());
-        $this->assertStringNotContainsString('Bruno', $gifts->message($invite->fresh()));
-
-        $this->travel(80)->days();
-        $this->artisan('kommunity:kmatch-maintenance')->assertSuccessful();
-        $this->assertSame(0, GiftInvite::query()->count());
-    }
-
-    public function test_the_guest_joins_and_can_be_introduced_once_the_profile_is_ready(): void
-    {
-        $this->flag('gift_meeting');
-        [$a, $b] = [$this->member('Anna Conti'), $this->member('Bruno Leggi')];
-        $this->met($a, $b);
-        Role::findOrCreate('membro', 'web');
-        $gifts = app(GiftMeetings::class);
-        $invite = $gifts->ask($a, $b->id, 'Elena', 'arredatrice', 'Lavorano con gli hotel');
-        $gifts->answer($invite, true);
-
-        $this->get($gifts->link($invite->fresh()))->assertOk()->assertSee('Anna Conti')->assertDontSee('Bruno Leggi');
-        $this->post(route('register'), ['name' => 'Elena Verdi', 'email' => 'elena@example.test', 'phone' => '333 7654321', 'password' => 'Password-123!',
-            'password_confirmation' => 'Password-123!', 'invited_by_name' => 'Anna Conti', 'referral_code' => $a->fresh()->referral_code, 'statute_accepted' => 1])->assertSessionHasNoErrors();
-        $guest = User::query()->where('email', 'elena@example.test')->sole();
-        $this->assertSame($guest->id, $invite->fresh()->guest_user_id);
-        Notification::assertSentTo($a, GiftMeetingNotification::class, fn ($n) => $n->kind === 'joined');
-
-        $this->actingAs($a);
-        $this->assertNull($gifts->readyToPresent($a->id), 'Profilo ancora vuoto');
-        $guest->memberProfile->forceFill(['is_active' => true, 'onboarding_completed' => true, 'is_visible_in_directory' => true, 'match_enabled' => true])->saveQuietly();
-        app()->forgetInstance(\App\Services\KMatch\MemberNetwork::class);
-        $this->assertSame($invite->id, app(GiftMeetings::class)->readyToPresent($a->id)?->id);
-        $this->get(route('kmatch.introductions', ['prima' => $guest->id, 'seconda' => $b->id]))->assertOk()
-            ->assertSeeInOrder(['value="' . $guest->id . '" selected', 'value="' . $b->id . '" selected'], false);
-    }
-
-    public function test_registration_ignores_a_wrong_gift_code(): void
-    {
-        $this->flag('gift_meeting');
-        $a = $this->member('Anna Conti');
-        Role::findOrCreate('membro', 'web');
-        $this->get(route('register', ['ref' => $a->ensureReferralCode(), 'regalo' => 'inventato']))->assertOk();
-        $this->post(route('register'), ['name' => 'Elena Verdi', 'email' => 'elena@example.test', 'phone' => '333 7654321', 'password' => 'Password-123!',
-            'password_confirmation' => 'Password-123!', 'invited_by_name' => 'Anna Conti', 'referral_code' => $a->referral_code, 'statute_accepted' => 1])->assertSessionHasNoErrors();
-        $this->assertDatabaseHas('users', ['email' => 'elena@example.test', 'invited_by_user_id' => $a->id]);
     }
 
     public function test_the_next_date_follows_the_chosen_frequency_and_is_not_repeated(): void

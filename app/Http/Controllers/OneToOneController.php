@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\OneToOneStatus;
 use App\Models\AvailabilitySlot;
 use App\Models\MemberMatch;
+use App\Services\KMatch\GiftGuests;
+use App\Services\KMatch\GiftMeetings;
 use App\Services\KMatch\KMatchService;
 use App\Services\OneToOne\OneToOneBooking;
 use App\Models\OneToOneFollowup;
@@ -144,6 +146,7 @@ class OneToOneController extends Controller
                 ->orderBy('weekday')->orderBy('starts_at')
                 ->get(),
             'weekdayOptions'    => __('oto.weekdays'),
+            'guestMeetings'     => GiftMeetings::enabled() ? app(GiftGuests::class)->forMember($userId)->filter->hasUpcomingMeeting() : collect(),
         ]);
     }
 

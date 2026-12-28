@@ -96,4 +96,14 @@
             </table>
         </x-filament::section>
     @endforeach
+
+    @if (($gifts['Inviti mandati'] ?? 0) > 0 || ($gifts['Non scrivermi più'] ?? 0) > 0)
+        <x-filament::section heading="Regala un incontro" description="Le persone non iscritte invitate per email da quando esiste la funzione. Gli inviti senza iscrizione escono dal conto dopo circa sei mesi. &quot;Aperti&quot; è una stima: alcuni programmi di posta aprono i link da soli.">
+            <div class="fu-people">
+                @foreach ($gifts as $label => $number)
+                    <div><strong style="font-size:1.3rem;">{{ $number }}</strong> {{ $label }}</div>
+                @endforeach
+            </div>
+        </x-filament::section>
+    @endif
 </x-filament-panels::page>

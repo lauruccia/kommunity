@@ -35,9 +35,13 @@ return [
     'event_met_text'  => 'Dice di averti incontrato all\'evento «:event». Se confermi, entrate uno nella rete dell\'altro.',
     'event_met_cta'   => 'Rispondi',
 
-    'gift_ask_title' => ':name vorrebbe fare il tuo nome',
-    'gift_ask_text'  => 'Vuole invitare :guest (:job) in Kommunity e scrivere nell\'invito che lì potrebbe conoscere te.',
+    'gift_ask_title' => ':name vorrebbe farti conoscere una persona',
+    'gift_ask_text'  => 'Si tratta di :guest (:job), che non è in Kommunity. Se dici sì, riceve un invito per fissare un incontro online con te.',
     'gift_ask_cta'   => 'Rispondi',
+
+    'gift_times_title' => ':guest ti propone degli orari',
+    'gift_times_text'  => 'È la persona (:job) che :name ha invitato a conoscerti. Scegli quello che va bene a te.',
+    'gift_times_cta'   => 'Scegli l\'orario',
 
     'gift_present_title' => ':name è in Kommunity: fai la presentazione con :other',
     'gift_present_text'  => 'L\'avevi promesso nel tuo invito, e :other è d\'accordo.',

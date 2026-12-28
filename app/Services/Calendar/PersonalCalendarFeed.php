@@ -8,6 +8,8 @@ use App\Models\Event;
 use App\Models\OneToOneRequest;
 use App\Models\User;
 use App\Services\Features;
+use App\Services\KMatch\GiftGuests;
+use App\Services\KMatch\GiftMeetings;
 use Illuminate\Support\Str;
 
 /**
@@ -74,6 +76,10 @@ class PersonalCalendarFeed
             ->orderBy('requested_at')
             ->limit(300)
             ->get();
+
+        foreach (Features::isOn(GiftMeetings::FLAG) ? app(GiftGuests::class)->forMember($user->id)->whereNotNull('meeting_at') : [] as $gift) {
+            $items[] = IcsCalendar::forGift($gift);
+        }
 
         foreach ($oneToOnes as $r) {
             $item = IcsCalendar::forOneToOne($r, $user->id);

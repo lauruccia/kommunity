@@ -5,10 +5,13 @@ namespace App\Services\OneToOne;
 use App\Enums\OneToOneStatus;
 use App\Models\AvailabilitySlot;
 use App\Models\Event;
+use App\Models\GiftInvite;
 use App\Models\MemberMatch;
 use App\Models\OneToOneRequest;
 use App\Models\OpportunityPost;
 use App\Models\User;
+use App\Services\Features;
+use App\Services\KMatch\GiftMeetings;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -147,16 +150,23 @@ class OneToOneBooking
     }
 
     /** Uno dei due ha già un incontro confermato che si sovrappone (incontri di 1 ora). */
-    public function hasConflict(int $userA, int $userB, CarbonInterface $at, ?int $ignoreId = null): bool
+    public function hasConflict(int $userA, int $userB, CarbonInterface $at, ?int $ignoreId = null, ?int $ignoreGiftId = null): bool
     {
+        $from = Carbon::instance($at)->copy()->subHour();
+        $to = Carbon::instance($at)->copy()->addHour();
+
+        if ($this->guestMeetings([$userA, $userB], $from, $to)->where('id', '!=', $ignoreGiftId)->isNotEmpty()) {
+            return true;
+        }
+
         return OneToOneRequest::query()
             ->where(fn ($q) => $q
                 ->whereIn('recipient_id', [$userA, $userB])
                 ->orWhereIn('requester_id', [$userA, $userB]))
             ->whereIn('status', [OneToOneStatus::Accepted->value, OneToOneStatus::Rescheduled->value])
             ->when($ignoreId, fn ($q) => $q->whereKeyNot($ignoreId))
-            ->where('requested_at', '>', Carbon::instance($at)->copy()->subHour())
-            ->where('requested_at', '<', Carbon::instance($at)->copy()->addHour())
+            ->where('requested_at', '>', $from)
+            ->where('requested_at', '<', $to)
             ->exists();
     }
 
@@ -220,7 +230,10 @@ class OneToOneBooking
      */
     private function busyTimes(array $userIds, CarbonInterface $from, CarbonInterface $to): array
     {
-        return OneToOneRequest::query()
+        $guests = $this->guestMeetings($userIds, $from, $to)
+            ->map(fn (GiftInvite $g) => ['at' => $g->meeting_at, 'user_ids' => collect([(int) $g->member_id])])->all();
+
+        return array_merge($guests, OneToOneRequest::query()
             ->where(fn ($q) => $q->whereIn('recipient_id', $userIds)->orWhereIn('requester_id', $userIds))
             ->whereIn('status', [OneToOneStatus::Accepted->value, OneToOneStatus::Rescheduled->value])
             ->whereBetween('requested_at', [$from, $to])
@@ -229,6 +242,17 @@ class OneToOneBooking
                 'at'       => Carbon::parse($r->requested_at),
                 'user_ids' => collect([(int) $r->requester_id, (int) $r->recipient_id]),
             ])
-            ->all();
+            ->all());
+    }
+
+    /** Incontri con persone non iscritte ("Regala un incontro"): occupano l'agenda del membro come un 1:1. */
+    private function guestMeetings(array $userIds, CarbonInterface $from, CarbonInterface $to): Collection
+    {
+        if (! Features::isOn(GiftMeetings::FLAG)) {
+            return collect();
+        }
+
+        return GiftInvite::query()->whereIn('member_id', $userIds)->open()
+            ->where('meeting_at', '>', $from)->where('meeting_at', '<', $to)->get(['id', 'member_id', 'meeting_at']);
     }
 }

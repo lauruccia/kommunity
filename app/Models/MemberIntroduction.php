@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\KMatch\GiftMeetings;
 use App\Services\KMatch\KMatchPresentations;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -53,6 +54,22 @@ class MemberIntroduction extends Model
         return $query->openOffers()->where(fn (Builder $q) => $q
             ->where(fn (Builder $q) => $q->where('requester_id', $userId)->whereNull('requester_ok_at'))
             ->orWhere(fn (Builder $q) => $q->where('target_id', $userId)->whereNull('target_ok_at')));
+    }
+
+    /**
+     * Senza i "Vi presento" nati da "Regala un incontro" che non sono andati a buon fine: chi ha scritto
+     * quell'email non deve scoprire così che la persona è già in Kommunity.
+     */
+    public function scopeWithoutHiddenGifts(Builder $query): Builder
+    {
+        return GiftMeetings::enabled() ? $query->where(fn (Builder $q) => $q->where('status', self::ACCEPTED)
+            ->orWhereNotIn('id', GiftInvite::query()->whereNotNull('introduction_id')->select('introduction_id'))) : $query;
+    }
+
+    public function isHiddenGift(): bool
+    {
+        return $this->status !== self::ACCEPTED && GiftMeetings::enabled()
+            && GiftInvite::query()->where('introduction_id', $this->id)->exists();
     }
 
     /** L'altra persona, per una delle due che vengono presentate. */

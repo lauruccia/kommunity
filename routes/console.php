@@ -90,6 +90,13 @@ Schedule::command('kommunity:event-guests')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Regala un incontro: promemoria alle persone invitate, pulizia dei dati (flag gift_meeting) ──
+Schedule::command('kommunity:gift-meetings')
+    ->hourlyAt(45)
+    ->between('9:00', '20:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Riattivazione membri silenziosi: ogni giorno alle 10:00 (flag member_reactivation) ──
 Schedule::command('kommunity:member-reactivation')
     ->dailyAt('10:00')

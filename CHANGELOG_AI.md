@@ -21,6 +21,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 - Motivazione: segnalazione di Laura
 - SQL eseguito: no, non serve
 
+## 2026-12-28 — Regala un incontro: invito per email e link a tempo
+- File NUOVI: `GiftGuests` (persona invitata), `GiftGuestController`, `GiftGuestNotification`, `GiftEmailBlock`, comando `kommunity:gift-meetings` (ogni ora, 9-20), viste `gift-guest/*`, `lang/{it,en}/gift_guest.php`, migration `2026_12_28_300001_gift_meeting_by_email`, `regala_un_incontro_con_email.sql`, `tests/Feature/GiftMeetingTest.php`
+- File modificati: `GiftMeetings`, `GiftInvite`, `GiftMeetingController`, `GiftMeetingNotification`, `KMatchPresentations`, `MemberIntroduction`, `KMatchController`, `OneToOneBooking`, `OneToOneController`, `NextMove`, `PersonalCalendarFeed`, `IcsCalendar`, `RegisteredUserController`, `KMatchMaintenance`, pagina admin "Cosa funziona", viste `kmatch/gift_meetings`, `one-to-ones/index`, `auth/register`, testi IT/EN, rotte
+- Cosa è cambiato: chi invita inserisce anche l'email. Dopo il sì del membro la persona riceve un link personale (30 giorni, `giorni` nel flag) con cui vede solo quel membro e fissa, sposta o annulla una sola videochiamata, senza account. Può iscriversi dallo stesso link: il 1:1 passa nelle due agende. Alla scadenza il link si chiude; i dati si cancellano 30 giorni dopo e resta un'impronta dell'email per i limiti. Email di un membro già iscritto = "Vi presento", senza dirlo a chi invita. Tolto il messaggio da copiare per WhatsApp.
+- Motivazione: richiesta di Laura del 28/12/2026
+- SQL eseguito: no, da lanciare `regala_un_incontro_con_email.sql` prima dell'update
+- Note: il link della videochiamata va solo per email; gli incontri con gli ospiti occupano gli orari del membro (`OneToOneBooking::guestMeetings`)
+
 ## 2026-12-28 — Messaggio diretto: destinatario già scelto anche se di un altro Pianeta
 - File NUOVI: `tests/Feature/DirectMessageLinkTest.php`
 - File modificati: `ConversationController`, viste `conversations/{index,show}`, `members/_interactions`

@@ -3,9 +3,11 @@
 namespace App\Filament\Pages;
 
 use App\Services\FeatureUsage;
+use App\Services\KMatch\GiftGuests;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Schema;
 
 /** Cosa funziona: percorso degli iscritti e uso delle funzioni. Solo lettura, solo admin. */
 class FeatureUsagePage extends Page
@@ -33,6 +35,7 @@ class FeatureUsagePage extends Page
             'features' => $usage->features()->sortBy(fn (array $f): array => [$order[$f['verdict']], -$f['share']])->values(),
             'basics'   => $usage->basics()->sortByDesc('now')->values(),
             'active'   => $usage->activeMembers(),
+            'gifts'    => Schema::hasTable('gift_email_blocks') ? GiftGuests::numbers() : [],
         ];
     }
 }

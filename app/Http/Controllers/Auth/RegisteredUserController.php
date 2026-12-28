@@ -8,6 +8,8 @@ use App\Models\Chapter;
 use App\Models\ChapterInvitation;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\Features;
+use App\Services\KMatch\GiftGuests;
 use App\Services\KMatch\GiftMeetings;
 use App\Services\PlanetMembership;
 use App\Services\Statute;
@@ -42,9 +44,18 @@ class RegisteredUserController extends Controller
 
         $inviter = User::query()->where('referral_code', $referralCode)->first();
 
-        // "Regala un incontro": serve solo a dire a chi ha invitato che la persona si è iscritta
-        $gift = request()->query('regalo');
-        session(['gift_meeting_token' => is_string($gift) ? $gift : null]);
+        // "Regala un incontro": l'invito per email vale da solo, finché il link non scade
+        $gift = Features::isOn(GiftMeetings::FLAG) ? GiftGuests::find(request()->query('regalo')) : null;
+        session(['gift_meeting_token' => $gift?->token]);
+        if ($gift && ! $gift->isOldVersion()) {
+            if (! $gift->isOpen()) {
+                return Redirect::route('gift-guest.show', $gift->token);
+            }
+            $inviter = $gift->user;
+            $inviter->ensureReferralCode();
+        } else {
+            $gift = null;
+        }
 
         // Recupera il contesto invito-pianeta se presente in sessione
         $invitationPlanet = session('invitation_planet');
@@ -115,6 +126,7 @@ class RegisteredUserController extends Controller
             'invitedByName'     => $inviter?->name ?? ($chapterInvitation?->invitedBy?->name),
             'invitationPlanet'  => $chapterInvitation?->chapter?->name ?? $invitationPlanet ?? $referralPlanetName,
             'chapterInvitation' => $chapterInvitation,
+            'gift'              => $gift,
         ]);
     }
 
@@ -156,6 +168,17 @@ class RegisteredUserController extends Controller
             'invited_by_name.required' => 'Il campo Invitato da e obbligatorio.',
             'invited_by_name.regex' => 'Inserisci nome e cognome della persona che ti ha invitato.',
         ]);
+
+        // Dal link di "Regala un incontro" ci si iscrive solo con l'indirizzo che ha ricevuto l'invito
+        $gift = Features::isOn(GiftMeetings::FLAG) ? GiftGuests::find($request->session()->get('gift_meeting_token')) : null;
+        if ($gift && ! $gift->isOldVersion()) {
+            if (! $gift->isOpen()) {
+                return redirect()->route('gift-guest.show', $gift->token);
+            }
+            if ($request->string('email')->toString() !== $gift->guest_email) {
+                throw ValidationException::withMessages(['email' => __('gift_guest.register_email_error')]);
+            }
+        }
 
         $inviter = null;
 
@@ -222,10 +245,10 @@ class RegisteredUserController extends Controller
             $request->session()->forget('referral_planet_slug');
         }
 
-        $giftToken = $request->session()->pull('gift_meeting_token');
-        if ($inviter && $giftToken) {
+        $request->session()->forget('gift_meeting_token');
+        if ($gift && $gift->user_id === $inviter?->id) {
             // Non deve mai bloccare una registrazione
-            rescue(fn () => app(GiftMeetings::class)->joined($user, $inviter, $giftToken));
+            rescue(fn () => app(GiftGuests::class)->joined($gift, $user));
         }
 
         event(new Registered($user));
