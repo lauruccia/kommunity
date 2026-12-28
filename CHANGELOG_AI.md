@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — La tua rete: leggibile anche con centinaia di membri
+- File NUOVI: vista `kmatch/_network_via`
+- File modificati: `KMatchNetworkController`, `NetworkMap`, `PersonCards` (`reasons()` pubblico), viste `kmatch/network`, `one-to-ones/show`, `lang/{it,en}/kmatch_network.php`, `KMatchNetworkTest`
+- Cosa è cambiato: i tre livelli sono schede e se ne apre uno alla volta (`?livello=1|2|3`, si parte da "Ti possono presentare"). In cima 6 consigliati in base alle professioni e ai clienti cercati, poi elenco a righe, 20 alla volta con "Mostra altri" (`?mostra=`). Filtri validi per tutti i livelli, con in più "Chi te la presenta". Il disegno mostra solo chi si conosce già (massimo 10 posti), con il numero di persone che può presentare: toccandolo compaiono fino a 18 di loro. "Attraverso chi" diventa "Chi può presentarti altre persone".
+- Motivazione: richiesta di Laura
+- SQL eseguito: no, non serve
+
 ## 2026-12-28 — Messaggi: pagina tagliata
 - File modificati: viste `conversations/{index,show}`
 - Cosa è cambiato: la colonna di destra scorre e si legge fino in fondo (prima `.km-chat-panel{overflow:hidden}` annullava lo scorrimento), ed è più compatta. Conversazione e campo del messaggio stanno nella finestra anche su schermi bassi. Barre di scorrimento sottili e scure, nessuna barra se la conversazione è vuota. Sul telefono, dentro una conversazione, il pulsante della chat del Pianeta è nascosto perché copriva il tasto Invia. Su computer tolta la freccia "indietro" (l'elenco è già accanto) e corrette le icone di Invia e Cerca, troppo piccole.

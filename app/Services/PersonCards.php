@@ -105,8 +105,8 @@ class PersonCards
         return $out;
     }
 
-    /** @return array<int, array{score:int, reason:?array}> */
-    private function reasons(int $viewerId, array $ids): array
+    /** Solo affinità e primo motivo. @return array<int, array{score:int, reason:?array}> */
+    public function reasons(int $viewerId, array $ids): array
     {
         sort($ids);
         $key = 'person-cards.reasons.' . $viewerId . '.' . md5(implode(',', $ids) . '|' . app(KMatchScorer::class)->signature());

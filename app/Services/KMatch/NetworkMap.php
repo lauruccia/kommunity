@@ -6,114 +6,87 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * Disegno di "La tua rete": ogni persona sta nello spicchio di chi la può presentare,
- * così le linee mostrano la strada per raggiungerla.
+ * Disegno di "La tua rete": chi guarda al centro e intorno solo le persone che conosce,
+ * ognuna con il numero di persone che può presentare. Quelle da presentare compaiono
+ * toccando chi le conosce, così le foto restano grandi anche con centinaia di membri.
  */
 class NetworkMap
 {
-    /** Lato del disegno e raggio dei tre cerchi. */
+    /** Lato del disegno e raggio dei due cerchi. */
     public const SIZE = 640;
-    private const RADIUS = ['first' => 118, 'second' => 214, 'third' => 292];
+    public const RADIUS = ['first' => 150, 'second' => 268];
 
-    /** Raggio di ogni persona: si riduce quando sono tante. */
-    private const NODE = ['first' => [12, 30], 'second' => [8, 21], 'third' => [6, 13]];
+    /** Raggio massimo della foto di chi conosci: si riduce poco, perché le persone sono poche. */
+    private const NODE = 38;
 
-    /** Persone disegnate su ogni cerchio. */
-    private const LIMIT = 40;
+    /** Persone disegnate intorno a te e, per ognuna, quante ne compaiono al tocco. */
+    public const FRIENDS = 10;
+    public const OPENS = 18;
 
-    /** Sotto questo raggio foto e iniziali non si leggono: resta il colore. */
-    private const FACE_MIN = 12;
+    /** Spazio intorno al primo cerchio, per il numero e il nome. */
+    private const MARGIN = 26;
 
     /**
-     * @param array{first:array<int,string>, second:array<int,array<int,int>>, third:array<int,array{0:int,1:int}>} $circles
+     * @param array<int,int> $first persone che conosci
+     * @param array<int,array<int,int>> $opens chi conosci => persone che può presentarti, dalla più utile
      * @param Collection<int,User> $people
-     * @return array{nodes:array<int,array<string,mixed>>, lines:array<int,array<string,mixed>>, radius:array<string,int>, rings:array<int,string>, view:string}
+     * @return array{nodes:array<int,array<string,mixed>>, opens:array<int,array<int,int>>, others:array<int,array<string,mixed>>, more:?array<string,mixed>, view:string}
      */
-    public static function build(array $circles, Collection $people): array
+    public static function build(array $first, array $opens, Collection $people): array
     {
-        $known = fn (array $circle) => array_filter($circle, fn (int $id) => $people->has($id), ARRAY_FILTER_USE_KEY);
+        // Prima chi apre più porte
+        $first = array_values(array_filter($first, fn (int $id) => $people->has($id)));
+        usort($first, fn (int $a, int $b) => count($opens[$b] ?? []) <=> count($opens[$a] ?? []));
 
-        // Prima chi apre più porte: se sono troppi, restano fuori quelli senza collegamenti
-        $opens = array_count_values(array_merge([], ...array_values($circles['second'])));
-        $first = array_keys($known($circles['first']));
-        usort($first, fn (int $a, int $b) => ($opens[$b] ?? 0) <=> ($opens[$a] ?? 0));
-        $first = array_slice($first, 0, self::LIMIT);
+        $extra = count($first) > self::FRIENDS ? count($first) - self::FRIENDS + 1 : 0;
+        $drawn = $extra ? array_slice($first, 0, self::FRIENDS - 1) : $first;
+        $step = 2 * M_PI / max(1, count($drawn) + ($extra ? 1 : 0));
+        $r = (int) round(min(self::NODE, self::RADIUS['first'] * $step * .3));
 
-        // Ognuno sta con un solo amico, quello che finora ne ha meno: spicchi equilibrati
-        $groups = array_fill_keys($first, []);
-        foreach (array_slice($known($circles['second']), 0, self::LIMIT, true) as $id => $friends) {
-            $friends = array_values(array_intersect($friends, $first));
-            if ($friends) {
-                usort($friends, fn (int $a, int $b) => count($groups[$a]) <=> count($groups[$b]));
-                $groups[$friends[0]][] = $id;
+        $nodes = $shown = $others = [];
+        foreach ($drawn as $i => $id) {
+            $nodes[$id] = self::person($people[$id]) + self::place($i, $step) + ['r' => $r, 'opens' => count($opens[$id] ?? [])];
+            $shown[$id] = array_slice($opens[$id] ?? [], 0, self::OPENS);
+            foreach ($shown[$id] as $other) {
+                $others[$other] ??= self::person($people[$other]);
             }
         }
-
-        $slots = array_sum(array_map(fn (array $group) => max(1, count($group)), $groups));
-        $step = 2 * M_PI / max(1, $slots);
-        $nodes = $lines = [];
-        $at = -M_PI / 2;
-        foreach ($groups as $friend => $group) {
-            $width = max(1, count($group)) * $step;
-            $nodes[$friend] = self::node('first', $people[$friend], $at + $width / 2, $step * max(1, min(array_map(fn ($g) => max(1, count($g)), $groups))));
-            foreach ($group as $i => $id) {
-                $nodes[$id] = self::node('second', $people[$id], $at + ($i + .5) * $step, $step, $friend);
-                $lines[] = self::line($nodes[$friend], $nodes[$id]);
-            }
-            $at += $width;
-        }
-
-        // Il terzo cerchio sta dietro la persona che la conosce
-        $behind = [];
-        foreach (array_slice($known($circles['third']), 0, self::LIMIT, true) as $id => [, $second]) {
-            if (isset($nodes[$second])) {
-                $behind[$second][] = $id;
-            }
-        }
-        foreach ($behind as $second => $ids) {
-            $gap = min($step, .2) / count($ids);
-            foreach ($ids as $i => $id) {
-                $angle = $nodes[$second]['angle'] + ($i - (count($ids) - 1) / 2) * $gap;
-                $nodes[$id] = self::node('third', $people[$id], $angle, $gap, $second);
-                $lines[] = self::line($nodes[$second], $nodes[$id]);
-            }
-        }
-
-        // Senza persone a due passaggi il cerchio esterno sarebbe vuoto: si inquadra più da vicino
-        $rings = $behind ? ['third', 'second', 'first'] : ['second', 'first'];
-        $edge = self::SIZE / 2 - self::RADIUS[$rings[0]] - self::NODE[$rings[0]][1] - 4;
+        $edge = self::SIZE / 2 - self::RADIUS['first'] - self::NODE - self::MARGIN;
         $side = self::SIZE - 2 * $edge;
 
-        return ['nodes' => $nodes, 'lines' => $lines, 'radius' => self::RADIUS, 'rings' => $rings, 'view' => "$edge $edge $side $side"];
-    }
-
-    private static function node(string $circle, User $person, float $angle, float $space, ?int $via = null): array
-    {
-        [$min, $max] = self::NODE[$circle];
-        $radius = self::RADIUS[$circle];
-        $r = (int) round(max($min, min($max, $radius * $space * .44)));
-        $profile = $person->memberProfile;
-        $face = $r >= self::FACE_MIN;
-
         return [
-            'id'       => (int) $person->id,
-            'circle'   => $circle,
-            'via'      => $via,
-            'angle'    => $angle,
-            'x'        => round(self::SIZE / 2 + $radius * cos($angle), 1),
-            'y'        => round(self::SIZE / 2 + $radius * sin($angle), 1),
-            'r'        => $r,
-            'name'     => $person->name,
-            'about'    => collect([$profile?->professions->first()?->name ?? $profile?->profession_other, $profile?->city?->name])->filter()->join(' · '),
-            'photo'    => $face ? $profile?->displayImageUrl() : null,
-            'initials' => $face ? self::initials($person->name) : '',
+            'nodes'  => $nodes,
+            'opens'  => $shown,
+            'others' => $others,
+            'more'   => $extra ? self::place(count($drawn), $step) + ['r' => $r, 'n' => $extra] : null,
+            'view'   => "$edge $edge $side $side",
         ];
     }
 
-    private static function line(array $from, array $to): array
+    /** @return array{angle:float, x:float, y:float} */
+    private static function place(int $i, float $step): array
     {
-        return ['from' => $from['id'], 'to' => $to['id'], 'circle' => $to['circle'],
-            'x1' => $from['x'], 'y1' => $from['y'], 'x2' => $to['x'], 'y2' => $to['y']];
+        $angle = $i * $step - M_PI / 2;
+
+        return [
+            'angle' => round($angle, 4),
+            'x'     => round(self::SIZE / 2 + self::RADIUS['first'] * cos($angle), 1),
+            'y'     => round(self::SIZE / 2 + self::RADIUS['first'] * sin($angle), 1),
+        ];
+    }
+
+    /** @return array{id:int, name:string, about:string, photo:?string, initials:string} */
+    private static function person(User $person): array
+    {
+        $profile = $person->memberProfile;
+
+        return [
+            'id'       => (int) $person->id,
+            'name'     => $person->name,
+            'about'    => collect([$profile?->professions->first()?->name ?? $profile?->profession_other, $profile?->city?->name])->filter()->join(' · '),
+            'photo'    => $profile?->displayImageUrl(),
+            'initials' => self::initials($person->name),
+        ];
     }
 
     private static function initials(string $name): string

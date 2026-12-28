@@ -179,7 +179,9 @@ class KMatchNetworkTest extends TestCase
         $this->assertSame([$c->id => [$a->id, $b->id]], $circles['third']);
 
         $this->actingAs($me)->get(route('kmatch.network'))->assertOk()
-            ->assertSee('Bruno Leggi')->assertSee('Carla Neri')->assertDontSee('Nino Nascosto')->assertDontSee('333 1234567')->assertDontSee($b->email);
+            ->assertSee('Bruno Leggi')->assertDontSee('Nino Nascosto')->assertDontSee('333 1234567')->assertDontSee($b->email);
+        // "A due passaggi" si apre solo su richiesta
+        $this->get(route('kmatch.network', ['livello' => 3]))->assertOk()->assertSee('Carla Neri')->assertViewHas('rows', [$c->id => [$a->id, $b->id]]);
         // La presentazione si può chiedere anche se il legame è un invito, non un 1:1
         $this->post(route('kmatch.introductions.store'), ['target_id' => $b->id, 'introducer_id' => $a->id, 'message' => 'Ciao'])->assertRedirect();
         $this->get(route('kmatch.network'))->assertSee(__('kmatch_network.requested'));
@@ -211,8 +213,11 @@ class KMatchNetworkTest extends TestCase
         $this->assertSame('intro', (new MemberNetwork())->known($e->id)[$b->id]);
 
         // Sulle persone di altri non si dice mai come si conoscono
-        $html = $this->actingAs($me)->get(route('kmatch.network'))->assertOk()->assertDontSee('Testo riservato')->getContent();
-        $this->assertSame(1, substr_count($html, __('kmatch_network.how_message')));
+        $this->actingAs($me);
+        foreach ([1 => 1, 2 => 0, 3 => 0] as $level => $times) {
+            $html = $this->get(route('kmatch.network', ['livello' => $level]))->assertOk()->assertDontSee('Testo riservato')->getContent();
+            $this->assertSame($times, substr_count($html, __('kmatch_network.how_message')));
+        }
 
         $this->flag('kmatch_network', ['conta_messaggi' => '0']);
         $this->assertSame([], (new MemberNetwork())->known($me->id));
@@ -335,20 +340,63 @@ class KMatchNetworkTest extends TestCase
             $this->met($x, $y);
         }
         $this->actingAs($me);
-        $names = fn (array $query) => collect($this->get(route('kmatch.network', $query))->assertOk()->viewData('circles'))->map(fn ($c) => array_keys($c))->all();
+        $rows = function (array $query): array {
+            $page = $this->get(route('kmatch.network', $query))->assertOk();
+
+            return [$page->viewData('level'), array_keys($page->viewData('rows'))];
+        };
         $page = $this->get(route('kmatch.network'))->assertOk()->assertSee('id="kn-map"', false);
         $map = $page->viewData('map');
-        $this->assertCount(5, $map['nodes']);
-        $this->assertSame([$a->id, $a->id, $b->id], [$map['nodes'][$l1->id]['via'], $map['nodes'][$l2->id]['via'], $map['nodes'][$f->id]['via']]);
+        // Nel disegno solo chi conosco, con il numero di persone che può presentarmi
+        $this->assertSame([$a->id => 2, $b->id => 1], array_map(fn ($n) => $n['opens'], $map['nodes']));
+        $this->assertEqualsCanonicalizing([$l1->id, $l2->id], $map['opens'][$a->id]);
         $this->assertSame([['name' => 'Avvocato', 'n' => 2], ['name' => 'Fotografo', 'n' => 1]], $page->viewData('byProfession')->values()->all());
         $this->assertSame([$a->id => 2, $b->id => 1], $page->viewData('byFriend'));
 
-        $this->assertSame([$f->id], $names(['professione' => $this->id('professions', 'Fotografo')])['second']);
-        $this->assertSame([$l2->id], $names(['nome' => 'livia avv'])['second']);
-        $only = $names(['tramite' => $b->id]);
-        $this->assertSame([[$b->id], [$f->id]], [$only['first'], $only['second']]);
+        $this->assertSame(['second', [$f->id]], $rows(['professione' => $this->id('professions', 'Fotografo')]));
+        $this->assertSame(['second', [$l2->id]], $rows(['nome' => 'livia avv']));
+        // Il livello scelto resta aperto, ma se con i filtri è vuoto si passa a quello con qualcuno
+        $this->assertSame(['first', [$a->id]], $rows(['nome' => 'anna', 'livello' => 2]));
+        $this->assertSame(['second', [$f->id]], $rows(['tramite' => $b->id]));
+        $this->assertSame(['first', [$b->id]], $rows(['tramite' => $b->id, 'livello' => 1]));
         $this->get(route('kmatch.network', ['nome' => 'zzz']))->assertOk()->assertSee(__('kmatch_network.filter_none'));
+        $this->get(route('kmatch.network', ['livello' => 9]))->assertRedirect();
         $this->get(route('kmatch.network', ['zona' => 999, 'tramite' => 999]))->assertOk();
+    }
+
+    public function test_network_stays_readable_with_many_members(): void
+    {
+        $this->flag('kmatch_network');
+        $me = $this->member('Laura Io');
+        $lawyer = $this->id('professions', 'Avvocato');
+        DB::table('member_profile_profession_interest')->insert(['member_profile_id' => $me->memberProfile->id, 'profession_id' => $lawyer]);
+        $friends = array_map(fn (int $i) => $this->member("Amico {$i}"), range(1, 14));
+        $new = array_map(fn (int $i) => $this->member("Nuovo {$i}", $i <= 7 ? 'Avvocato' : 'Fotografo'), range(1, 50));
+        foreach ($friends as $friend) {
+            $this->met($me, $friend);
+        }
+        foreach ($new as $person) {
+            $this->met($friends[0], $person);
+        }
+
+        $page = $this->actingAs($me)->get(route('kmatch.network'))->assertOk()->assertSee(__('kmatch_network.suggested'));
+        // 6 consigliati tra le professioni cercate, poi 20 righe alla volta senza ripeterli
+        $suggested = array_keys($page->viewData('suggested'));
+        $this->assertCount(6, $suggested);
+        $this->assertEmpty(array_diff($suggested, array_map(fn (User $u) => $u->id, array_slice($new, 0, 7))));
+        $this->assertCount(20, $page->viewData('rows'));
+        $this->assertEmpty(array_intersect($suggested, array_keys($page->viewData('rows'))));
+        $this->assertSame(24, $page->viewData('left'));
+        $all = $this->get(route('kmatch.network', ['mostra' => 60]))->assertOk()->assertDontSee('id="kn-more"', false);
+        $this->assertCount(44, $all->viewData('rows'));
+
+        // Il disegno resta a 10 posti: 9 persone e "+5"
+        $map = $page->viewData('map');
+        $this->assertSame([9, 5, 18], [count($map['nodes']), $map['more']['n'], count($map['opens'][$friends[0]->id])]);
+
+        // Chi ha già una richiesta in corso non viene consigliato
+        $this->post(route('kmatch.introductions.store'), ['target_id' => $suggested[0], 'introducer_id' => $friends[0]->id, 'message' => 'Ciao'])->assertRedirect();
+        $this->assertNotContains($suggested[0], array_keys($this->get(route('kmatch.network'))->viewData('suggested')));
     }
 
     public function test_need_is_one_search_that_includes_introducers_and_stays_in_the_area(): void

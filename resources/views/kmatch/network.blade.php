@@ -1,28 +1,29 @@
 <x-app-layout>
     @push('body-class') km-bg-dark @endpush
-    @php($colors = ['first' => '#b5e27a', 'second' => '#5eead4', 'third' => '#93c5fd'])
+    @php
+        $colors = ['first' => '#b5e27a', 'second' => '#5eead4', 'third' => '#93c5fd'];
+        // Indirizzo della pagina con i filtri attuali e, se serve, qualcosa di diverso
+        $url = fn (array $with = []) => route('kmatch.network', array_filter($with + $filters + ['livello' => $levels[$level]])) . '#elenco';
+        $names = fn (array $ids) => collect($ids)->mapWithKeys(fn ($id) => [$id => $people->get($id)?->name])->filter()->all();
+    @endphp
     <style>
         /* Stessa larghezza della barra in alto */
         @media (min-width:1024px) { .kn-page { padding-inline:32px; } }
         .kn-hero { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:1.6rem 2.2rem; align-items:center; padding:1.6rem 1.8rem; margin-bottom:1.6rem; }
-        .kn-map svg { display:block; width:100%; max-width:500px; margin:0 auto; overflow:visible; }
-        .kn-map line { stroke-opacity:.28; transition:stroke-opacity .15s; }
-        .kn-map a { cursor:pointer; outline:none; transition:opacity .15s; }
+        .kn-map svg { display:block; width:100%; max-width:480px; margin:0 auto; }
+        .kn-map line { stroke-opacity:.35; }
+        .kn-map svg a { cursor:pointer; outline:none; transition:opacity .15s; }
         .kn-map text { pointer-events:none; font-weight:800; }
-        .kn-map.is-on svg a, .kn-map.is-on line { opacity:.22; }
-        .kn-map.is-on svg .is-path { opacity:1; }
-        .kn-map.is-on line.is-path { stroke-opacity:.95; stroke-width:2.5; }
-        .kn-map a:focus-visible .kn-ring { stroke:#fff; stroke-width:4; }
+        .kn-map .kn-label { font-size:14px; font-weight:700; fill:var(--km-text); paint-order:stroke; stroke:#0f252c; stroke-width:4px; stroke-linejoin:round; }
+        .kn-map.is-on .kn-near a:not(.is-path), .kn-map.is-on .kn-near line:not(.is-path) { opacity:.25; }
+        .kn-map line.is-path { stroke-opacity:.95; stroke-width:2.5; }
+        .kn-map a:focus-visible .kn-ring, .kn-map a.is-chosen .kn-ring { stroke:#fff; stroke-width:4; }
         .kn-info { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.1rem .8rem; min-height:3.4rem; margin:.6rem 0 0; text-align:center; font-size:.9rem; line-height:1.45; color:var(--km-text-muted); }
         .kn-info strong { color:var(--km-text); }
         .kn-info a { color:#b5e27a; font-weight:700; text-decoration:underline; }
 
-        .kn-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; }
-        .kn-count { display:block; padding:.8rem .9rem; border-radius:16px; border:1px solid rgba(255,255,255,.1); border-top:3px solid var(--c); background:rgba(2,11,18,.35); text-decoration:none; transition:background .15s; }
-        .kn-count:hover { background:rgba(255,255,255,.07); }
-        .kn-count strong { display:block; font-size:1.7rem; font-weight:900; line-height:1.1; color:var(--c); }
-        .kn-count span { display:block; margin-top:.2rem; font-size:.82rem; line-height:1.3; color:var(--km-text-muted); }
-        .kn-side h2 { margin:1.4rem 0 .6rem; font-size:.95rem; font-weight:800; color:var(--km-text); }
+        .kn-side h2 { margin:0 0 .6rem; font-size:.95rem; font-weight:800; color:var(--km-text); }
+        .kn-side h2:not(:first-child) { margin-top:1.4rem; }
         .kn-tags { display:flex; flex-wrap:wrap; gap:.45rem; }
         .kn-tag { display:inline-flex; align-items:center; gap:.5rem; padding:.4rem .45rem .4rem .8rem; border-radius:999px; border:1px solid rgba(94,234,212,.3); background:rgba(94,234,212,.07); color:var(--km-text); font-size:.86rem; line-height:1.25; text-decoration:none; }
         .kn-tag b { min-width:1.45rem; padding:.1rem .4rem; border-radius:999px; background:rgba(94,234,212,.2); color:#5eead4; font-size:.78rem; text-align:center; }
@@ -34,21 +35,47 @@
         .kn-friend > span:last-child { min-width:0; font-size:.8rem; line-height:1.35; color:var(--km-text-muted); }
         .kn-friend strong { display:block; font-size:.9rem; color:var(--km-text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-        .kn-filters { display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:.7rem; align-items:end; padding:1rem 1.2rem; margin-bottom:1rem; }
+        .kn-filters { display:grid; grid-template-columns:1.6fr 1fr 1fr 1fr auto; gap:.7rem; align-items:end; padding:1rem 1.2rem; margin-bottom:1rem; scroll-margin-top:90px; }
         .kn-filters input, .kn-filters select { font-size:16px; }
-        .kn-title { display:flex; align-items:center; gap:.6rem; margin:2rem 0 .2rem; font-size:1.2rem; font-weight:800; letter-spacing:-.01em; color:var(--km-text); scroll-margin-top:90px; }
-        .kn-title::before { content:""; width:.7rem; height:.7rem; border-radius:50%; background:var(--c); }
-        .kn-title b { padding:.1rem .6rem; border-radius:999px; background:rgba(255,255,255,.09); color:var(--c); font-size:.85rem; }
-        .kn-grid { display:grid; gap:.9rem; grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr)); margin-bottom:1.8rem; }
-        .kn-person { display:flex; flex-direction:column; border-left:3px solid var(--c); scroll-margin-top:90px; }
-        .kn-person p { margin:.7rem 0; font-size:.88rem; }
-        .kn-person > .kn-ask, .kn-person > .km-cta-secondary, .kn-person > .km-badge { margin-top:auto; align-self:flex-start; }
-        .kn-person > .kn-ask[open] { align-self:stretch; }
-        .kn-person:target { box-shadow:0 0 0 2px var(--c); }
+        .kn-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.6rem; margin:0 0 1rem; }
+        .kn-tab { display:flex; align-items:center; gap:.7rem; min-width:0; padding:.75rem 1rem; border-radius:16px; border:1px solid rgba(255,255,255,.1); background:rgba(2,11,18,.35); color:var(--km-text-muted); font-size:.92rem; font-weight:700; line-height:1.25; text-decoration:none; transition:background .15s; }
+        .kn-tab strong { font-size:1.45rem; font-weight:900; line-height:1; color:var(--c); }
+        a.kn-tab:hover { background:rgba(255,255,255,.07); }
+        .kn-tab.is-active { border-color:var(--c); background:rgba(255,255,255,.08); box-shadow:inset 0 -3px 0 var(--c); color:var(--km-text); }
+        .kn-tab.is-empty { opacity:.5; }
+        .kn-title { margin:1.4rem 0 .15rem; font-size:1.1rem; font-weight:800; letter-spacing:-.01em; color:var(--km-text); }
+        .kn-grid { display:grid; gap:.9rem; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); margin:.8rem 0 1.6rem; }
+        .kn-person { display:flex; flex-direction:column; border-left:3px solid var(--c); }
+        .kn-person p { margin:.6rem 0 0; font-size:.88rem; line-height:1.45; }
+        .kn-person .kn-why { color:var(--km-text); }
+        .kn-person > .kn-ask { margin-top:auto; padding-top:.8rem; }
+        .kn-list { margin:.8rem 0 0; padding:0; list-style:none; border:1px solid rgba(255,255,255,.1); border-radius:18px; background:rgba(2,11,18,.35); }
+        .kn-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem 1.2rem; padding:.6rem 1rem; }
+        .kn-row + .kn-row { border-top:1px solid rgba(255,255,255,.08); }
+        .kn-row > :first-child { flex:1 1 300px; }
+        .kn-row > .kn-how { flex:1 1 240px; min-width:0; font-size:.86rem; line-height:1.4; color:var(--km-text-muted); }
+        .kn-how strong { color:var(--km-text); }
+        .kn-how a { color:#b5e27a; text-decoration:underline; }
+        .kn-row > .kn-do { flex:0 0 auto; min-width:190px; display:flex; justify-content:flex-end; }
+        .kn-row:has(.kn-ask[open]) > .kn-do { flex:1 0 100%; display:block; }
+        .kn-row .km-avatar { width:42px; height:42px; font-size:.95rem; }
+        .kn-row .km-cta-secondary { padding:.45rem .8rem; font-size:.86rem; }
+        .kn-more { display:flex; justify-content:center; margin:1rem 0 0; }
         .kn-ask summary::-webkit-details-marker { display:none; }
         @media (max-width:980px) { .kn-hero { grid-template-columns:minmax(0,1fr); } }
-        @media (max-width:820px) { .kn-filters { grid-template-columns:minmax(0,1fr); } }
-        @media (max-width:560px) { .kn-hero { padding:1rem; } .kn-count { padding:.65rem .6rem; } .kn-count strong { font-size:1.4rem; } .kn-count span { font-size:.76rem; } }
+        @media (max-width:1100px) { .kn-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } .kn-filters button { grid-column:1/-1; } }
+        @media (max-width:560px) {
+            .kn-hero { padding:1rem; }
+            .kn-friend:nth-child(n+4) { display:none; }
+            .kn-filters > :first-child { grid-column:1/-1; }
+            .kn-filters > :nth-child(4) { grid-column:1/-1; }
+            .kn-tabs { gap:.4rem; }
+            .kn-tab { flex-direction:column; align-items:flex-start; gap:.3rem; padding:.65rem .6rem; font-size:.76rem; }
+            .kn-row { padding:.75rem .8rem; }
+            .kn-row > :first-child, .kn-row > .kn-how, .kn-row > .kn-do { flex:1 1 100%; }
+            .kn-row > .kn-do { justify-content:flex-start; }
+            .kn-row > .kn-do:empty { display:none; }
+        }
     </style>
 
     <div class="km-shell km-page kn-page">
@@ -80,49 +107,51 @@
             <section class="km-dark-panel kn-hero">
                 <div class="kn-map" id="kn-map">
                     <svg viewBox="{{ $map['view'] }}" role="group" aria-label="{{ __('kmatch_network.map_label') }}">
-                        @foreach ($map['rings'] as $circle)
-                            <circle cx="320" cy="320" r="{{ $map['radius'][$circle] }}" fill="{{ $colors[$circle] }}" fill-opacity=".035" stroke="{{ $colors[$circle] }}" stroke-opacity=".22" stroke-dasharray="3 7"/>
-                        @endforeach
-                        @foreach ($map['nodes'] as $node)
-                            @if ($node['circle'] === 'first')
+                        <g class="kn-far"></g>
+                        <g class="kn-near">
+                            @foreach ($map['nodes'] as $node)
                                 <line x1="320" y1="320" x2="{{ $node['x'] }}" y2="{{ $node['y'] }}" stroke="{{ $colors['first'] }}" stroke-width="2" data-to="{{ $node['id'] }}"/>
+                            @endforeach
+                            @foreach ($map['nodes'] as $node)
+                                <a href="{{ $node['opens'] ? route('kmatch.network', ['tramite' => $node['id'], 'livello' => 2]) : route('kmatch.network', ['nome' => $node['name'], 'livello' => 1]) }}#elenco" data-id="{{ $node['id'] }}" data-angle="{{ $node['angle'] }}" data-name="{{ $node['name'] }}" data-about="{{ $node['about'] }}"
+                                    data-opens="{{ $node['opens'] ? trans_choice('kmatch_network.friend_opens', $node['opens'], ['n' => $node['opens']]) : __('kmatch_network.map_none') }}" aria-label="{{ $node['name'] }}">
+                                    <circle cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="{{ $node['r'] }}" fill="#12303a"/>
+                                    @if ($node['photo'])
+                                        <clipPath id="kn-c-{{ $node['id'] }}"><circle cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="{{ $node['r'] }}"/></clipPath>
+                                        <image href="{{ $node['photo'] }}" x="{{ $node['x'] - $node['r'] }}" y="{{ $node['y'] - $node['r'] }}" width="{{ $node['r'] * 2 }}" height="{{ $node['r'] * 2 }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#kn-c-{{ $node['id'] }})"/>
+                                    @else
+                                        <text x="{{ $node['x'] }}" y="{{ $node['y'] }}" dy=".35em" text-anchor="middle" font-size="{{ round($node['r'] * .66) }}" fill="{{ $colors['first'] }}">{{ $node['initials'] }}</text>
+                                    @endif
+                                    <circle class="kn-ring" cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="{{ $node['r'] }}" fill="transparent" stroke="{{ $colors['first'] }}" stroke-width="2.5"/>
+                                    @if ($node['opens'])
+                                        <circle cx="{{ $node['x'] + $node['r'] * .74 }}" cy="{{ $node['y'] - $node['r'] * .74 }}" r="13" fill="{{ $colors['second'] }}" stroke="#0f252c" stroke-width="2"/>
+                                        <text x="{{ $node['x'] + $node['r'] * .74 }}" y="{{ $node['y'] - $node['r'] * .74 }}" dy=".35em" text-anchor="middle" font-size="{{ $node['opens'] > 99 ? 11 : 13 }}" fill="#07231f">{{ $node['opens'] }}</text>
+                                    @endif
+                                    <text class="kn-label" x="{{ $node['x'] }}" y="{{ $node['y'] + $node['r'] + 16 }}" text-anchor="middle">{{ \Illuminate\Support\Str::limit(explode(' ', trim($node['name']))[0], 11, '…') }}</text>
+                                </a>
+                            @endforeach
+                            @if ($more = $map['more'])
+                                <a href="{{ route('kmatch.network', ['livello' => 1]) }}#elenco" aria-label="{{ __('kmatch_network.map_more', ['n' => $more['n']]) }}">
+                                    <circle class="kn-ring" cx="{{ $more['x'] }}" cy="{{ $more['y'] }}" r="{{ $more['r'] }}" fill="#12303a" stroke="{{ $colors['first'] }}" stroke-width="2.5" stroke-dasharray="4 4"/>
+                                    <text x="{{ $more['x'] }}" y="{{ $more['y'] }}" dy=".35em" text-anchor="middle" font-size="16" fill="{{ $colors['first'] }}">+{{ $more['n'] }}</text>
+                                </a>
                             @endif
-                        @endforeach
-                        @foreach ($map['lines'] as $line)
-                            <line x1="{{ $line['x1'] }}" y1="{{ $line['y1'] }}" x2="{{ $line['x2'] }}" y2="{{ $line['y2'] }}" stroke="{{ $colors[$line['circle']] }}" stroke-width="1.5" data-to="{{ $line['to'] }}"/>
-                        @endforeach
-                        @foreach ($map['nodes'] as $node)
-                            <a href="#persona-{{ $node['id'] }}" data-id="{{ $node['id'] }}" data-via="{{ $node['via'] }}" data-name="{{ $node['name'] }}" data-about="{{ $node['about'] }}" aria-label="{{ $node['name'] }}">
-                                <circle cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="{{ $node['r'] }}" fill="#12303a"/>
-                                @if ($node['photo'])
-                                    <clipPath id="kn-c-{{ $node['id'] }}"><circle cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="{{ $node['r'] }}"/></clipPath>
-                                    <image href="{{ $node['photo'] }}" x="{{ $node['x'] - $node['r'] }}" y="{{ $node['y'] - $node['r'] }}" width="{{ $node['r'] * 2 }}" height="{{ $node['r'] * 2 }}" preserveAspectRatio="xMidYMid slice" clip-path="url(#kn-c-{{ $node['id'] }})"/>
-                                @elseif ($node['initials'])
-                                    <text x="{{ $node['x'] }}" y="{{ $node['y'] }}" dy=".35em" text-anchor="middle" font-size="{{ round($node['r'] * .72) }}" fill="{{ $colors[$node['circle']] }}">{{ $node['initials'] }}</text>
-                                @endif
-                                <circle class="kn-ring" cx="{{ $node['x'] }}" cy="{{ $node['y'] }}" r="{{ $node['r'] }}" fill="{{ $node['initials'] ? 'transparent' : $colors[$node['circle']] }}" stroke="{{ $colors[$node['circle']] }}" stroke-width="2.5"/>
-                            </a>
-                        @endforeach
-                        <circle cx="320" cy="320" r="38" fill="#8bc53f"/>
-                        <text x="320" y="320" dy=".35em" text-anchor="middle" font-size="22" fill="#0b1f14">{{ __('kmatch_network.you') }}</text>
+                            <circle class="kn-me" cx="320" cy="320" r="38" fill="#8bc53f"/>
+                            <text x="320" y="320" dy=".35em" text-anchor="middle" font-size="22" fill="#0b1f14">{{ __('kmatch_network.you') }}</text>
+                        </g>
                     </svg>
-                    <p class="kn-info" aria-live="polite" data-hint="{{ __('kmatch_network.map_hint') }}" data-via="{{ __('kmatch_network.reach_via') }}" data-then="{{ __('kmatch_network.then') }}" data-open="{{ __('kmatch_network.map_open') }}"></p>
+                    <p class="kn-info" aria-live="polite">{{ __('kmatch_network.map_hint') }}</p>
                 </div>
 
                 <div class="kn-side">
-                    <div class="kn-counts">
-                        @foreach (['first', 'second', 'third'] as $circle)
-                            <a href="#{{ $circle }}" class="kn-count" style="--c:{{ $colors[$circle] }};"><strong>{{ $totals[$circle] }}</strong><span>{{ __('kmatch_network.' . $circle) }}</span></a>
-                        @endforeach
-                    </div>
                     @if ($totals['second'] === 0)
-                        <p class="km-muted" style="margin:1.2rem 0 0;">{{ __('kmatch_network.second_empty') }}</p>
+                        <p class="km-muted" style="margin:0;">{{ __('kmatch_network.second_empty') }}</p>
                     @endif
                     @if ($byProfession->isNotEmpty())
                         <h2>{{ __('kmatch_network.by_profession') }}</h2>
                         <div class="kn-tags">
                             @foreach ($byProfession as $id => $row)
-                                <a class="kn-tag {{ (int) ($filters['professione'] ?? 0) === $id ? 'is-active' : '' }}" href="{{ route('kmatch.network', ['professione' => $id]) }}#second">{{ $row['name'] }} <b>{{ $row['n'] }}</b></a>
+                                <a class="kn-tag {{ (int) ($filters['professione'] ?? 0) === $id ? 'is-active' : '' }}" href="{{ route('kmatch.network', ['professione' => $id, 'livello' => 2]) }}#elenco">{{ $row['name'] }} <b>{{ $row['n'] }}</b></a>
                             @endforeach
                         </div>
                     @endif
@@ -130,7 +159,7 @@
                         <h2>{{ __('kmatch_network.by_friend') }}</h2>
                         <div class="kn-friends">
                             @foreach ($byFriend as $id => $n)
-                                <a class="kn-friend {{ $via?->id === $id ? 'is-active' : '' }}" href="{{ route('kmatch.network', ['tramite' => $id]) }}#second">
+                                <a class="kn-friend {{ (int) ($filters['tramite'] ?? 0) === $id ? 'is-active' : '' }}" href="{{ route('kmatch.network', ['tramite' => $id, 'livello' => 2]) }}#elenco">
                                     @include('kmatch._avatar', ['user' => $people->get($id)])
                                     <span><strong>{{ $people->get($id)?->name }}</strong>{{ trans_choice('kmatch_network.friend_opens', $n, ['n' => $n]) }}</span>
                                 </a>
@@ -144,7 +173,7 @@
                 <p class="km-muted" style="margin:0 0 1rem;">{{ __('kmatch_network.bridge_off') }} <a href="{{ route('profile.notifications.edit') }}#presentazioni" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.bridge_change') }}</a></p>
             @endif
 
-            <form method="GET" action="{{ route('kmatch.network') }}" class="km-dark-card kn-filters">
+            <form method="GET" action="{{ route('kmatch.network') }}#elenco" class="km-dark-card kn-filters" id="elenco">
                 <div class="km-form-row" style="margin:0;"><label for="kn-f-name">{{ __('kmatch_network.filter_name') }}</label>
                     <input id="kn-f-name" type="search" name="nome" maxlength="80" class="km-dark-input" value="{{ $filters['nome'] ?? '' }}"></div>
                 <div class="km-form-row" style="margin:0;"><label for="kn-f-prof">{{ __('kmatch_network.filter_profession') }}</label>
@@ -153,81 +182,190 @@
                 <div class="km-form-row" style="margin:0;"><label for="kn-f-zone">{{ __('kmatch_network.filter_region') }}</label>
                     <select id="kn-f-zone" name="zona" class="km-dark-input"><option value="">{{ __('kmatch_network.filter_all') }}</option>
                         @foreach ($regions as $row)<option value="{{ $row->id }}" @selected((int) ($filters['zona'] ?? 0) === $row->id)>{{ $row->name }}</option>@endforeach</select></div>
-                @if ($via)<input type="hidden" name="tramite" value="{{ $via->id }}">@endif
+                <div class="km-form-row" style="margin:0;"><label for="kn-f-via">{{ __('kmatch_network.filter_through') }}</label>
+                    <select id="kn-f-via" name="tramite" class="km-dark-input"><option value="">{{ __('kmatch_network.filter_anyone') }}</option>
+                        @foreach ($people->only(array_keys($opens))->sortBy('name') as $row)<option value="{{ $row->id }}" @selected((int) ($filters['tramite'] ?? 0) === $row->id)>{{ $row->name }}</option>@endforeach</select></div>
+                <input type="hidden" name="livello" value="{{ $levels[$level] }}">
                 <button type="submit" class="km-cta-primary" style="justify-content:center;">{{ __('kmatch_network.filter_submit') }}</button>
             </form>
             @if ($filters)
-                <p class="km-muted" style="margin:0 0 1.2rem;" role="status">@if ($via){{ __('kmatch_network.filter_via', ['name' => $via->name]) }} · @endif
-                    @if (array_sum($counts) === 0){{ __('kmatch_network.filter_none') }} @endif
-                    <a href="{{ route('kmatch.network') }}" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.filter_reset') }}</a></p>
+                <p class="km-muted" style="margin:0 0 1rem;" role="status">@if (array_sum($counts) === 0){{ __('kmatch_network.filter_none') }} @endif
+                    <a href="{{ route('kmatch.network', ['livello' => $levels[$level]]) }}#elenco" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.filter_reset') }}</a></p>
             @endif
 
-            @foreach (['first', 'second', 'third'] as $circle)
-                @continue($filters && $counts[$circle] === 0)
-                <h2 class="kn-title" id="{{ $circle }}" style="--c:{{ $colors[$circle] }};">{{ __('kmatch_network.' . $circle) }} <b>{{ $counts[$circle] }}</b></h2>
-                <p class="km-muted" style="margin:0 0 .8rem;">{{ __('kmatch_network.' . $circle . ($counts[$circle] ? '_help' : '_empty')) }}</p>
+            <nav class="kn-tabs" aria-label="{{ __('kmatch_network.levels_label') }}">
+                @foreach ($levels as $name => $number)
+                    @if ($filters && $counts[$name] === 0)
+                        <span class="kn-tab is-empty" style="--c:{{ $colors[$name] }};"><strong>0</strong> {{ __('kmatch_network.' . $name) }}</span>
+                    @else
+                        <a href="{{ $url(['livello' => $number]) }}" class="kn-tab {{ $name === $level ? 'is-active' : '' }}" style="--c:{{ $colors[$name] }};" @if ($name === $level) aria-current="page" @endif><strong>{{ $counts[$name] }}</strong> {{ __('kmatch_network.' . $name) }}</a>
+                    @endif
+                @endforeach
+            </nav>
+
+            @if (! $filters || $counts[$level])
+                <p class="km-muted" style="margin:0;">{{ __('kmatch_network.' . $level . ($counts[$level] ? '_help' : '_empty')) }}</p>
+            @endif
+
+            @if ($suggested)
+                <h2 class="kn-title">{{ __('kmatch_network.suggested') }}</h2>
+                <p class="km-muted" style="margin:0;">{{ __('kmatch_network.suggested_help') }}</p>
                 <div class="kn-grid">
-                    @foreach ($circles[$circle] as $id => $link)
-                        @continue(! ($person = $people->get($id)))
-                        <article class="km-dark-card km-box kn-person" id="persona-{{ $id }}" style="--c:{{ $colors[$circle] }};">
-                            @include('kmatch._network_person', ['person' => $person])
-                            @if ($circle === 'first')
-                                <p class="km-muted" style="margin-bottom:0;">{{ __('kmatch_network.how_' . $link) }}</p>
-                            @elseif ($circle === 'second')
-                                @php($via = collect($link)->mapWithKeys(fn ($f) => [$f => $people->get($f)?->name])->filter()->all())
-                                <p>{{ __('kmatch_network.reach_via') }} <strong style="color:var(--km-text);">{{ implode(', ', array_slice($via, 0, 3)) }}{{ count($via) > 3 ? ' +' . (count($via) - 3) : '' }}</strong></p>
-                                @if ($matches->has($id))
-                                    <a href="{{ route('kmatch.show', $matches[$id]) }}" class="km-cta-secondary">{{ __('person_card.open_match') }}</a>
-                                @elseif ($requested->has($id))
-                                    <span class="km-badge">{{ __('kmatch_network.requested') }}</span>
-                                @else
-                                    @include('kmatch._ask_intro', ['target' => $person, 'via' => $via])
-                                @endif
-                            @else
-                                <p style="margin-bottom:0;">{{ __('kmatch_network.reach_via') }} <strong style="color:var(--km-text);">{{ $people->get($link[0])?->name }}</strong>, {{ __('kmatch_network.then') }} <strong style="color:var(--km-text);">{{ $people->get($link[1])?->name }}</strong></p>
-                            @endif
+                    @foreach ($suggested as $id => $row)
+                        @php($via = $names($row['friends']))
+                        <article class="km-dark-card km-box kn-person" style="--c:{{ $colors['second'] }};">
+                            @include('kmatch._network_person', ['person' => $people[$id]])
+                            <p class="kn-why">{{ __('kmatch.reason_' . $row['reason']['key'], ['name' => explode(' ', trim($people[$id]->name))[0]] + $row['reason']['params']) }}</p>
+                            <p class="km-muted">@include('kmatch._network_via')</p>
+                            @include('kmatch._ask_intro', ['target' => $people[$id]])
                         </article>
                     @endforeach
                 </div>
-                @if ($counts[$circle] > count($circles[$circle]))
-                    <p class="km-muted" style="margin:-1rem 0 1.8rem;">{{ __('kmatch_network.more', ['n' => $counts[$circle] - count($circles[$circle])]) }}</p>
+                @if ($rows)<h2 class="kn-title">{{ __('kmatch_network.others') }}</h2>@endif
+            @endif
+
+            @if ($rows)
+                <ul class="kn-list" id="kn-list">
+                    @foreach ($rows as $id => $link)
+                        @php($via = $level === 'second' ? $names($link) : [])
+                        <li class="kn-row">
+                            @include('kmatch._network_person', ['person' => $people[$id]])
+                            <div class="kn-how">
+                                @if ($level === 'first')
+                                    {{ __('kmatch_network.how_' . $link) }}
+                                    @if ($n = $opens[$id] ?? 0) · <a href="{{ route('kmatch.network', ['tramite' => $id, 'livello' => 2]) }}#elenco">{{ trans_choice('kmatch_network.friend_opens', $n, ['n' => $n]) }}</a>@endif
+                                @elseif ($level === 'second')
+                                    @include('kmatch._network_via')
+                                @else
+                                    {{ __('kmatch_network.reach_via') }} <strong>{{ $people->get($link[0])?->name }}</strong>, {{ __('kmatch_network.then') }} <strong>{{ $people->get($link[1])?->name }}</strong>
+                                @endif
+                            </div>
+                            @if ($level === 'second')
+                                <div class="kn-do">
+                                    @if ($matches->has($id))
+                                        <a href="{{ route('kmatch.show', $matches[$id]) }}" class="km-cta-secondary">{{ __('person_card.open_match') }}</a>
+                                    @elseif ($requested->has($id))
+                                        <span class="km-badge">{{ __('kmatch_network.requested') }}</span>
+                                    @else
+                                        @include('kmatch._ask_intro', ['target' => $people[$id]])
+                                    @endif
+                                </div>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($left)
+                    <p class="kn-more" id="kn-more"><a href="{{ $url(['mostra' => $next]) }}" class="km-cta-secondary">{{ __('kmatch_network.show_more', ['n' => min($left, $perPage)]) }}</a></p>
                 @endif
-            @endforeach
+            @endif
         @endif
     </div>
 
-    {{-- Il disegno mostra la strada per raggiungere una persona. Senza JavaScript i cerchi portano alla scheda --}}
+    {{-- Toccando chi conosci compaiono le persone che può presentarti. Senza JavaScript si apre l'elenco --}}
     <script>
         (function () {
             var map = document.getElementById('kn-map');
             if (!map) return;
-            var info = map.querySelector('.kn-info'), nodes = {}, lines = {}, chosen = null;
-            map.querySelectorAll('a[data-id]').forEach(function (a) { nodes[a.dataset.id] = a; });
-            map.querySelectorAll('line[data-to]').forEach(function (l) { lines[l.dataset.to] = l; });
-            var add = function (tag, text) { var el = document.createElement(tag); el.textContent = text; info.appendChild(el); return el; };
-            var show = function (id) {
-                map.querySelectorAll('.is-path').forEach(function (el) { el.classList.remove('is-path'); });
-                map.classList.toggle('is-on', !!id);
-                info.textContent = '';
-                if (!id) { add('span', info.dataset.hint); return; }
-                var node = nodes[id].dataset, names = [];
-                for (var step = id; step && nodes[step]; step = nodes[step].dataset.via) {
-                    nodes[step].classList.add('is-path');
-                    if (lines[step]) lines[step].classList.add('is-path');
-                    if (step !== id) names.unshift(nodes[step].dataset.name);
-                }
-                add('strong', node.name);
-                if (node.about) add('span', node.about);
-                if (names.length) add('span', info.dataset.via + ' ' + names.join(', ' + info.dataset.then + ' '));
-                if (document.getElementById('persona-' + id)) add('a', info.dataset.open).href = '#persona-' + id;
+            var svg = map.querySelector('svg'), far = map.querySelector('.kn-far'), info = map.querySelector('.kn-info');
+            var opens = {{ Js::from((object) $map['opens']) }}, others = {{ Js::from((object) $map['others']) }};
+            var text = {{ Js::from(['hint' => __('kmatch_network.map_hint'), 'all' => __('kmatch_network.map_all'), 'ask' => __('kmatch_network.map_ask'), 'via' => __('kmatch_network.reach_via')]) }};
+            var page = {{ Js::from(route('kmatch.network')) }}, near = svg.getAttribute('viewBox').split(' ').map(Number), wide = [18, 18, 604, 604];
+            var color = {{ Js::from($colors['second']) }}, radius = {{ \App\Services\KMatch\NetworkMap::RADIUS['second'] }}, r = 28, chosen = null, timer = null;
+
+            var make = function (parent, tag, attrs) {
+                var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+                Object.keys(attrs).forEach(function (k) { el.setAttribute(k, attrs[k]); });
+                return parent.appendChild(el);
             };
-            Object.keys(nodes).forEach(function (id) {
-                nodes[id].addEventListener('mouseenter', function () { show(id); });
-                nodes[id].addEventListener('mouseleave', function () { show(chosen); });
-                nodes[id].addEventListener('focus', function () { show(id); });
-                nodes[id].addEventListener('click', function (e) { e.preventDefault(); chosen = chosen === id ? null : id; show(chosen); });
+            var say = function (parts) {
+                info.textContent = '';
+                parts.forEach(function (part) {
+                    if (!part) return;
+                    var el = info.appendChild(document.createElement(part.tag || 'span'));
+                    el.textContent = part.text;
+                    if (part.href) el.href = part.href;
+                });
+            };
+            var zoom = function (to) {
+                cancelAnimationFrame(timer);
+                var from = svg.getAttribute('viewBox').split(' ').map(Number), start = null;
+                if (matchMedia('(prefers-reduced-motion: reduce)').matches) { svg.setAttribute('viewBox', to.join(' ')); return; }
+                var step = function (now) {
+                    start = start || now;
+                    var t = Math.min(1, (now - start) / 220);
+                    svg.setAttribute('viewBox', from.map(function (v, i) { return v + (to[i] - v) * t; }).join(' '));
+                    if (t < 1) timer = requestAnimationFrame(step);
+                };
+                timer = requestAnimationFrame(step);
+            };
+            var aboutFriend = function (node) {
+                say([{ tag: 'strong', text: node.dataset.name }, node.dataset.about && { text: node.dataset.about }, { text: node.dataset.opens },
+                    opens[node.dataset.id].length && { tag: 'a', text: text.all, href: node.getAttribute('href') }]);
+            };
+            var draw = function (node) {
+                var ids = opens[node.dataset.id], middle = Number(node.dataset.angle), ring = node.querySelector('.kn-ring');
+                ids.forEach(function (id, i) {
+                    var p = others[id], angle = middle + (i - (ids.length - 1) / 2) * .27;
+                    var x = 320 + radius * Math.cos(angle), y = 320 + radius * Math.sin(angle);
+                    make(far, 'line', { x1: ring.getAttribute('cx'), y1: ring.getAttribute('cy'), x2: x, y2: y, stroke: color, 'stroke-width': 1.5 });
+                    var a = make(far, 'a', { href: page + '?livello=2&nome=' + encodeURIComponent(p.name) + '#elenco', 'aria-label': p.name });
+                    make(a, 'circle', { cx: x, cy: y, r: r, fill: '#12303a' });
+                    if (p.photo) {
+                        make(make(a, 'clipPath', { id: 'kn-f-' + id }), 'circle', { cx: x, cy: y, r: r });
+                        make(a, 'image', { href: p.photo, x: x - r, y: y - r, width: r * 2, height: r * 2, preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#kn-f-' + id + ')' });
+                    } else {
+                        make(a, 'text', { x: x, y: y, dy: '.35em', 'text-anchor': 'middle', 'font-size': 18, fill: color }).textContent = p.initials;
+                    }
+                    make(a, 'circle', { 'class': 'kn-ring', cx: x, cy: y, r: r, fill: 'transparent', stroke: color, 'stroke-width': 2.5 });
+                    a.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        far.querySelectorAll('.is-chosen').forEach(function (el) { el.classList.remove('is-chosen'); });
+                        a.classList.add('is-chosen');
+                        say([{ tag: 'strong', text: p.name }, p.about && { text: p.about }, { text: text.via + ' ' + node.dataset.name }, { tag: 'a', text: text.ask, href: a.getAttribute('href') }]);
+                    });
+                });
+                // Le linee restano sotto le foto
+                far.querySelectorAll('line').forEach(function (l) { far.insertBefore(l, far.firstChild); });
+            };
+            var show = function (node) {
+                chosen = node;
+                far.textContent = '';
+                map.querySelectorAll('.is-path').forEach(function (el) { el.classList.remove('is-path'); });
+                map.classList.toggle('is-on', !!node);
+                if (!node) { say([{ text: text.hint }]); zoom(near); return; }
+                node.classList.add('is-path');
+                map.querySelector('line[data-to="' + node.dataset.id + '"]').classList.add('is-path');
+                aboutFriend(node);
+                draw(node);
+                zoom(opens[node.dataset.id].length ? wide : near);
+            };
+            map.querySelectorAll('.kn-near a[data-id]').forEach(function (node) {
+                node.addEventListener('click', function (e) { e.preventDefault(); show(chosen === node ? null : node); });
             });
-            show(null);
+            map.querySelector('.kn-me').addEventListener('click', function () { show(null); });
         })();
+
+        // "Mostra altri" aggiunge le righe sotto, senza ricaricare la pagina
+        document.addEventListener('click', function (e) {
+            var link = e.target.closest('#kn-more a');
+            if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+            e.preventDefault();
+            if (link.getAttribute('aria-busy')) return;
+            link.setAttribute('aria-busy', 'true');
+            fetch(link.href, { credentials: 'same-origin' }).then(function (res) {
+                if (!res.ok) throw new Error(res.status);
+                return res.text();
+            }).then(function (html) {
+                var fresh = new DOMParser().parseFromString(html, 'text/html'), list = document.getElementById('kn-list');
+                var rows = fresh.querySelectorAll('#kn-list > li'), had = list.children.length, more = fresh.getElementById('kn-more');
+                if (rows.length <= had) throw new Error('empty');
+                for (var i = had; i < rows.length; i++) list.appendChild(document.importNode(rows[i], true));
+                history.replaceState(null, '', link.href);
+                var box = document.getElementById('kn-more');
+                if (more) box.replaceWith(document.importNode(more, true)); else box.remove();
+                var first = list.children[had].querySelector('a, summary');
+                if (first) first.focus({ preventScroll: true });
+            }).catch(function () { location.href = link.href; });
+        });
     </script>
 </x-app-layout>

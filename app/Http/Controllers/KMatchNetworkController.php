@@ -16,19 +16,28 @@ use App\Services\KMatch\MissingNeeds;
 use App\Services\KMatch\NeedFinder;
 use App\Services\KMatch\NetworkMap;
 use App\Services\KMatch\PickerOptions;
+use App\Services\PersonCards;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** K-Match attraverso le persone: "Vi presento", "Chi posso presentare", "La tua rete", "Di cosa hai bisogno?". */
 class KMatchNetworkController extends Controller
 {
-    /** Persone mostrate per ogni cerchio della rete. */
-    private const PER_CIRCLE = 60;
+    /** Righe dell'elenco della rete, e quante se ne aggiungono con "Mostra altri". */
+    private const PER_PAGE = 20;
 
-    /** Voci di "per professione" e "attraverso chi". */
+    /** Livelli della rete, come nell'indirizzo della pagina (?livello=2). */
+    private const LEVELS = [1 => 'first', 2 => 'second', 3 => 'third'];
+
+    /** Motivi di affinità che bastano per consigliare una persona da farsi presentare. */
+    private const WHAT_I_SEEK = ['weekly_goal', 'you_seek', 'you_seek_near', 'goals', 'can_introduce'];
+    private const USEFUL = ['seeks_you', 'seeks_near', 'complementary', 'seeks_offer', 'you_introduce', 'shared_clients'];
+
+    /** Consigliati e voci di "per professione" e "chi può presentarti altre persone". */
     private const TOP = 6;
 
     /** Scelte massime per ognuno dei due elenchi di "Chi posso presentare". */
@@ -82,8 +91,8 @@ class KMatchNetworkController extends Controller
             : __('kmatch_intro.offer_declined'));
     }
 
-    /** "La tua rete": chi conosci, chi ti possono presentare, chi è a due passaggi. */
-    public function network(Request $request, MemberNetwork $network, EventAcquaintances $acquaintances): View
+    /** "La tua rete": chi conosci, chi ti possono presentare, chi è a due passaggi. Un livello alla volta. */
+    public function network(Request $request, MemberNetwork $network, EventAcquaintances $acquaintances, PersonCards $cards): View
     {
         abort_unless(KMatchService::enabled() && Features::enabled(MemberNetwork::FLAG), 404);
         $me = (int) $request->user()->id;
@@ -92,16 +101,81 @@ class KMatchNetworkController extends Controller
             'professione' => ['nullable', 'integer'],
             'zona'        => ['nullable', 'integer'],
             'tramite'     => ['nullable', 'integer'],
+            'livello'     => ['nullable', 'integer', Rule::in(array_keys(self::LEVELS))],
+            'mostra'      => ['nullable', 'integer', 'min:1', 'max:5000'],
         ]);
+        $level = self::LEVELS[(int) ($filters['livello'] ?? 0)] ?? null;
+        $limit = max(self::PER_PAGE, (int) ($filters['mostra'] ?? 0));
+        $filters = array_filter(array_diff_key($filters, ['livello' => 1, 'mostra' => 1]));
+
         $circles = $network->circles($me);
         $people = $network->people(array_keys($circles['first'] + $circles['second'] + $circles['third']));
+        $circles = array_map(fn (array $circle) => array_filter($circle, fn (int $id) => $people->has($id), ARRAY_FILTER_USE_KEY), $circles);
+
+        // "Ti possono presentare" dalle persone più affini, gli altri due livelli in ordine alfabetico
+        $affinity = $cards->reasons($me, array_keys($circles['second']));
+        uksort($circles['second'], fn (int $a, int $b) => [$affinity[$b]['score'] ?? 0, $a] <=> [$affinity[$a]['score'] ?? 0, $b]);
+        foreach (['first', 'third'] as $circle) {
+            uksort($circles[$circle], fn (int $a, int $b) => strcasecmp($people[$a]->name, $people[$b]->name) ?: $a <=> $b);
+        }
+
+        // Chi conosci => persone che può presentarti
+        $opens = [];
+        foreach ($circles['second'] as $id => $friends) {
+            foreach ($friends as $friend) {
+                $opens[$friend][] = $id;
+            }
+        }
+        uasort($opens, fn (array $x, array $y) => count($y) <=> count($x));
 
         $regionOf = fn (User $u) => $u->memberProfile?->city?->region ?? $u->memberProfile?->region;
+        $shown = $this->filterCircles($circles, $filters, $people, $regionOf);
+        $counts = array_map('count', $shown);
+
+        // Senza scelta, o se con i filtri il livello resta vuoto, si apre il primo con qualcuno
+        if (! $level || ($filters && $counts[$level] === 0)) {
+            $level = collect(['second', 'first', 'third'])->first(fn (string $l) => $counts[$l] > 0) ?? $level ?? 'first';
+        }
+
+        $matches = MemberMatch::query()->where('user_id', $me)->pluck('id', 'matched_user_id');
+        $requested = MemberIntroduction::query()->where('requester_id', $me)->where('status', MemberIntroduction::PENDING)->pluck('target_id')->flip();
+        $suggested = $filters || $level !== 'second' ? [] : $this->suggested($shown['second'], $affinity, $matches, $requested);
+        $list = array_diff_key($shown[$level], $suggested);
+
+        $second = $people->only(array_keys($circles['second']));
+
+        return view('kmatch.network', [
+            'level'       => $level,
+            'levels'      => array_flip(self::LEVELS),
+            'suggested'   => $suggested,
+            'rows'        => array_slice($list, 0, $limit, true),
+            'left'        => max(0, count($list) - $limit),
+            'next'        => $limit + self::PER_PAGE,
+            'perPage'     => self::PER_PAGE,
+            'totals'      => array_map('count', $circles),
+            'counts'      => $counts,
+            'map'         => NetworkMap::build(array_keys($circles['first']), $opens, $people),
+            'people'      => $people,
+            'filters'     => $filters,
+            'opens'       => array_map('count', $opens),
+            'professions' => $people->flatMap(fn (User $u) => $u->memberProfile?->professions ?? [])->unique('id')->sortBy('name'),
+            'regions'     => $people->map($regionOf)->filter()->unique('id')->sortBy('name'),
+            'byProfession' => $second->flatMap(fn (User $u) => ($u->memberProfile?->professions ?? collect())->take(1))
+                ->groupBy('id')->map(fn ($same) => ['name' => $same->first()->name, 'n' => $same->count()])->sortByDesc('n')->take(self::TOP),
+            'byFriend'    => array_slice(array_map('count', $opens), 0, self::TOP, true),
+            'isBridge'    => $network->isBridge($me),
+            'events'      => EventAcquaintances::enabled() ? $acquaintances->recentFor($me) : collect(),
+            'matches'     => $matches,
+            'requested'   => $requested,
+        ]);
+    }
+
+    /** I filtri valgono per tutti e tre i livelli. */
+    private function filterCircles(array $circles, array $filters, Collection $people, \Closure $regionOf): array
+    {
         $words = preg_split('/\s+/', mb_strtolower(trim($filters['nome'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
         $keep = function (int $id) use ($people, $filters, $words, $regionOf): bool {
-            if (! $person = $people->get($id)) {
-                return false;
-            }
+            $person = $people[$id];
             $professions = $person->memberProfile?->professions ?? collect();
             $text = mb_strtolower($person->name . ' ' . $professions->pluck('name')->join(' '));
 
@@ -116,29 +190,30 @@ class KMatchNetworkController extends Controller
             $shown['third'] = array_filter($shown['third'], fn (array $path) => $path[0] === $via);
         }
 
-        // Per professione e "attraverso chi": sempre sul gruppo "Ti possono presentare" intero
-        $second = $people->only(array_keys($circles['second']));
-        $friends = array_count_values(array_merge([], ...array_values($circles['second'])));
-        arsort($friends);
+        return $shown;
+    }
 
-        return view('kmatch.network', [
-            'circles'     => array_map(fn (array $circle) => array_slice($circle, 0, self::PER_CIRCLE, true), $shown),
-            'totals'      => array_map('count', $circles),
-            'counts'      => array_map('count', $shown),
-            'map'         => NetworkMap::build($circles, $people),
-            'people'      => $people,
-            'filters'     => array_filter($filters),
-            'via'         => $people->get($via),
-            'professions' => $people->flatMap(fn (User $u) => $u->memberProfile?->professions ?? [])->unique('id')->sortBy('name'),
-            'regions'     => $people->map($regionOf)->filter()->unique('id')->sortBy('name'),
-            'byProfession' => $second->flatMap(fn (User $u) => ($u->memberProfile?->professions ?? collect())->take(1))
-                ->groupBy('id')->map(fn ($same) => ['name' => $same->first()->name, 'n' => $same->count()])->sortByDesc('n')->take(self::TOP),
-            'byFriend'    => array_slice($friends, 0, self::TOP, true),
-            'isBridge'    => $network->isBridge($me),
-            'events'      => EventAcquaintances::enabled() ? $acquaintances->recentFor($me) : collect(),
-            'matches'     => MemberMatch::query()->where('user_id', $me)->pluck('id', 'matched_user_id'),
-            'requested'   => MemberIntroduction::query()->where('requester_id', $me)->where('status', MemberIntroduction::PENDING)->pluck('target_id')->flip(),
-        ]);
+    /**
+     * Le persone da farsi presentare per prime: prima chi risponde a quello che cerchi, poi chi cerca
+     * te o lavora con gli stessi clienti. Fuori chi è già un tuo match o ha già una richiesta in corso.
+     *
+     * @return array<int,array{friends:array<int,int>, reason:array}>
+     */
+    private function suggested(array $second, array $affinity, Collection $matches, Collection $requested): array
+    {
+        $picked = ['mine' => [], 'other' => []];
+        foreach ($second as $id => $friends) {
+            $reason = $affinity[$id]['reason'] ?? null;
+            if (! $reason || $matches->has($id) || $requested->has($id)) {
+                continue;
+            }
+            $group = in_array($reason['key'], self::WHAT_I_SEEK, true) ? 'mine' : (in_array($reason['key'], self::USEFUL, true) ? 'other' : null);
+            if ($group) {
+                $picked[$group][$id] = ['friends' => $friends, 'reason' => $reason];
+            }
+        }
+
+        return array_slice($picked['mine'] + $picked['other'], 0, self::TOP, true);
     }
 
     /** "Chi posso presentare": scelta rapida di professioni e tipi di cliente. */

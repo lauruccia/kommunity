@@ -208,7 +208,7 @@
                             @endforeach
                         </div>
                         @if ($grown['total'] > $grown['people']->count() && \App\Services\Features::enabled(\App\Services\KMatch\MemberNetwork::FLAG))
-                            <p style="margin:1rem 0 0;"><a href="{{ route('kmatch.network', ['tramite' => $other->id]) }}#second" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.grown_all') }}</a></p>
+                            <p style="margin:1rem 0 0;"><a href="{{ route('kmatch.network', ['tramite' => $other->id]) }}#elenco" style="color:#b5e27a;text-decoration:underline;">{{ __('kmatch_network.grown_all') }}</a></p>
                         @endif
                     </section>
                 @endif
