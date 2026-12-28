@@ -21,6 +21,12 @@
                     @if (\App\Services\Features::enabled(\App\Services\KMatch\MemberNetwork::FLAG))
                         <a href="{{ route('kmatch.network') }}" class="km-cta-secondary">{{ __('kmatch_network.title') }}</a>
                     @endif
+                    @if (\App\Services\KMatch\ReturnFavor::enabled())
+                        <a href="{{ route('kmatch.favors') }}" class="km-cta-secondary">{{ __('kmatch_favor.title') }}</a>
+                    @endif
+                    @if (\App\Services\KMatch\GiftMeetings::enabled())
+                        <a href="{{ route('gift-meetings.index') }}" class="km-cta-secondary">{{ __('gift_meeting.title') }}</a>
+                    @endif
                     @if (\App\Services\KMatch\KMatchHelp::enabled())
                         <a href="{{ route('kmatch.help') }}" class="km-cta-secondary">
                             {{ __('kmatch_help.title') }}

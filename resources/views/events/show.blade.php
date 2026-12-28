@@ -14,7 +14,7 @@
                 <div class="mt-4 flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
                     <div>
                         <h1 class="font-serif text-2xl font-semibold sm:text-3xl lg:text-4xl">{{ $event->title }}</h1>
-                        <p class="mt-3 max-w-4xl text-sm leading-7 text-white/80">{{ $event->description }}</p>
+                        <p class="mt-3 max-w-4xl text-sm leading-7 text-white/80" style="white-space:pre-line;">{{ $event->description }}</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <span class="rounded-full bg-white/15 px-4 py-2 text-sm">{{ $event->type->label() }}</span>

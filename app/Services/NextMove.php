@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\OneToOneStatus;
 use App\Models\Event;
 use App\Models\EventAcquaintance;
+use App\Models\GiftInvite;
 use App\Models\KMatchHelpReply;
 use App\Models\MemberIntroduction;
 use App\Models\MemberMatch;
@@ -12,10 +13,12 @@ use App\Models\OneToOneCommitment;
 use App\Models\OneToOneRequest;
 use App\Models\User;
 use App\Services\KMatch\EventAcquaintances;
+use App\Services\KMatch\GiftMeetings;
 use App\Services\KMatch\KMatchHelp;
 use App\Services\KMatch\KMatchPresentations;
 use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\QuickSetup;
+use App\Services\KMatch\ReturnFavor;
 use App\Services\OneToOne\OneToOneCommitments;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -35,6 +38,9 @@ class NextMove
     public function __construct(
         private readonly QuickSetup $setup,
         private readonly EventAcquaintances $acquaintances,
+        private readonly ReturnFavor $favors,
+        private readonly GiftMeetings $gifts,
+        private readonly MonthlyMeeting $meeting,
     ) {}
 
     public static function enabled(): bool
@@ -54,11 +60,15 @@ class NextMove
             ?? $this->presentation($me)
             ?? $this->introductionRequest($me)
             ?? $this->helpRequest($me)
+            ?? $this->giftRequest($me)
             ?? $this->oneToOneToConfirm($me)
             ?? $this->commitmentToCheck($me)
             ?? $this->commitmentDue($me)
             ?? $this->eventAcquaintance($me)
+            ?? $this->giftToPresent($me)
+            ?? $this->favor($me)
             ?? $this->quickSetup($user)
+            ?? $this->monthlyMeeting($user)
             ?? $this->openMatch($me)
             ?? $this->unread($unreadMessages)
             ?? $this->allDone();
@@ -167,6 +177,44 @@ class NextMove
         }
 
         return null;
+    }
+
+    /** Qualcuno chiede se può fare il mio nome a una persona non iscritta. */
+    private function giftRequest(int $me): ?array
+    {
+        $invite = GiftMeetings::enabled() ? GiftInvite::query()->waitingFor($me)->with('user')->oldest()->first() : null;
+
+        return $invite ? $this->move('gift_ask', '🎁', route('gift-meetings.index'), [
+            'name' => $this->name($invite->user), 'guest' => $invite->guest_name, 'job' => $invite->guest_job,
+        ]) : null;
+    }
+
+    /** La persona che avevo invitato si è iscritta: adesso la presentazione si può fare. */
+    private function giftToPresent(int $me): ?array
+    {
+        $invite = GiftMeetings::enabled() ? $this->gifts->readyToPresent($me) : null;
+
+        return $invite ? $this->move('gift_present', '🎁', route('kmatch.introductions', ['prima' => $invite->guest_user_id, 'seconda' => $invite->member_id]), [
+            'name' => $this->name($invite->guest), 'other' => $this->name($invite->member),
+        ]) : null;
+    }
+
+    private function favor(int $me): ?array
+    {
+        $favor = ReturnFavor::enabled() ? $this->favors->owed($me)->first() : null;
+
+        return $favor ? $this->move('favor_' . $favor['kind'], '🔄', route('kmatch.favors'), [
+            'name' => $this->name($favor['user']), 'about' => $favor['about'],
+        ]) : null;
+    }
+
+    private function monthlyMeeting(User $user): ?array
+    {
+        $event = $this->meeting->toAnswer($user);
+
+        return $event ? $this->move('monthly_meeting', '🗓️', route('events.show', $event), [
+            'event' => $event->title, 'when' => $event->starts_at->translatedFormat('l j F, H:i'),
+        ]) : null;
     }
 
     private function quickSetup(User $user): ?array

@@ -77,6 +77,12 @@ Schedule::command('kommunity:weekly-digest')
     ->withoutOverlapping()
     ->runInBackground();
 
+// ── Incontro online del mese: ogni giorno controlla se è ora di creare l'evento (flag monthly_meeting) ──
+Schedule::command('kommunity:monthly-meeting')
+    ->dailyAt('07:30')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 // ── Riattivazione membri silenziosi: ogni giorno alle 10:00 (flag member_reactivation) ──
 Schedule::command('kommunity:member-reactivation')
     ->dailyAt('10:00')

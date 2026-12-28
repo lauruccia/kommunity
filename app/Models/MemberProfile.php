@@ -100,6 +100,7 @@ class MemberProfile extends Model
             'match_tables' => 'boolean',
             'match_bridge' => 'boolean',
             'quick_setup_snoozed_until' => 'datetime',
+            'match_next_mail_at' => 'datetime',
             'is_active' => 'boolean',
             'onboarding_completed' => 'boolean',
             'intro_video_duration_minutes' => 'integer',

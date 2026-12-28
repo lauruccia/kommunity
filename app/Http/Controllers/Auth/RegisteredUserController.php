@@ -8,6 +8,7 @@ use App\Models\Chapter;
 use App\Models\ChapterInvitation;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\KMatch\GiftMeetings;
 use App\Services\PlanetMembership;
 use App\Services\Statute;
 use Illuminate\Auth\Events\Registered;
@@ -40,6 +41,10 @@ class RegisteredUserController extends Controller
         }
 
         $inviter = User::query()->where('referral_code', $referralCode)->first();
+
+        // "Regala un incontro": serve solo a dire a chi ha invitato che la persona si è iscritta
+        $gift = request()->query('regalo');
+        session(['gift_meeting_token' => is_string($gift) ? $gift : null]);
 
         // Recupera il contesto invito-pianeta se presente in sessione
         $invitationPlanet = session('invitation_planet');
@@ -215,6 +220,12 @@ class RegisteredUserController extends Controller
             }
 
             $request->session()->forget('referral_planet_slug');
+        }
+
+        $giftToken = $request->session()->pull('gift_meeting_token');
+        if ($inviter && $giftToken) {
+            // Non deve mai bloccare una registrazione
+            rescue(fn () => app(GiftMeetings::class)->joined($user, $inviter, $giftToken));
         }
 
         event(new Registered($user));

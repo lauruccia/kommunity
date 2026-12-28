@@ -35,6 +35,26 @@ return [
     'event_met_text'  => 'They say they met you at “:event”. If you confirm, you join each other\'s network.',
     'event_met_cta'   => 'Reply',
 
+    'gift_ask_title' => ':name would like to mention you',
+    'gift_ask_text'  => 'They want to invite :guest (:job) to Kommunity and say they could meet you.',
+    'gift_ask_cta'   => 'Answer',
+
+    'gift_present_title' => ':name has joined: introduce them to :other',
+    'gift_present_text'  => 'You promised it in your invitation, and :other agrees.',
+    'gift_present_cta'   => 'Introduce them',
+
+    'favor_referral_title' => 'Return the favour to :name',
+    'favor_referral_text'  => 'They passed you a referral that went well (:about). You can introduce one of your contacts to :name.',
+    'favor_referral_cta'   => 'Choose who to introduce',
+
+    'favor_introduction_title' => 'Return the favour to :name',
+    'favor_introduction_text'  => 'They introduced you to :about and you met. You can introduce one of your contacts to :name.',
+    'favor_introduction_cta'   => 'Choose who to introduce',
+
+    'monthly_meeting_title' => ':event',
+    'monthly_meeting_text'  => 'See you :when. We introduce ourselves and practise finding matches, all together.',
+    'monthly_meeting_cta'   => 'Answer the invitation',
+
     'quick_setup_title' => 'Answer one question to get better matches|Answer :n questions to get better matches',
     'quick_setup_text'  => 'It takes a minute. K-Match uses your answers to choose who you should meet.',
     'quick_setup_cta'   => 'Start',

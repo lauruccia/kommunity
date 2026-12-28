@@ -53,6 +53,8 @@ class EmailPreferences
         Notifications\KMatchReminderNotification::class          => 'matches',
         Notifications\KMatchIntroductionNotification::class      => 'matches',
         Notifications\KMatchHelpNotification::class             => 'matches',
+        Notifications\KMatchNextDateNotification::class          => 'matches',
+        Notifications\GiftMeetingNotification::class             => 'matches',
         Notifications\KMatchTableNotification::class             => 'matches',
         Notifications\PlanetStarNotification::class              => 'matches',
         Notifications\MonthlyRecapNotification::class            => 'recap',

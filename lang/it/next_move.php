@@ -35,6 +35,26 @@ return [
     'event_met_text'  => 'Dice di averti incontrato all\'evento «:event». Se confermi, entrate uno nella rete dell\'altro.',
     'event_met_cta'   => 'Rispondi',
 
+    'gift_ask_title' => ':name vorrebbe fare il tuo nome',
+    'gift_ask_text'  => 'Vuole invitare :guest (:job) in Kommunity e scrivere nell\'invito che lì potrebbe conoscere te.',
+    'gift_ask_cta'   => 'Rispondi',
+
+    'gift_present_title' => ':name è in Kommunity: fai la presentazione con :other',
+    'gift_present_text'  => 'L\'avevi promesso nel tuo invito, e :other è d\'accordo.',
+    'gift_present_cta'   => 'Fai la presentazione',
+
+    'favor_referral_title' => 'Ricambia il favore a :name',
+    'favor_referral_text'  => 'Ti ha passato una referenza andata a buon fine (:about). Puoi presentare a :name uno dei tuoi contatti.',
+    'favor_referral_cta'   => 'Scegli chi presentare',
+
+    'favor_introduction_title' => 'Ricambia il favore a :name',
+    'favor_introduction_text'  => 'Ti ha presentato :about e vi siete incontrati. Puoi presentare a :name uno dei tuoi contatti.',
+    'favor_introduction_cta'   => 'Scegli chi presentare',
+
+    'monthly_meeting_title' => ':event',
+    'monthly_meeting_text'  => 'Ci vediamo :when. Ci si presenta e ci si allena sui match, tutti insieme.',
+    'monthly_meeting_cta'   => 'Rispondi all\'invito',
+
     'quick_setup_title' => 'Rispondi a una domanda per avere match migliori|Rispondi a :n domande per avere match migliori',
     'quick_setup_text'  => 'Basta un minuto. K-Match usa le tue risposte per scegliere chi farti conoscere.',
     'quick_setup_cta'   => 'Inizia',

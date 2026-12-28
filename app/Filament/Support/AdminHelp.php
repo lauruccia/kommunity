@@ -52,6 +52,11 @@ class AdminHelp
             'L\'audience decide chi vede l\'evento e può partecipare: tutti, un Pianeta, una professione o un ruolo.',
             'Un evento non pubblicato non è visibile ai membri.',
         ],
+        R\KMatchFavors\KMatchFavorResource::class => [
+            'Le richieste di chi ha ricevuto una referenza o una presentazione, vuole ricambiare e non trova chi presentare tra i suoi contatti.',
+            'Trova una persona adatta, poi vai in K-Match e usa "Presenta due persone". Alla fine torna qui e premi "Gestita".',
+            'Si riempie solo con "K-Match: ricambia il favore" acceso in Feature flags.',
+        ],
         R\MissingNeeds\MissingNeedResource::class => [
             'Le ricerche di "Di cosa hai bisogno?" che non hanno trovato nessuno: ti dicono quali professionisti invitare.',
             'Il nome di chi cercava non viene salvato. La stessa ricerca fatta più volte resta su una riga sola, con il conteggio.',

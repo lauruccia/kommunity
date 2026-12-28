@@ -1493,6 +1493,58 @@ class KMatchService
         return $this->createReasonedPair($intro->requester_id, $intro->target_id, 'intro', $reason);
     }
 
+    /**
+     * Affinità di una persona con altre, senza proporre nulla.
+     *
+     * @param  array<int,int>  $otherIds
+     * @return array<int,int> persona => punteggio
+     */
+    public function affinityWith(int $personId, array $otherIds): array
+    {
+        $snaps = $this->snapshots($this->settings(), [$personId, ...$otherIds], ignoreEligibility: true);
+        $person = $snaps[$personId] ?? null;
+        unset($snaps[$personId]);
+
+        return $person ? array_map(fn (array $other) => (int) $this->scorer->score($person, $other)['score'], $snaps) : [];
+    }
+
+    /**
+     * Chi ha ricevuto un match negli ultimi giorni e da quale lunedì il calcolo può
+     * proporgliene un altro. Restano fuori le persone in pausa e quelle con troppi match
+     * aperti o con uno in attesa di approvazione: per loro la data non sarebbe vera.
+     *
+     * @return array<int,Carbon>
+     */
+    public function nextDates(): array
+    {
+        $recent = MemberMatch::query()->selectRaw('user_id, MAX(created_at) as last_at')->groupBy('user_id')->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->user_id => Carbon::parse($row->last_at)])
+            // Non lo stesso giorno del match, e nemmeno quando ormai è passato
+            ->filter(fn (Carbon $at) => $at->between(now()->subDays(4), now()->subHours(18)));
+        if ($recent->isEmpty()) {
+            return [];
+        }
+
+        $settings = $this->settings();
+        $open = $this->openCounts();
+        $waiting = MemberMatchSuggestion::query()->pending()->get(['user_a_id', 'user_b_id'])
+            ->flatMap(fn ($s) => [(int) $s->user_a_id, (int) $s->user_b_id])->flip()->all();
+        $out = [];
+        foreach ($this->snapshots($settings, $recent->keys()->all()) as $id => $snap) {
+            if (isset($waiting[$id]) || ($open[$id] ?? 0) >= $this->maxOpen($snap, $settings)) {
+                continue;
+            }
+            // Il calcolo gira il lunedì alle 8:00
+            $monday = now()->next(\Carbon\CarbonInterface::MONDAY)->setTime(8, 0);
+            while ($recent[$id]->gt($monday->copy()->subDays(self::FREQUENCY_DAYS[$snap['frequency']] ?? 6))) {
+                $monday = $monday->copy()->addWeek();
+            }
+            $out[$id] = $monday;
+        }
+
+        return $out;
+    }
+
     public function declineIntroduction(MemberIntroduction $intro): void
     {
         $intro->update(['status' => MemberIntroduction::DECLINED, 'responded_at' => now()]);

@@ -56,7 +56,7 @@
             @if ($candidates->count() < 2)
                 <p class="km-muted" style="margin-bottom:1.6rem;">{{ __('kmatch_intro.present_empty') }}</p>
             @else
-                <form method="POST" action="{{ route('kmatch.presentations.offer') }}" class="km-dark-card km-box" style="margin-bottom:1.6rem;">
+                <form method="POST" action="{{ route('kmatch.presentations.offer') }}" id="vi-presento" class="km-dark-card km-box" style="margin-bottom:1.6rem;">
                     @csrf
                     <p class="km-muted" style="margin-top:0;">{{ __('kmatch_intro.offer_help') }}</p>
                     <div style="display:grid;gap:.6rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));">
@@ -66,7 +66,7 @@
                                 <select id="kint-{{ $field }}" name="{{ $field }}" required class="km-dark-input">
                                     <option value="">{{ __('kmatch_intro.offer_choose') }}</option>
                                     @foreach ($candidates as $person)
-                                        <option value="{{ $person->id }}" @selected((int) old($field) === $person->id)>{{ $person->name }}{{ ($job = $person->memberProfile?->professions->first()?->name) ? ' · ' . $job : '' }}</option>
+                                        <option value="{{ $person->id }}" @selected((int) old($field, request()->integer($field === 'first_id' ? 'prima' : 'seconda')) === $person->id)>{{ $person->name }}{{ ($job = $person->memberProfile?->professions->first()?->name) ? ' · ' . $job : '' }}</option>
                                     @endforeach
                                 </select>
                                 @error($field) <p class="km-help" style="color:#fca5a5;">{{ $message }}</p> @enderror

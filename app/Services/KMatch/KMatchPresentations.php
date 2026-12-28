@@ -146,7 +146,7 @@ class KMatchPresentations
      * @param  array<int,int>  $ids
      * @return array<int,int>
      */
-    private function reachable(array $ids): array
+    public function reachable(array $ids): array
     {
         foreach (['ai_matching', self::FLAG] as $flag) {
             if (($audience = Features::audienceUserIds($flag)) !== null) {

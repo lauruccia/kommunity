@@ -15,6 +15,15 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-28 — Ricambia il favore, Regala un incontro, Il tuo prossimo match, incontro online del mese
+- File NUOVI: `app/Services/KMatch/{ReturnFavor,GiftMeetings,MatchRhythm}.php`, `app/Services/MonthlyMeeting.php`, `app/Models/{KMatchFavor,GiftInvite}.php`, `app/Http/Controllers/{KMatchFavorController,GiftMeetingController,MatchRhythmController}.php`, `app/Notifications/{GiftMeetingNotification,KMatchNextDateNotification}.php`, `app/Console/Commands/PlanMonthlyMeeting.php`, `app/Filament/Resources/KMatchFavors/*`, viste `kmatch/{favors,gift_meetings,rhythm}` e `emails/kmatch-next-date`, `lang/{it,en}/{kmatch_favor,gift_meeting,kmatch_rhythm,monthly_meeting}.php`, migration `2026_12_28_100001_favors_gifts_rhythm_and_monthly_meeting`, `favori_regali_e_incontro_mensile.sql`, `tests/Feature/FavorsGiftsAndRhythmTest.php`
+- File modificati: `KMatchService`, `KMatchPresentations`, `NextMove`, `EmailPreferences`, `KMatchMaintenance`, `MemberProfile`, `RegisteredUserController`, `AdminHelp`, `routes/{web,console}.php`, viste `kmatch/{index,introductions}` ed `events/show`, `lang/{it,en}/next_move.php`
+- Cosa è cambiato, i quattro flag spenti all'inizio: `kmatch_favors` (`/k-match/ricambia`: dopo una referenza confermata o una presentazione che ha portato a un incontro, negli ultimi 60 giorni, propone fino a 6 contatti da presentare; se non c'è nessuno la richiesta va in Admin › Favori da ricambiare; nessuna email); `gift_meeting` (`/regala-un-incontro`: messaggio pronto per una persona non iscritta, con il nome del membro solo dopo il suo sì; il sito non scrive mai alla persona invitata); `kmatch_next_date` (email dopo un match, da quando può arrivarne un altro, massimo una ogni 28 giorni, pagina `/k-match/ritmo` con conferma); `monthly_meeting` (`kommunity:monthly-meeting`, ogni giorno alle 7:30: un evento online al mese per tutti).
+- Riservatezza: un no a "Regala un incontro" resta "in attesa" per chi invita; della persona non iscritta si tengono solo nome e lavoro, cancellati dopo 90 giorni senza iscrizione.
+- La descrizione degli eventi ora rispetta gli a capo.
+- Motivazione: richiesta di Laura (punti da 1 a 4)
+- SQL eseguito: DA ESEGUIRE `favori_regali_e_incontro_mensile.sql` prima dell'aggiornamento
+
 ## 2026-12-23 — La tua rete: nuova grafica
 - File NUOVI: `app/Services/KMatch/NetworkMap.php`
 - File modificati: `KMatchNetworkController`, `resources/views/kmatch/network.blade.php`, `lang/{it,en}/kmatch_network.php`, `tests/Feature/KMatchNetworkTest.php`

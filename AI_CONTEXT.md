@@ -69,6 +69,8 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
+Data: 2026-12-28 — `ReturnFavor` (ricambia il favore), `GiftMeetings` (regala un incontro, parametro `regalo` nel link di registrazione), `MatchRhythm` (data del prossimo match, `/k-match/ritmo`), `MonthlyMeeting` (evento del mese, uno slug `incontro-del-mese-AAAA-MM` per mese). Flag spenti: `kmatch_favors`, `gift_meeting`, `kmatch_next_date`, `monthly_meeting`. SQL: `favori_regali_e_incontro_mensile.sql`. Dettagli in `CHANGELOG_AI.md`.
+
 Data: 2026-12-23 — Nuova grafica di `/k-match/rete`: `NetworkMap` calcola posizioni e linee del disegno. Nessun SQL. Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-12-23 — `QuickSetup` (K-Match in un minuto, `/k-match/un-minuto`) e `NextMove` (La tua prossima mossa in dashboard: una voce per funzione, in ordine di priorità). Flag spenti: `kmatch_quick_setup`, `dashboard_next_move`. SQL: `un_minuto_e_prossima_mossa.sql`. Dettagli in `CHANGELOG_AI.md`.
