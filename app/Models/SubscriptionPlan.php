@@ -11,7 +11,7 @@ class SubscriptionPlan extends Model
     protected $fillable = [
         'name', 'slug', 'description', 'plan_type',
         'price_monthly', 'price_yearly', 'trial_days',
-        'features', 'is_active', 'sort_order',
+        'features', 'blocked_abilities', 'is_active', 'sort_order',
     ];
 
     protected function casts(): array
@@ -22,6 +22,7 @@ class SubscriptionPlan extends Model
             'price_yearly'  => 'decimal:2',
             'trial_days'    => 'integer',
             'features'      => 'array',
+            'blocked_abilities' => 'array',
             'is_active'     => 'boolean',
             'sort_order'    => 'integer',
         ];

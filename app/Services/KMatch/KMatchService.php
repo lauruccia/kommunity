@@ -1014,6 +1014,10 @@ class KMatchService
             if (($audience = Features::audienceUserIds('ai_matching')) !== null) {
                 $query->whereIn('user_id', $audience);
             }
+            // Chi non ha K-Meet nel suo abbonamento non riceve e non compare negli abbinamenti
+            if ($excluded = \App\Support\PlanAbilities::blockedUserIds('kmatch')) {
+                $query->whereNotIn('user_id', $excluded);
+            }
             $query->where('is_active', true)
                 ->where('is_visible_in_directory', true)
                 ->where('onboarding_completed', true)

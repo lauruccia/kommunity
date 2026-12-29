@@ -15,6 +15,7 @@ use App\Services\MemberAnalyticsService;
 use App\Services\NextMove;
 use App\Services\ProfileCompletionService;
 use App\Services\ProfileEssentials;
+use App\Support\PlanAbilities;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +130,13 @@ class DashboardController extends Controller
             ];
         }
 
+        // Funzioni non incluse nell'abbonamento: niente da fare e niente in agenda che poi non si apre
+        $can = fn (string $ability): bool => PlanAbilities::can($user, $ability);
+        if (! $can('one_to_one')) {
+            [$toAnswer, $upcomingMeetings] = [collect(), collect()];
+        }
+        $unreadMessages = $can('messages') ? $unreadMessages : 0;
+
         // Con il profilo ancora da completare la mossa è una sola, e ha già il suo riquadro
         $nextMove = NextMove::enabled() && ! $needsOnboarding
             ? app(NextMove::class)->for($user, $toAnswer, $unreadMessages)
@@ -150,7 +158,7 @@ class DashboardController extends Controller
             'missingEssentials' => ProfileEssentials::missing($mp),
             'profileCompletion' => $profileCompletion,
             'analytics'         => $analytics,
-            'upcomingEvents' => $this->upcomingEventsFor($user),
+            'upcomingEvents' => $can('events') ? $this->upcomingEventsFor($user) : collect(),
             'receivedOneToOnes' => OneToOneRequest::query()
                 ->with(['requester.memberProfile.city', 'recipient.memberProfile'])
                 ->where('recipient_id', $user->id)

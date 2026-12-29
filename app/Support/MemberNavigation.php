@@ -198,6 +198,9 @@ class MemberNavigation
             $items['discount_codes'] = self::items()['discount_codes'];
         }
 
+        // Funzioni non incluse nell'abbonamento: stesse chiavi del menu
+        $items = array_diff_key($items, array_flip(PlanAbilities::blocked($user)));
+
         if (! array_key_exists('faq', $items)) {
             $items['faq'] = self::items()['faq'];
         }

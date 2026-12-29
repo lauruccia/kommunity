@@ -80,6 +80,9 @@ class OneToOnePageController extends Controller
         abort_if((int) $user->id === (int) $me->id, 404);
         $user->loadMissing(['memberProfile.city', 'memberProfile.profession', 'memberOnepage']);
         abort_unless($user->memberProfile?->is_active, 404);
+        if (! \App\Support\PlanAbilities::can($user, 'one_to_one')) {
+            return back()->with('error', __('subscription.other_without', ['ability' => __('subscription.ability_one_to_one')]));
+        }
 
         $ctx = $this->booking->context(
             $request->query('da'),

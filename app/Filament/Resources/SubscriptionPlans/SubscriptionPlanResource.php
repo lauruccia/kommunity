@@ -7,10 +7,13 @@ use App\Filament\Resources\SubscriptionPlans\Pages\CreateSubscriptionPlan;
 use App\Filament\Resources\SubscriptionPlans\Pages\EditSubscriptionPlan;
 use App\Filament\Resources\SubscriptionPlans\Pages\ListSubscriptionPlans;
 use App\Models\SubscriptionPlan;
+use App\Services\Features;
+use App\Support\PlanAbilities;
 use BackedEnum;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\KeyValue;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -98,8 +101,20 @@ class SubscriptionPlanResource extends Resource
                 ->label('Piano attivo (visibile agli utenti)')
                 ->default(true),
 
+            // In archivio restano le funzioni spente, qui si vedono accese quelle incluse
+            CheckboxList::make('blocked_abilities')
+                ->label('Cosa possono fare i membri con questo piano')
+                ->helperText('Quelle attive compaiono anche fra le caratteristiche del piano. Se ne spegni una, sparisce dal menu e la pagina non si apre. Admin e leader non hanno limiti.')
+                ->options(fn () => collect(PlanAbilities::ALL)->map(fn (array $a, string $key) => __('subscription.ability_' . $key, [], 'it')
+                    . (isset($a['feature']) && ! Features::isOn($a['feature']) ? ' (ora spenta in Feature flags)' : ''))->all())
+                ->formatStateUsing(fn ($state) => array_values(array_diff(array_keys(PlanAbilities::ALL), (array) $state)))
+                ->dehydrateStateUsing(fn ($state) => array_values(array_diff(array_keys(PlanAbilities::ALL), (array) $state)) ?: null)
+                ->bulkToggleable()
+                ->columns(2)
+                ->columnSpanFull(),
+
             Repeater::make('features')
-                ->label('Caratteristiche piano (mostrate nella card)')
+                ->label('Altre caratteristiche da mostrare (facoltative)')
                 ->schema([
                     TextInput::make('item')
                         ->label('Caratteristica')

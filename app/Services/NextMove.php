@@ -21,6 +21,7 @@ use App\Services\KMatch\KMatchService;
 use App\Services\KMatch\QuickSetup;
 use App\Services\KMatch\ReturnFavor;
 use App\Services\OneToOne\OneToOneCommitments;
+use App\Support\PlanAbilities;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
@@ -58,23 +59,33 @@ class NextMove
     {
         $me = (int) $user->id;
 
-        return $this->oneToOneToAnswer($me, $toAnswer)
-            ?? $this->presentation($me)
-            ?? $this->introductionRequest($me)
-            ?? $this->helpRequest($me)
-            ?? $this->giftRequest($me)
-            ?? $this->giftTimes($me)
-            ?? $this->oneToOneToConfirm($me)
-            ?? $this->commitmentToCheck($me)
-            ?? $this->commitmentDue($me)
-            ?? $this->eventAcquaintance($me)
-            ?? $this->giftToPresent($me)
-            ?? $this->favor($me)
-            ?? $this->quickSetup($user)
-            ?? $this->monthlyMeeting($user)
-            ?? $this->openMatch($me)
-            ?? $this->unread($unreadMessages)
-            ?? $this->allDone();
+        // Una alla volta: la successiva si calcola solo se questa non c'è, o se il piano non la include
+        $steps = [
+            fn () => $this->oneToOneToAnswer($me, $toAnswer),
+            fn () => $this->presentation($me),
+            fn () => $this->introductionRequest($me),
+            fn () => $this->helpRequest($me),
+            fn () => $this->giftRequest($me),
+            fn () => $this->giftTimes($me),
+            fn () => $this->oneToOneToConfirm($me),
+            fn () => $this->commitmentToCheck($me),
+            fn () => $this->commitmentDue($me),
+            fn () => $this->eventAcquaintance($me),
+            fn () => $this->giftToPresent($me),
+            fn () => $this->favor($me),
+            fn () => $this->quickSetup($user),
+            fn () => $this->monthlyMeeting($user),
+            fn () => $this->openMatch($me),
+            fn () => $this->unread($unreadMessages),
+        ];
+        foreach ($steps as $step) {
+            $move = $step();
+            if ($move && ! PlanAbilities::blockedByPath($user, $move['url'])) {
+                return $move;
+            }
+        }
+
+        return $this->allDone();
     }
 
     private function oneToOneToAnswer(int $me, Collection $toAnswer): ?array

@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — Funzioni incluse in ogni piano
+- File NUOVI: `app/Support/PlanAbilities.php`, `resources/views/subscriptions/_features.blade.php`, migration `2026_12_29_400001_add_blocked_abilities_to_subscription_plans`, `funzioni_dei_piani.sql`, `tests/Feature/PlanAbilitiesTest.php`
+- File modificati: `SubscriptionPlan`, `SubscriptionPlanResource`, `EnsureSubscriptionActive`, `Features`, `KMatchService`, `NextMove`, `MemberNavigation`, `DashboardController`, `ConversationController`, `OneToOneController`, `OneToOnePageController`, `AdminHelp`, viste `dashboard`, `layouts/app`, `subscriptions/index`, testi
+- Cosa è cambiato: in Piani abbonamento si sceglie cosa possono fare i membri, tutto attivo di partenza. Una funzione spenta sparisce da menu e pulsanti e la pagina non si apre. Quelle attive compaiono fra le caratteristiche del piano. Admin e leader non hanno limiti.
+- Motivazione: richiesta di Laura
+- SQL eseguito: DA ESEGUIRE `funzioni_dei_piani.sql`
+
 ## 2026-12-29 — Iscrizione e abbonamento più semplici
 - File NUOVI: `app/Services/Activation.php`, `app/Http/Middleware/EnsureSubscriptionActive.php`, migration `2026_12_29_300001_require_subscription_for_new_members`, `abbonamento_nuovi_iscritti.sql`
 - File eliminati: `resources/views/directory/no-subscription.blade.php`

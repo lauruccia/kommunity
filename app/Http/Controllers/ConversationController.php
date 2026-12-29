@@ -212,6 +212,9 @@ class ConversationController extends Controller
         $message = trim((string) ($data['message'] ?? ''));
 
         abort_if($recipientId === $userId, 422, 'Non puoi avviare una conversazione con te stesso.');
+        if (! \App\Support\PlanAbilities::can(User::find($recipientId), 'messages')) {
+            return back()->withInput()->with('error', __('subscription.other_without', ['ability' => __('subscription.ability_messages')]));
+        }
 
         $conversation = $this->privateConversationBetween($userId, $recipientId);
 

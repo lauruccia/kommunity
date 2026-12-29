@@ -40,6 +40,9 @@
 
         @stack('styles')
         <style>[x-cloak]{display:none!important}</style>
+        @if ($kmPlanCss = \App\Support\PlanAbilities::css(auth()->user()))
+            <style>{!! $kmPlanCss !!}</style>
+        @endif
     </head>
     <body class="font-sans antialiased text-stone-900 @stack('body-class')">
         <div class="min-h-screen @auth @unless($hideNavigation ?? false) km-with-sidebar @endunless @endauth">
@@ -118,7 +121,7 @@
                 ->when($_fabActiveId, fn($q) => $q->where('chapter_id', $_fabActiveId))
                 ->with('chapter:id,name')
                 ->first();
-            $fabChapterId   = $_fabMembership?->chapter_id;
+            $fabChapterId   = \App\Support\PlanAbilities::can($_fabUser, 'planet_chat') ? $_fabMembership?->chapter_id : null;
             $fabChapterName = $_fabMembership?->chapter?->name ?? '';
             $fabUnread      = 0;
             if ($fabChapterId) {

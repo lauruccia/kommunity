@@ -37,6 +37,7 @@
             <section class="kx-card">
                 <h2>{{ $active->plan?->name }}</h2>
                 <p style="margin:0;">{{ $active->ends_at ? __('subscription.active_until', ['date' => $active->ends_at->format('d/m/Y')]) : __('subscription.active_forever') }}</p>
+                @includeWhen($active->plan, 'subscriptions._features', ['plan' => $active->plan])
                 <div class="kx-actions" style="margin-top:1rem;"><a href="{{ route('dashboard') }}" class="kx-btn kx-btn-primary">{{ __('subscription.go_dashboard') }}</a></div>
             </section>
         @elseif ($waiting)
@@ -71,9 +72,7 @@
                     @if ($applied?->discount_percent)<span class="kx-pill kx-pill-green" style="vertical-align:middle;margin-left:.4rem;">-{{ $applied->discount_percent }}%</span>@endif
                 </div>
                 @if ($selected['plan']->description)<p class="kx-muted" style="margin:.6rem 0 0;">{{ $selected['plan']->description }}</p>@endif
-                @if ($selected['plan']->features)
-                    <ul class="kab-list">@foreach ($selected['plan']->features as $feature)<li>{{ $feature['item'] ?? $feature }}</li>@endforeach</ul>
-                @endif
+                @include('subscriptions._features', ['plan' => $selected['plan']])
             </section>
 
             @if ($selected['billing'] === 'yearly' && $selected['price'] > 0)

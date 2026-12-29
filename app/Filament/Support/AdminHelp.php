@@ -154,6 +154,7 @@ class AdminHelp
         ],
         R\SubscriptionPlans\SubscriptionPlanResource::class => [
             'I piani di abbonamento che i membri possono scegliere, con prezzi e caratteristiche.',
+            'In "Cosa possono fare i membri" scegli le funzioni incluse: di partenza lo sono tutte. Vale subito per chi ha già quel piano attivo.',
             'Un piano non attivo non è più visibile agli utenti.',
         ],
         R\MemberSubscriptions\MemberSubscriptionResource::class => [

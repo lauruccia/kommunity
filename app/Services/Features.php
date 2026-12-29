@@ -83,6 +83,11 @@ class Features
     /** L'utente può vedere la funzione? Senza utente (ospiti, cron) solo se è per tutti. */
     public static function allows(string $key, ?User $user): bool
     {
+        // Funzione non inclusa nell'abbonamento di questa persona
+        if (\App\Support\PlanAbilities::blocksFeature($user, $key)) {
+            return false;
+        }
+
         $audience = self::audience($key);
         if ($audience === 'tutti') {
             return true;

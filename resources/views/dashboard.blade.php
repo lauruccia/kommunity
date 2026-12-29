@@ -376,7 +376,7 @@
                 </section>
 
                 {{-- Richieste ricevute --}}
-                <section class="kd-card">
+                <section data-ability="one_to_one" class="kd-card">
                     <div class="kd-card-head">
                         <div><h2>{{ __('dashboard.recent_title') }}</h2></div>
                         <a href="{{ route('one-to-ones.index') }}" class="kd-link">{{ __('dashboard.recent_cta') }} →</a>
@@ -450,7 +450,7 @@
                         @endif
                     @endif
                     @if ($planet)
-                        <div class="kd-chat">
+                        <div data-ability="planet_chat" class="kd-chat">
                             @forelse ($planet['messages'] as $msg)
                                 <div class="kd-chat-msg"><b>{{ \Illuminate\Support\Str::of($msg->user?->name)->before(' ') }}</b> {{ \Illuminate\Support\Str::limit($msg->body, 90) }}</div>
                             @empty
@@ -458,7 +458,7 @@
                             @endforelse
                         </div>
                         <a href="{{ route('planet.chat.show', $planet['id']) }}" class="kd-btn kd-btn-ghost" style="width:100%;justify-content:center;">{{ __('dashboard.planet_open') }}</a>
-                        <p class="kd-note">⏳ {{ __('planet_chat.retention_notice', ['days' => \App\Console\Commands\PrunePlanetChat::DEFAULT_DAYS]) }}</p>
+                        <p data-ability="planet_chat" class="kd-note">⏳ {{ __('planet_chat.retention_notice', ['days' => \App\Console\Commands\PrunePlanetChat::DEFAULT_DAYS]) }}</p>
                     @else
                         <div class="kd-empty">{{ __('dashboard.planet_none') }}</div>
                     @endif
@@ -474,7 +474,7 @@
                     </div>
                 </section>
 
-                <section class="kd-card">
+                <section data-ability="referrals" class="kd-card">
                     <div class="kd-card-head">
                         <div><h2>{{ __('dashboard.referrals_title') }}</h2></div>
                         <a href="{{ route('referrals.index') }}" class="kd-link">{{ __('dashboard.see_all') }} →</a>

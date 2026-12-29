@@ -196,6 +196,10 @@ class OneToOneController extends Controller
             'pre_notes'        => ['nullable', 'string', 'max:2000'],
         ]);
 
+        if (! \App\Support\PlanAbilities::can(User::find($data['recipient_id']), 'one_to_one')) {
+            return back()->withInput()->with('error', __('subscription.other_without', ['ability' => __('subscription.ability_one_to_one')]));
+        }
+
         $booking = app(OneToOneBooking::class);
 
         // Data scelta dal calendario "Prenota con …": slot dell'ospite + data vera
