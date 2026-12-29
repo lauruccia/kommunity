@@ -252,7 +252,7 @@ class KMatchSafeEngineTest extends TestCase
 
         $page = \Livewire\Livewire::actingAs($admin)
             ->test(\App\Filament\Resources\MemberMatchSuggestions\Pages\ListMemberMatchSuggestions::class);
-        $page->callTableAction('approve', $first, ['note' => null])->assertNotified('Match annullato, nessuno ha ricevuto nulla.');
+        $page->callTableAction('approve', $first, ['note' => null])->assertNotified('K-Meet annullato, nessuno ha ricevuto nulla.');
         $page->callTableBulkAction('approveSelected', [$second, $third])->assertNotified('Approvati e inviati: 1. Annullati: 1.');
 
         $this->assertSame(['cancelled', 'cancelled', 'approved'], MemberMatchSuggestion::query()->orderBy('id')->pluck('status')->all());

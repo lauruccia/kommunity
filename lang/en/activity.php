@@ -72,9 +72,9 @@ return [
     'subscription_trial_text'     => 'Your ":plan" trial is active until :date.',
     'subscription_trial_cta'      => 'View the subscription',
 
-    'matches_waiting_title' => 'Matches to approve: :n',
-    'matches_waiting_text'  => 'K-Meet matches waiting: :n. Members receive nothing until you approve them.',
-    'matches_waiting_cta'   => 'Approve the matches',
+    'matches_waiting_title' => 'K-Meets to approve: :n',
+    'matches_waiting_text'  => 'K-Meets waiting: :n. Members receive nothing until you approve them.',
+    'matches_waiting_cta'   => 'Approve the K-Meets',
     'favor_team_title'      => ':member asks for help returning a favour',
     'favor_team_text'       => ':member would like to return a favour to :name but does not know whom to introduce.',
     'favor_team_cta'        => 'View the request',

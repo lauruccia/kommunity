@@ -2,7 +2,7 @@
 
 // Single person card (directory, K-Meet, Discover, event)
 return [
-    'affinity'      => ':n% match',
+    'affinity'      => ':n% affinity',
     'affinity_help' => 'K-Meet affinity with your profile',
     'free_at'       => 'Free :when',
     'met_on'        => 'You met on :date',
@@ -12,7 +12,7 @@ return [
     'book'          => 'Book a 1:1',
     'profile'       => 'Profile',
     'open_oto'      => 'Open the 1:1',
-    'open_match'    => 'Open the match',
+    'open_match'    => 'Open the K-Meet',
     'phone'         => 'Phone',
     'email'         => 'Email',
     'website'       => 'Website',

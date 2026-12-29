@@ -2,7 +2,7 @@
 
 return [
     'eyebrow' => 'K-Meet in a minute',
-    'title'   => 'One question for better matches|:n questions for better matches',
+    'title'   => 'One question for better K-Meets|:n questions for better K-Meets',
     'intro'   => 'K-Meet uses your answers to choose who you should meet. You can change them any time, from your profile and the One-to-one page.',
 
     'professions_title'  => 'Which professionals do you want to meet?',
@@ -32,7 +32,7 @@ return [
     'snoozed'         => 'All right, we will ask you again in a few days.',
     'nothing_missing' => 'You have already answered everything. You can change your answers in your profile.',
 
-    'box_title' => 'Answer one question to get better matches|Answer :n questions to get better matches',
+    'box_title' => 'Answer one question to get better K-Meets|Answer :n questions to get better K-Meets',
     'box_text'  => 'It takes a minute. K-Meet uses your answers to choose who you should meet.',
     'box_cta'   => 'Start',
 ];

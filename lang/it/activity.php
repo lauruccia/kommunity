@@ -72,9 +72,9 @@ return [
     'subscription_trial_text'     => 'La prova di ":plan" è attiva fino al :date.',
     'subscription_trial_cta'      => 'Vedi l\'abbonamento',
 
-    'matches_waiting_title' => 'Match da approvare: :n',
-    'matches_waiting_text'  => 'Match K-Meet in attesa: :n. Finché non li approvi, i membri non ricevono nulla.',
-    'matches_waiting_cta'   => 'Approva i match',
+    'matches_waiting_title' => 'K-Meet da approvare: :n',
+    'matches_waiting_text'  => 'K-Meet in attesa: :n. Finché non li approvi, i membri non ricevono nulla.',
+    'matches_waiting_cta'   => 'Approva i K-Meet',
     'favor_team_title'      => ':member chiede aiuto per ricambiare un favore',
     'favor_team_text'       => ':member vorrebbe ricambiare :name ma non sa chi presentare.',
     'favor_team_cta'        => 'Vedi la richiesta',

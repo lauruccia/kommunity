@@ -33,9 +33,9 @@ class MemberMatchSuggestionResource extends Resource
     use RestrictedToAdmins;
 
     protected static ?string $model = MemberMatchSuggestion::class;
-    protected static ?string $navigationLabel = 'Match da approvare';
-    protected static ?string $modelLabel = 'match da approvare';
-    protected static ?string $pluralModelLabel = 'Match da approvare';
+    protected static ?string $navigationLabel = 'K-Meet da approvare';
+    protected static ?string $modelLabel = 'K-Meet da approvare';
+    protected static ?string $pluralModelLabel = 'K-Meet da approvare';
     protected static string|\UnitEnum|null $navigationGroup = 'Kommunity';
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCheckBadge;
 
@@ -220,16 +220,16 @@ class MemberMatchSuggestionResource extends Resource
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
                     ->visible(fn (MemberMatchSuggestion $r) => $r->status === MemberMatchSuggestion::PENDING)
-                    ->modalDescription('I due membri ricevono il match K-Meet (email, notifica e campanella).')
+                    ->modalDescription('I due membri ricevono il K-Meet (email, notifica e campanella).')
                     ->form([
                         Textarea::make('note')->label('Messaggio del team (facoltativo)')->rows(2)->maxLength(300)
                             ->helperText('Compare come primo motivo, es. "Vi presentiamo perché state lavorando entrambi sul turismo".'),
                     ])
                     ->action(function (MemberMatchSuggestion $record, array $data): void {
                         if (self::approve($record, $data['note'] ?? null)) {
-                            Notification::make()->title('Match approvato e inviato a entrambi.')->success()->send();
+                            Notification::make()->title('K-Meet approvato e inviato a entrambi.')->success()->send();
                         } elseif ($record->status === MemberMatchSuggestion::CANCELLED) {
-                            Notification::make()->title('Match annullato, nessuno ha ricevuto nulla.')
+                            Notification::make()->title('K-Meet annullato, nessuno ha ricevuto nulla.')
                                 ->body($record->admin_note)->warning()->persistent()->send();
                         } else {
                             Notification::make()->title('Questo suggerimento era già stato deciso.')->warning()->send();
@@ -261,7 +261,7 @@ class MemberMatchSuggestionResource extends Resource
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
                     ->requiresConfirmation()
-                    ->modalDescription('Ogni coppia selezionata riceve il match K-Meet.')
+                    ->modalDescription('Ogni coppia selezionata riceve il K-Meet.')
                     ->action(function (Collection $records): void {
                         $records = $records->filter(fn (MemberMatchSuggestion $r) => $r->status === MemberMatchSuggestion::PENDING);
                         $done = $records->filter(fn (MemberMatchSuggestion $r) => self::approve($r, null))->count();

@@ -3,16 +3,16 @@
 return [
     'link'        => 'How to get the most out of K-Meet',
     'title'       => 'How to get the most out of K-Meet',
-    'intro'       => 'K-Meet introduces you to complementary people: it matches what you offer with what others are looking for. The clearer your profile, the better the matches.',
+    'intro'       => 'K-Meet introduces you to complementary people: it pairs what you offer with what others are looking for. The clearer your profile, the better the K-Meets.',
 
     'how_title'       => 'How it works',
-    'how_weekly'      => '<strong>Every Monday</strong> you get a new match (or more, if you choose so in your preferences). You can also pause matches, for example during holidays.',
-    'how_criteria'    => '<strong>The criterion changes each round</strong>: once the most similar person, once a sector different from your last matches, once a very active member.',
-    'how_contact'     => '<strong>Write within 24 hours</strong>: from the match card you can use WhatsApp, email or chat, with the message already written.',
+    'how_weekly'      => '<strong>Every Monday</strong> you get a new K-Meet (or more, if you choose so in your preferences). You can also pause K-Meets, for example during holidays.',
+    'how_criteria'    => '<strong>The criterion changes each round</strong>: once the most similar person, once a sector different from your last K-Meets, once a very active member.',
+    'how_contact'     => '<strong>Write within 24 hours</strong>: from the K-Meet card you can use WhatsApp, email or chat, with the message already written.',
     'how_deadline'    => '<strong>You have 21 days</strong> to get in touch. If you need more time use "Postpone" (up to 4 weeks, no penalty).',
-    'how_stars'       => '<strong>After the meeting leave stars</strong>: 5 = a concrete first step with a date, 4 = a good meeting without a date. With 3 or fewer, explaining why, you get a replacement match.',
+    'how_stars'       => '<strong>After the meeting leave stars</strong>: 5 = a concrete first step with a date, 4 = a good meeting without a date. With 3 or fewer, explaining why, you get a replacement K-Meet.',
     'how_no_reply'    => '<strong>No reply?</strong> Report it: you get someone else right away. The other person has 7 days to reply, then loses reliability.',
-    'how_reliability' => '<strong>Reliability matters</strong>: people who reply, meet and leave feedback get more matches and a badge on their profile.',
+    'how_reliability' => '<strong>Reliability matters</strong>: people who reply, meet and leave feedback get more K-Meets and a badge on their profile.',
 
     'profile_title'    => 'Your profile for K-Meet',
     'profile_cta'      => 'Complete your profile',
@@ -35,12 +35,12 @@ return [
     'hint_professions' => 'Add at least one profession.',
     'hint_seeking'     => 'Choose at least 2 professions: those that bring you clients or that you can refer clients to. It is the factor that weighs most.',
     'hint_clients'     => 'Add at least one client type (Profile → Business profile → Your typical clients): people serving the same clients are great partners.',
-    'hint_city'        => 'Needed for matches near you.',
+    'hint_city'        => 'Needed for K-Meets near you.',
     'hint_goals'       => 'At least 80 characters: what you want from the network in the coming months.',
-    'hint_slots'       => 'With availability, a match can book a One-to-One right away.',
+    'hint_slots'       => 'With availability, a K-Meet can book a One-to-One right away.',
 
     'ai_title'       => 'AI tips on your profile',
-    'ai_intro'       => 'The AI reads your profile and tells you what to add or change to get better matches.',
+    'ai_intro'       => 'The AI reads your profile and tells you what to add or change to get better K-Meets.',
     'ai_submit'      => 'Get the tips',
     'ai_privacy'     => 'We only use your profile texts, not your contacts.',
     'ai_unavailable' => 'AI tips are not active right now. Follow the checklist next to this.',
@@ -50,7 +50,7 @@ return [
     'ai_failed'      => 'The AI did not answer. Try again in a few minutes.',
 
     'reliability_title' => 'Your reliability',
-    'reliability_help'  => 'It starts at 60. It goes up with feedback left, One-to-Ones done and event attendance (check-in), and down if you do not reply to a match or miss an event you signed up for. Others see the badge only if you are reliable.',
+    'reliability_help'  => 'It starts at 60. It goes up with feedback left, One-to-Ones done and event attendance (check-in), and down if you do not reply to a K-Meet or miss an event you signed up for. Others see the badge only if you are reliable.',
     'level_new'   => 'New',
     'level_good'  => 'Reliable',
     'level_high'  => 'Very reliable',
@@ -60,8 +60,8 @@ return [
     'rel_steps'     => '{1} 1 first step kept after a meeting|[2,*] :n first steps kept after meetings',
     'rel_penalties' => '{0} No "did not reply"|{1} 1 "did not reply" in the last 6 months|[2,*] :n "did not reply" in the last 6 months',
 
-    'prefs_title' => 'Pause and number of matches',
-    'prefs_body'  => 'You can pause K-Meet until a date, get up to 3 matches a week and choose the area.',
+    'prefs_title' => 'Pause and number of K-Meets',
+    'prefs_body'  => 'You can pause K-Meet until a date, get up to 3 K-Meets a week and choose the area.',
 
     'criterion_top'     => 'Chosen for the highest affinity',
     'criterion_variety' => 'Chosen to introduce you to a new sector',

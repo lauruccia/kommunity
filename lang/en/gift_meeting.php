@@ -88,7 +88,7 @@ return [
     'help_expired'            => 'The link for :guest has expired. If they still want to come in, you can send a new invitation.',
     'help_no_yes'             => 'No yes arrived in time and :guest received nothing. You can try with another contact.',
     'help_closed'             => 'An invitation to meet :member is no longer active. The person\'s data has been deleted.',
-    'help_presented'          => ':guest was already in Kommunity: they both accepted and the match is made.',
+    'help_presented'          => ':guest was already in Kommunity: they both accepted and the K-Meet is made.',
     'help_old'                => 'This invitation has no email. To bring :guest and :member together, make it again above.',
     'present'                 => 'Introduce them now',
     'delete'                  => 'Remove from the list',

@@ -2,7 +2,7 @@
 
 return [
     'eyebrow' => 'K-Meet in un minuto',
-    'title'   => 'Una domanda per avere match migliori|:n domande per avere match migliori',
+    'title'   => 'Una domanda per avere K-Meet migliori|:n domande per avere K-Meet migliori',
     'intro'   => 'K-Meet usa le tue risposte per scegliere chi farti conoscere. Puoi cambiarle quando vuoi, dal profilo e dalla pagina One-to-one.',
 
     'professions_title'  => 'Quali professionisti vuoi conoscere?',
@@ -32,7 +32,7 @@ return [
     'snoozed'         => 'Va bene, te lo riproponiamo tra qualche giorno.',
     'nothing_missing' => 'Hai già risposto a tutto. Puoi cambiare le risposte dal profilo.',
 
-    'box_title' => 'Rispondi a una domanda per avere match migliori|Rispondi a :n domande per avere match migliori',
+    'box_title' => 'Rispondi a una domanda per avere K-Meet migliori|Rispondi a :n domande per avere K-Meet migliori',
     'box_text'  => 'Basta un minuto. K-Meet usa le tue risposte per scegliere chi farti conoscere.',
     'box_cta'   => 'Inizia',
 ];

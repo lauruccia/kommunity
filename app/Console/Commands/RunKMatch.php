@@ -15,7 +15,7 @@ class RunKMatch extends Command
                             {--user= : Calcola solo per questo utente (ID)}
                             {--ignore-frequency : Ignora la frequenza scelta dagli utenti}';
 
-    protected $description = 'K-Meet: genera i nuovi match e invia le notifiche';
+    protected $description = 'Genera i nuovi K-Meet e invia le notifiche';
 
     public function handle(KMatchService $kmatch): int
     {

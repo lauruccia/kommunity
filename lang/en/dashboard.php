@@ -20,7 +20,7 @@ return [
     'todo_request'     => ':name asked you for a One-to-One',
     'todo_rescheduled' => ':name proposed a new date',
     'todo_profile'     => 'Complete your profile: :count fields missing',
-    'todo_profile_sub' => 'A complete profile gets more requests and better matches.',
+    'todo_profile_sub' => 'A complete profile gets more requests and better K-Meets.',
     'todo_kmatch'      => 'New K-Meet: :name (:score% affinity)',
     'todo_kmatch_sub'  => 'See why you should meet.',
     'todo_unread'      => 'You have :count unread messages',
@@ -49,7 +49,7 @@ return [
 
     'kmatch_next'      => 'Your next K-Meet arrives on Monday morning.',
     'kmatch_prefs'     => 'K-Meet preferences',
-    'kmatch_all'       => 'All your matches',
+    'kmatch_all'       => 'All your K-Meets',
 
     'planet_title'     => 'Your Planet',
     'planet_members'   => ':count members',

@@ -26,8 +26,8 @@ class ListMemberMatches extends ListRecords
         if ($total === 0) {
             return KMatchService::enabled()
                 ? (app(KMatchService::class)->needsApproval()
-                    ? 'Nessun match ancora. Il lunedì alle 8:00 il calcolo prepara i suggerimenti in "Match da approvare".'
-                    : 'Nessun match ancora. Il calcolo automatico gira il lunedì alle 8:00.')
+                    ? 'Nessun K-Meet ancora. Il lunedì alle 8:00 il calcolo prepara i suggerimenti in "K-Meet da approvare".'
+                    : 'Nessun K-Meet ancora. Il calcolo automatico gira il lunedì alle 8:00.')
                 : 'K-Meet è spento: accendilo da Feature flags › ai_matching.';
         }
 
@@ -48,7 +48,7 @@ class ListMemberMatches extends ListRecords
     private function statsLine(int $total, int $engaged, int $booked, int $opportunities, $avg): string
     {
         return sprintf(
-            'Match proposti: %d · Contattati o incontrati: %d%% · Con One-to-One: %d%% · Opportunità nate: %d · Voto medio: %s',
+            'K-Meet proposti: %d · Contattati o incontrati: %d%% · Con One-to-One: %d%% · Opportunità nate: %d · Voto medio: %s',
             $total,
             (int) round(100 * $engaged / $total),
             (int) round(100 * $booked / $total),
@@ -82,13 +82,13 @@ class ListMemberMatches extends ListRecords
                         ->getSearchResultsUsing($userOptions)
                         ->getOptionLabelUsing(fn ($value) => User::find($value)?->name),
                     Textarea::make('note')->label('Messaggio del team (facoltativo)')->rows(2)->maxLength(300)
-                        ->helperText('Compare come primo motivo nel match, es. "Vi presentiamo perché cercate entrambi clienti nel turismo".'),
+                        ->helperText('Compare come primo motivo nel K-Meet, es. "Vi presentiamo perché cercate entrambi clienti nel turismo".'),
                 ])
                 ->action(function (array $data): void {
                     $a = User::findOrFail($data['user_a']);
                     $b = User::findOrFail($data['user_b']);
                     app(KMatchService::class)->createConciergePair($a, $b, auth()->id(), $data['note'] ?? null);
-                    Notification::make()->title('Match creato e notificato a entrambi.')->success()->send();
+                    Notification::make()->title('K-Meet creato e notificato a entrambi.')->success()->send();
                 }),
             Action::make('runNow')
                 ->label('Calcola ora')
@@ -96,7 +96,7 @@ class ListMemberMatches extends ListRecords
                 ->color('gray')
                 ->requiresConfirmation()
                 ->modalDescription(fn () => app(KMatchService::class)->needsApproval()
-                    ? 'Esegue subito il calcolo: le coppie vanno in "Match da approvare" e nessuno riceve nulla finché non le approvi.'
+                    ? 'Esegue subito il calcolo: le coppie vanno in "K-Meet da approvare" e nessuno riceve nulla finché non le approvi.'
                     : 'Esegue subito il calcolo settimanale (rispetta la frequenza scelta da ogni utente) e invia le notifiche.')
                 ->visible(fn () => KMatchService::enabled())
                 ->action(function (): void {

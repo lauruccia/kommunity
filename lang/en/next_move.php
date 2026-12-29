@@ -56,16 +56,16 @@ return [
     'favor_introduction_cta'   => 'Choose who to introduce',
 
     'monthly_meeting_title' => ':event',
-    'monthly_meeting_text'  => 'See you :when. We introduce ourselves and practise finding matches, all together.',
+    'monthly_meeting_text'  => 'See you :when. We introduce ourselves and practise introducing the right people, all together.',
     'monthly_meeting_cta'   => 'Answer the invitation',
 
-    'quick_setup_title' => 'Answer one question to get better matches|Answer :n questions to get better matches',
+    'quick_setup_title' => 'Answer one question to get better K-Meets|Answer :n questions to get better K-Meets',
     'quick_setup_text'  => 'It takes a minute. K-Meet uses your answers to choose who you should meet.',
     'quick_setup_cta'   => 'Start',
 
     'match_title' => 'You have a K-Meet with :name',
-    'match_text'  => 'Affinity :score%. See why we matched you and suggest a 1:1.',
-    'match_cta'   => 'Open the match',
+    'match_text'  => 'Affinity :score%. See why we introduced you and suggest a 1:1.',
+    'match_cta'   => 'Open the K-Meet',
 
     'unread_title' => 'You have one message to read|You have :n messages to read',
     'unread_text'  => 'Someone wrote to you and may be waiting for a reply.',

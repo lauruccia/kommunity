@@ -3,17 +3,17 @@
 return [
     // Obiettivo della settimana
     'goal_title'       => 'Il tuo obiettivo della settimana',
-    'goal_help'        => 'Chi stai cercando in questo momento? Il prossimo match terrà conto della tua risposta. Vale 8 giorni.',
+    'goal_help'        => 'Chi stai cercando in questo momento? Il prossimo K-Meet terrà conto della tua risposta. Vale 8 giorni.',
     'goal_text'        => 'Questa settimana cerco…',
     'goal_placeholder' => 'Es. clienti nel retail, un fotografo per un evento',
     'goal_profession'  => 'Una professione precisa (facoltativo)',
     'goal_save'        => 'Salva l\'obiettivo',
     'goal_clear'       => 'Togli l\'obiettivo',
     'goal_skip'        => 'Salta questa settimana',
-    'goal_saved'       => 'Obiettivo salvato: il prossimo match ne terrà conto.',
+    'goal_saved'       => 'Obiettivo salvato: il prossimo K-Meet ne terrà conto.',
     'goal_cleared'     => 'Obiettivo tolto.',
-    'goal_skipped'     => 'Ok, lunedì prossimo niente match. Riprendiamo la settimana dopo.',
-    'goal_skipping'    => 'Stai saltando i match fino al :date compreso.',
+    'goal_skipped'     => 'Ok, lunedì prossimo niente K-Meet. Riprendiamo la settimana dopo.',
+    'goal_skipping'    => 'Stai saltando i K-Meet fino al :date compreso.',
     'goal_active_until'=> 'Obiettivo attivo fino al :date.',
 
     // Valore generato

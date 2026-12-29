@@ -12,7 +12,7 @@ return [
     'book'          => 'Prenota 1:1',
     'profile'       => 'Profilo',
     'open_oto'      => 'Apri il 1:1',
-    'open_match'    => 'Apri il match',
+    'open_match'    => 'Apri il K-Meet',
     'phone'         => 'Telefono',
     'email'         => 'Email',
     'website'       => 'Sito web',

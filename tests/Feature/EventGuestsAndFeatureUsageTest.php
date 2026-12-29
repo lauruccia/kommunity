@@ -265,7 +265,7 @@ class EventGuestsAndFeatureUsageTest extends TestCase
         $names = fn (string $step): array => $rows[$step]['people']->pluck('name')->all();
         $this->assertSame(['Profilo Vuoto'], $names('Profilo completo'));
         $this->assertSame(['Lontana Persona'], $names('Visti negli ultimi 30 giorni'));
-        $this->assertSame(['Senza Match'], $names('Hanno ricevuto un match'));
+        $this->assertSame(['Senza Match'], $names('Hanno ricevuto un K-Meet'));
         $this->assertSame(['Con Match'], $names('Hanno un 1:1 in corso o fatto'));
         $this->assertSame(4, $rows->sum('stuck'));
     }

@@ -15,6 +15,13 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — Anche "match" da solo diventa K-Meet
+- File NUOVI: migration `2026_12_29_100001_replace_match_with_kmeet_in_texts`, `nome_kmeet_2.sql`
+- File modificati: testi in `lang/{it,en}`, pagine Filament, `AdminHelp`, `FeatureUsage`, `KMatchService`, prompt di `KMatchProfileCoach`, vista `filament/match-funnel`, test
+- Cosa è cambiato: la parola "match" non compare più nei testi per membri, leader e admin; al plurale "i K-Meet" in italiano e "K-Meets" in inglese. Restano "Business matching" (tipo di evento) e i messaggi inglesi di errore dei moduli. `KMeetRenameTest` fallisce se la parola torna.
+- Motivazione: richiesta di Laura
+- SQL eseguito: DA ESEGUIRE `nome_kmeet_2.sql` (comprende `nome_kmeet.sql`)
+
 ## 2026-12-28 — K-Match diventa K-Meet
 - File NUOVI: migration `2026_12_28_400001_rename_kmatch_to_kmeet`, `nome_kmeet.sql`, `tests/Feature/KMeetRenameTest.php`
 - File modificati: testi in `lang/{it,en}`, viste, notifiche, pagine Filament, commenti e test; `routes/web.php`

@@ -72,15 +72,15 @@ class AdminHelp
             'Si riempie solo con "Chi manca in Kommunity" acceso in Feature flags.',
         ],
         R\MemberMatches\MemberMatchResource::class => [
-            'I match K-Meet già arrivati ai membri: chi è stato presentato a chi e com\'è andata.',
-            '"Il percorso dei match": quanti diventano incontri, voti alti e primi passi mantenuti. Dove il numero crolla c\'è da lavorare.',
+            'I K-Meet già arrivati ai membri: chi è stato presentato a chi e com\'è andata.',
+            '"Il percorso dei K-Meet": quanti diventano incontri, voti alti e primi passi mantenuti. Dove il numero crolla c\'è da lavorare.',
             '"Le presentazioni": quante sono state proposte e accettate dai membri, quante hanno portato a un incontro o a una referenza.',
-            '"Presenta due persone": scegli tu una coppia e il match parte subito, con notifica a entrambi.',
+            '"Presenta due persone": scegli tu una coppia e il K-Meet parte subito, con notifica a entrambi.',
             '"Calcola ora": fa partire il calcolo senza aspettare lunedì. Prima di confermare leggi se le coppie passano dall\'approvazione.',
         ],
         R\MemberMatchSuggestions\MemberMatchSuggestionResource::class => [
             'Le coppie trovate da K-Meet che aspettano il tuo ok. Finché non approvi, i membri non ricevono nulla.',
-            'Approva e invia: le due persone ricevono subito il match, con il tuo messaggio se lo scrivi.',
+            'Approva e invia: le due persone ricevono subito il K-Meet, con il tuo messaggio se lo scrivi.',
             'Scarta: la coppia non viene più proposta. Il motivo serve a migliorare il calcolo.',
             'Clicca una riga per leggere tutti i motivi e i punti.',
             'Con impara_dai_voti acceso, "Sono concorrenti" blocca le due professioni per tutti: le ritrovi, e le riammetti, in "Professioni che non si abbinano".',
@@ -138,7 +138,7 @@ class AdminHelp
         R\MemberProfiles\MemberProfileResource::class => [
             'I profili professionali dei membri: professioni, città, servizi, contatti e Pianeta.',
             'Chi non è attivo, o non è visibile in directory, non compare tra i membri e non riceve K-Meet.',
-            'Più il profilo è completo, più i match sono precisi.',
+            'Più il profilo è completo, più i K-Meet sono precisi.',
         ],
         R\MemberOnepages\MemberOnepageResource::class => [
             'Le pagine personali dei membri, quelle da condividere con chi è fuori dalla community.',

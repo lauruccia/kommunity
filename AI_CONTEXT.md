@@ -69,7 +69,7 @@ Advertisers, MembershipApplications, AvailabilitySlots, BannerCampaigns, BannerC
 - Quando modifichi qualcosa, aggiorna questo file.
 
 ## Ultime modifiche
-Data: 2026-12-28 — Il servizio K-Match ora si chiama K-Meet: testi e indirizzi (`/k-meet`, i vecchi `/k-match` reindirizzano). Classi, tabelle, flag e nomi delle route restano `kmatch`. SQL: `nome_kmeet.sql`. Dettagli in `CHANGELOG_AI.md`.
+Data: 2026-12-28 — Il servizio K-Match ora si chiama K-Meet: testi e indirizzi (`/k-meet`, i vecchi `/k-match` reindirizzano). Classi, tabelle, flag e nomi delle route restano `kmatch`. Dal 29/12 non si usa più nemmeno "match" da solo nei testi visibili. SQL: `nome_kmeet_2.sql` (comprende `nome_kmeet.sql`). Dettagli in `CHANGELOG_AI.md`.
 
 Data: 2026-12-28 — "Regala un incontro" (flag `gift_meeting`) rifatto: `GiftMeetings` = parte dei membri, `GiftGuests` = persona non iscritta con link personale a tempo (`/incontro/{token}`). Ogni nuovo modo di fissare 1:1 deve passare da `OneToOneBooking`, che conta anche questi incontri. SQL: `regala_un_incontro_con_email.sql`. Dettagli in `CHANGELOG_AI.md`.
 

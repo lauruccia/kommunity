@@ -551,7 +551,7 @@ class KMatchService
             }
         }
         if (MemberMatch::query()->where('pair_key', $s->pair_key)->exists()) {
-            $problems[] = 'Queste due persone hanno già avuto un match.';
+            $problems[] = 'Queste due persone hanno già avuto un K-Meet.';
         }
         $skipped = MemberMatchInterest::query()->where('decision', MemberMatchInterest::SKIP)
             ->where(fn ($q) => $q

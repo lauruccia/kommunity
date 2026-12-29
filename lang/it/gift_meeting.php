@@ -88,7 +88,7 @@ return [
     'help_expired'            => 'Il link di :guest è scaduto. Se vuole ancora entrare, puoi mandare un nuovo invito.',
     'help_no_yes'             => 'Non è arrivato un sì in tempo e :guest non ha ricevuto nulla. Puoi provare con un altro contatto.',
     'help_closed'             => 'Un invito a conoscere :member non è più attivo. I dati della persona sono stati cancellati.',
-    'help_presented'          => ':guest era già in Kommunity: hanno accettato entrambi e il match è fatto.',
+    'help_presented'          => ':guest era già in Kommunity: hanno accettato entrambi e il K-Meet è fatto.',
     'help_old'                => 'Questo invito non ha un\'email. Per far conoscere :guest e :member rifallo qui sopra.',
     'present'                 => 'Fai la presentazione',
     'delete'                  => 'Togli dall\'elenco',

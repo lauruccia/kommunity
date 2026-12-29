@@ -129,7 +129,7 @@ return [
     'person_title'     => 'Meeting with',
     'message'          => 'Send a message',
     'kmatch_from'      => 'From a K-Meet (:score% affinity)',
-    'kmatch_open'      => 'View the match',
+    'kmatch_open'      => 'View the K-Meet',
     'more_title'       => 'Other actions',
     'reschedule'       => 'Suggest a new time',
     'reschedule_help'  => 'The other person gets a notification and confirms or declines.',
@@ -315,7 +315,7 @@ return [
     // ── Meeting guide ───────────────────────────────────────────────────
     'guide_title'       => 'Meeting guide',
     'guide_help'        => 'Two minutes to prepare for your meeting with :name.',
-    'guide_why'         => 'Why you were matched',
+    'guide_why'         => 'Why you were introduced',
     'guide_offers'      => 'What they do',
     'guide_seeks'       => 'Who they want to meet',
     'guide_clients'     => 'Their typical clients',

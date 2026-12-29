@@ -29,7 +29,7 @@ class ListMemberMatchSuggestions extends ListRecords
     {
         $service = app(KMatchService::class);
         if (! $service->needsApproval()) {
-            return 'Approvazione spenta: i match calcolati arrivano subito ai membri. Per attivarla: Feature flags › ai_matching › approvazione_admin = 1.';
+            return 'Approvazione spenta: i K-Meet calcolati arrivano subito ai membri. Per attivarla: Feature flags › ai_matching › approvazione_admin = 1.';
         }
 
         $pending = MemberMatchSuggestion::query()->pending()->count();

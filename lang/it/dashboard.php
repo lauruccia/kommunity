@@ -20,7 +20,7 @@ return [
     'todo_request'     => ':name ti ha chiesto un One-to-One',
     'todo_rescheduled' => ':name ha proposto una nuova data',
     'todo_profile'     => 'Completa il profilo: mancano :count campi',
-    'todo_profile_sub' => 'Un profilo completo riceve più richieste e match migliori.',
+    'todo_profile_sub' => 'Un profilo completo riceve più richieste e K-Meet migliori.',
     'todo_kmatch'      => 'Nuovo K-Meet: :name (affinità :score%)',
     'todo_kmatch_sub'  => 'Scopri perché dovreste conoscervi.',
     'todo_unread'      => 'Hai :count messaggi da leggere',
@@ -49,7 +49,7 @@ return [
 
     'kmatch_next'      => 'Il prossimo K-Meet arriva lunedì mattina.',
     'kmatch_prefs'     => 'Preferenze K-Meet',
-    'kmatch_all'       => 'Tutti i tuoi match',
+    'kmatch_all'       => 'Tutti i tuoi K-Meet',
 
     'planet_title'     => 'Il tuo Pianeta',
     'planet_members'   => ':count membri',

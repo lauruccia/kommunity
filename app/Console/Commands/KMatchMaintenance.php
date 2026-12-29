@@ -37,7 +37,7 @@ class KMatchMaintenance extends Command
         if ((clone $waiting)->where('created_at', '>=', now()->subDay())->exists()) {
             Activity::tellAdmins(new ActivityNotification('matches_waiting', ['n' => $waiting->count()], url('/admin/member-match-suggestions'), null, '🤝'));
         }
-        $this->info("Promemoria: {$s['reminded']}, scaduti: {$s['expired']}, sostituiti: {$s['replaced']}, completati: {$s['completed']}, seguito delle presentazioni: {$news}, prossimo match: {$dates}.");
+        $this->info("Promemoria: {$s['reminded']}, scaduti: {$s['expired']}, sostituiti: {$s['replaced']}, completati: {$s['completed']}, seguito delle presentazioni: {$news}, prossimo K-Meet: {$dates}.");
 
         return self::SUCCESS;
     }

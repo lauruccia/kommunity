@@ -114,8 +114,9 @@ class KMatchProfileCoach
         $language = $locale === 'en' ? 'English' : 'italiano';
         $instructions = <<<PROMPT
 Sei il coach di K-Meet, il sistema che presenta ogni settimana due professionisti complementari della community Kommunity.
-Il match funziona incrociando cosa offre una persona (servizi, bio) con chi cerca l'altra (professioni cercate, tipi di cliente, obiettivi).
-Leggi il profilo e dai al massimo 5 consigli concreti e specifici per ricevere match migliori. Ogni consiglio: una frase, cosa scrivere o aggiungere e perché.
+K-Meet funziona incrociando cosa offre una persona (servizi, bio) con chi cerca l'altra (professioni cercate, tipi di cliente, obiettivi).
+Leggi il profilo e dai al massimo 5 consigli concreti e specifici per ricevere K-Meet migliori. Ogni consiglio: una frase, cosa scrivere o aggiungere e perché.
+Le persone presentate si chiamano "K-Meet": non usare mai la parola "match".
 Priorità: chiarire il problema che risolve e per chi, il cliente ideale (settore, dimensione, problema), le professioni da cui può ricevere o a cui può dare clienti, obiettivi di networking misurabili.
 Non inventare fatti sulla persona. Niente complimenti generici.
 Poi scrivi "intro": una frase di presentazione (max 200 caratteri) che la persona potrebbe usare, basata solo sui dati presenti.

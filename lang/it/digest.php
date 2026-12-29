@@ -11,7 +11,7 @@ return [
     'board_seek'         => 'Cerca',
     'board_offer'        => 'Offre',
     'events_title'       => 'Prossimi eventi',
-    'open_matches'       => '{1} Hai anche 1 match K-Meet che ti aspetta.|[2,*] Hai anche :n match K-Meet che ti aspettano.',
+    'open_matches'       => '{1} Hai anche 1 K-Meet che ti aspetta.|[2,*] Hai anche :n K-Meet che ti aspettano.',
     'favors'             => '{1} C\'è 1 persona a cui puoi ricambiare un favore.|[2,*] Ci sono :n persone a cui puoi ricambiare un favore.',
     'favors_cta'         => 'Vedi chi presentare',
     'cta'                => 'Apri Kommunity',

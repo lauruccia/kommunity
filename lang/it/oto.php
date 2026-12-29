@@ -129,7 +129,7 @@ return [
     'person_title'     => 'Con chi',
     'message'          => 'Scrivi un messaggio',
     'kmatch_from'      => 'Nato da un K-Meet (:score% di affinità)',
-    'kmatch_open'      => 'Vedi il match',
+    'kmatch_open'      => 'Vedi il K-Meet',
     'more_title'       => 'Altre azioni',
     'reschedule'       => 'Proponi un nuovo orario',
     'reschedule_help'  => 'L\'altra persona riceve una notifica e conferma o rifiuta.',

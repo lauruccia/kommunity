@@ -12,7 +12,7 @@ return [
     'tip_matches'     => 'You have K-Meets still to contact: write today, the message is ready.',
     'tip_one_to_one'  => 'You had no One-to-One this month. Just one, 30 minutes long, can bring your next client.',
     'tip_referral'    => 'You gave no referrals this month. Think of a client who could help a member: those who give, receive.',
-    'tip_great'       => 'Great month! Keep it up and leave feedback for the matches you met.',
+    'tip_great'       => 'Great month! Keep it up and leave feedback for the people you met through K-Meet.',
     'cta_tip_answer'     => 'Reply to requests',
     'cta_tip_matches'    => 'Open your K-Meets',
     'cta_tip_one_to_one' => 'Book a One-to-One',

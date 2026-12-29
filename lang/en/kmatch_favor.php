@@ -8,7 +8,7 @@ return [
     'why_introduction' => ':name introduced you to :about and you met.',
     'wants'            => ':name wants to meet:',
     'choose'           => 'Who do you want to introduce to :name?',
-    'fit'              => 'Match between the two people',
+    'fit'              => 'Affinity between the two people',
     'present'          => 'Propose the introduction',
     'present_help'     => 'Both people receive the proposal with your message. They are put in touch only if they both accept.',
     'nobody'           => 'None of your contacts can be introduced to :name yet. The team can help.',

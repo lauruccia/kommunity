@@ -73,7 +73,7 @@ return [
     'bridge_off' => 'Hai scelto di non ricevere richieste di presentazione.',
     'doors' => '{1} Incontrare :name ti avvicina a una persona nuova.|[2,*] Incontrare :name ti avvicina a :n persone nuove.',
     'doors_chip' => '{1} +1 persona nuova|[2,*] +:n persone nuove',
-    'pause_title' => 'In ferie o troppi match?',
+    'pause_title' => 'In ferie o troppi K-Meet?',
     'pause_help' => 'Metti in pausa i K-Meet o ricevine meno. Quelli già aperti restano.',
     'pause_for' => 'Pausa di',
     'pause_weeks' => '{1} :n settimana|[2,*] :n settimane',

@@ -1,9 +1,9 @@
 {{-- Percorso dei match: match inviati → incontri → voti alti → primi passi scritti → mantenuti --}}
 @php
-    $labels = ['sent' => 'Match inviati', 'met' => 'Incontri fatti', 'good' => 'Voto 4 o 5', 'steps' => 'Primi passi scritti', 'kept' => 'Primi passi mantenuti'];
+    $labels = ['sent' => 'K-Meet inviati', 'met' => 'Incontri fatti', 'good' => 'Voto 4 o 5', 'steps' => 'Primi passi scritti', 'kept' => 'Primi passi mantenuti'];
 @endphp
 <x-filament-widgets::widget>
-    <x-filament::section heading="Il percorso dei match" description="Contato per coppia. La percentuale è sul numero di match inviati.">
+    <x-filament::section heading="Il percorso dei K-Meet" description="Contato per coppia. La percentuale è sul numero di K-Meet inviati.">
         <div style="display:grid;gap:1.25rem;">
             @foreach ($periods as $period => $n)
                 <div>
