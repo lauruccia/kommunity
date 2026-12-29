@@ -8,6 +8,8 @@ use App\Models\MemberSubscription;
 use App\Models\SubscriptionPlan;
 use App\Notifications\ActivityNotification;
 use App\Services\Activity;
+use App\Services\DiscountCodes;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -30,15 +32,41 @@ class SubscriptionController extends Controller
         return view('subscriptions.index', compact('plans', 'currentSubscription'));
     }
 
+    /** Quanto si paga con un codice sconto: la risposta compare nel modulo prima dell'invio */
+    public function quote(Request $request, DiscountCodes $codes): JsonResponse
+    {
+        $data = $request->validate(['plan_id' => ['required', 'integer'], 'code' => ['required', 'string', 'max:60']]);
+        $plan = SubscriptionPlan::query()->where('is_active', true)->findOrFail($data['plan_id']);
+        $code = $codes->find($data['code']);
+
+        if (! $code || $plan->priceFor('yearly') <= 0) {
+            return response()->json(['ok' => false, 'message' => __($code ? 'subscription.code_not_for_plan' : 'subscription.code_invalid')]);
+        }
+
+        $due = DiscountCodes::discounted($plan->priceFor('yearly'), $code->percent);
+
+        return response()->json([
+            'ok' => true,
+            'free' => $due <= 0,
+            'message' => __($due <= 0 ? 'subscription.code_ok_free' : 'subscription.code_ok', [
+                'percent' => $code->percent,
+                'price' => DiscountCodes::money($due),
+                'full' => DiscountCodes::money($plan->priceFor('yearly')),
+            ]),
+        ]);
+    }
+
     /** Il membro invia richiesta di abbonamento */
-    public function request(Request $request): RedirectResponse
+    public function request(Request $request, DiscountCodes $codes): RedirectResponse
     {
         $validated = $request->validate([
             'plan_id'          => [
                 'required',
                 Rule::exists('subscription_plans', 'id')->where('is_active', true),
             ],
-            'payment_method'   => ['required', 'in:' . implode(',', array_column(PaymentMethod::cases(), 'value'))],
+            'billing'          => ['nullable', 'in:monthly,yearly'],
+            'discount_code'    => ['nullable', 'string', 'max:60'],
+            'payment_method'   => ['nullable', 'in:' . implode(',', array_column(PaymentMethod::cases(), 'value'))],
             'payment_reference'=> ['nullable', 'string', 'max:255'],
             'payment_notes'    => ['nullable', 'string', 'max:1000'],
         ]);
@@ -57,19 +85,42 @@ class SubscriptionController extends Controller
             ->where('is_active', true)
             ->findOrFail($validated['plan_id']);
 
+        // Il prezzo lo decide sempre il server. I codici valgono sull'abbonamento annuale.
+        $code = null;
+        $billing = $plan->billingFor($validated['billing'] ?? 'yearly');
+        if (filled($validated['discount_code'] ?? null)) {
+            $code = $codes->find($validated['discount_code']);
+            if (! $code || $plan->priceFor('yearly') <= 0) {
+                return back()->withInput()->with('error', __($code ? 'subscription.code_not_for_plan' : 'subscription.code_invalid'));
+            }
+            $billing = 'yearly';
+        }
+        $price = $plan->priceFor($billing);
+        $due = $code ? DiscountCodes::discounted($price, $code->percent) : $price;
+
+        $method = $due <= 0 ? PaymentMethod::Free->value : ($validated['payment_method'] ?? null);
+        if ($method === null || ($due > 0 && $method === PaymentMethod::Free->value)) {
+            return back()->withInput()->with('error', __('subscription.payment_method_missing'));
+        }
+
         $subscription = MemberSubscription::create([
+            'billing'           => $billing,
+            'list_price'        => $price,
+            'discount_percent'  => $code?->percent,
+            'amount_due'        => $due,
+            'discount_code_id'  => $code?->id,
             'user_id'           => $user->id,
             'plan_id'           => $plan->id,
             'status'            => SubscriptionStatus::Pending,
-            'payment_method'    => $validated['payment_method'],
+            'payment_method'    => $method,
             'payment_reference' => $validated['payment_reference'] ?? null,
             'payment_notes'     => $validated['payment_notes'] ?? null,
             'requested_at'      => now(),
         ]);
-        Activity::tellAdmins(new ActivityNotification('subscription_new', ['member' => $user->name, 'plan' => $plan->name], url('/admin/member-subscriptions'), null, '💳'));
+        Activity::tellAdmins(new ActivityNotification('subscription_new', ['member' => $user->name, 'plan' => $plan->name . ($code ? ' (-' . $code->percent . '%, ' . $code->code . ')' : '')], url('/admin/member-subscriptions'), null, '💳'));
 
         return redirect()->route('subscriptions.index')
-            ->with('success', 'Richiesta inviata! Il tuo abbonamento verrà attivato dopo la verifica del pagamento.');
+            ->with('success', __($due <= 0 ? 'subscription.request_sent_free' : 'subscription.request_sent'));
     }
 
     /** Il membro annulla la propria richiesta pendente */

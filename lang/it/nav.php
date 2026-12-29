@@ -35,6 +35,7 @@ return [
     'qr_card' => 'Il mio QR',
     'leader_stats' => 'Statistiche Pianeta',
     'planet_admin' => 'Gestione Pianeta',
+    'discount_codes' => 'Codici sconto',
     'group_leader' => 'Leader',
     'impersonating_as' => 'Stai navigando come',
     'impersonate_stop' => "Esci dall'impersonificazione",

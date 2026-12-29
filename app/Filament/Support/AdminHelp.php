@@ -2,6 +2,7 @@
 
 namespace App\Filament\Support;
 
+use App\Filament\Pages\DiscountCodesPage;
 use App\Filament\Pages\FeatureUsagePage;
 use App\Filament\Pages\SiteSettingsPage;
 use App\Filament\Resources as R;
@@ -27,6 +28,12 @@ class AdminHelp
             'Una voce tolta dal menu sparisce solo da lì: la pagina resta raggiungibile dal suo indirizzo.',
         ],
 
+        DiscountCodesPage::class => [
+            'I codici sconto del mese per l\'abbonamento annuale: 25%, 50%, 75% e 100%, generali e di ogni Pianeta.',
+            'Ogni mese i codici nuovi compaiono da soli e quelli vecchi scadono. Lo stesso codice può essere usato da più persone.',
+            'I leader vedono solo i codici del proprio Pianeta, da Gestione Pianeta › Codici sconto. Il permesso si toglie in Pianeti › Leader.',
+            '"Cambia codice" serve se un codice è finito in giro: quello vecchio smette subito di funzionare.',
+        ],
         FeatureUsagePage::class => [
             'Dove si fermano le persone dopo l\'iscrizione e quante usano davvero ogni funzione.',
             'Usata: almeno 1 membro attivo su 10 negli ultimi 30 giorni. Poco usata: meno di così. Ferma: è stata usata, ma non nell\'ultimo mese.',
@@ -150,6 +157,7 @@ class AdminHelp
         ],
         R\MemberSubscriptions\MemberSubscriptionResource::class => [
             'Gli abbonamenti dei singoli membri, con stato, pagamento e scadenza.',
+            'In "Da pagare" c\'è l\'importo già scontato, con il codice usato.',
             'Nella scheda "In attesa" ci sono le richieste da approvare: controlla prima il pagamento.',
             '"Avvia prova" dà un periodo gratuito fino alla data che scegli.',
         ],

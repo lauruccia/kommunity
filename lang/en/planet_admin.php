@@ -12,6 +12,7 @@ return [
     'tab_membri' => 'Members',
     'tab_eventi' => 'Events',
     'tab_comunicazioni' => 'Announcements',
+    'tab_codici' => 'Discount codes',
     'tab_impostazioni' => 'Limits and details',
     'full_notice' => 'The Planet is full (:occupancy). Anyone arriving now stays on hold: you can still accept them.',
     'requests_empty' => 'No requests to review.',

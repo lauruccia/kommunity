@@ -17,6 +17,7 @@ use Illuminate\Support\Str;
  *   members.approve  → può accettare/rifiutare candidature e richieste di ingresso
  *   members.manage   → può rimuovere membri dal pianeta
  *   roles.assign     → può assegnare ruoli, mai con più permessi dei propri
+ *   discounts.manage → vede e cambia i codici sconto dell'abbonamento
  *   limits.manage    → può cambiare numero massimo di membri e limite per professione
  *   planet.edit      → può modificare descrizione e copertina
  *   events.manage    → può creare/modificare/cancellare eventi del pianeta
@@ -73,6 +74,7 @@ class PlanetRole extends Model
             'members.manage'  => 'Utenti – rimuovere utenti dal pianeta',
             'events.manage'   => 'Eventi – creare e gestire eventi del pianeta',
             'roles.assign'    => 'Utenti – assegnare i ruoli agli altri utenti',
+            'discounts.manage' => 'Abbonamento – vedere e cambiare i codici sconto',
             'limits.manage'   => 'Limiti – numero massimo di membri e professioni',
             'planet.edit'     => 'Scheda – descrizione e copertina del pianeta',
             'content.pin'     => 'Contenuti – mettere in evidenza',

@@ -10,6 +10,7 @@ use App\Filament\Resources\MemberSubscriptions\Pages\ListMemberSubscriptions;
 use App\Models\MemberSubscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\DiscountCodes;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -120,6 +121,14 @@ class MemberSubscriptionResource extends Resource
                         default => 'gray',
                     }),
 
+                TextColumn::make('amount_due')
+                    ->label('Da pagare')
+                    ->formatStateUsing(fn ($state) => DiscountCodes::money((float) $state))
+                    ->placeholder('—')
+                    ->description(fn (MemberSubscription $record) => $record->discount_percent
+                        ? 'Sconto ' . $record->discount_percent . '% · ' . ($record->discountCode?->code ?? 'codice eliminato')
+                        : null),
+
                 TextColumn::make('payment_method')
                     ->label('Pagamento')
                     ->formatStateUsing(fn ($state) => $state instanceof PaymentMethod ? $state->label() : ($state ?? '—')),
@@ -132,7 +141,7 @@ class MemberSubscriptionResource extends Resource
                 TextColumn::make('ends_at')
                     ->label('Scadenza')
                     ->dateTime('d/m/Y')
-                    ->default('—')
+                    ->placeholder('—')
                     ->sortable(),
 
                 TextColumn::make('requested_at')
@@ -141,6 +150,7 @@ class MemberSubscriptionResource extends Resource
                     ->sortable(),
             ])
             ->defaultSort('requested_at', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->with('discountCode'))
             ->filters([
                 SelectFilter::make('status')
                     ->label('Stato')
@@ -158,6 +168,11 @@ class MemberSubscriptionResource extends Resource
                     ->label('Approva')
                     ->icon(Heroicon::OutlinedCheck)
                     ->color('success')
+                    ->modalDescription(fn (MemberSubscription $record) => $record->amount_due === null ? null
+                        : ((float) $record->amount_due > 0
+                            ? 'Controlla di aver ricevuto ' . DiscountCodes::money((float) $record->amount_due) . '.'
+                            : 'Abbonamento gratuito: non c\'è nessun pagamento da controllare.')
+                        . ($record->discount_percent ? ' Sconto ' . $record->discount_percent . '% con il codice ' . ($record->discountCode?->code ?? 'eliminato') . '.' : ''))
                     ->visible(fn ($record) => in_array($record->status, [
                         SubscriptionStatus::Pending,
                         SubscriptionStatus::Trial,
@@ -169,6 +184,11 @@ class MemberSubscriptionResource extends Resource
                             ->required(),
                         DateTimePicker::make('ends_at')
                             ->label('Scadenza (vuoto = nessuna)')
+                            ->default(fn (MemberSubscription $record) => match ($record->billing) {
+                                'yearly' => now()->addYear(),
+                                'monthly' => now()->addMonth(),
+                                default => null,
+                            })
                             ->nullable(),
                         Textarea::make('admin_notes')
                             ->label('Note interne (opzionale)')
@@ -246,7 +266,7 @@ class MemberSubscriptionResource extends Resource
                             $filename = 'abbonamenti_' . now()->format('Ymd_His') . '.csv';
                             return response()->streamDownload(function () use ($records): void {
                                 $handle = fopen('php://output', 'w');
-                                fputcsv($handle, ['ID', 'Utente', 'Email', 'Piano', 'Stato', 'Metodo pagamento', 'Riferimento', 'Inizio', 'Scadenza', 'Richiesto il', 'Approvato il', 'Note admin']);
+                                fputcsv($handle, ['ID', 'Utente', 'Email', 'Piano', 'Stato', 'Metodo pagamento', 'Riferimento', 'Inizio', 'Scadenza', 'Richiesto il', 'Approvato il', 'Note admin', 'Prezzo', 'Sconto %', 'Codice', 'Da pagare']);
                                 foreach ($records as $sub) {
                                     fputcsv($handle, [
                                         $sub->id,
@@ -261,6 +281,10 @@ class MemberSubscriptionResource extends Resource
                                         $sub->requested_at?->format('d/m/Y H:i') ?? '',
                                         $sub->approved_at?->format('d/m/Y H:i') ?? '',
                                         $sub->admin_notes ?? '',
+                                        $sub->list_price ?? '',
+                                        $sub->discount_percent ?? '',
+                                        $sub->discountCode?->code ?? '',
+                                        $sub->amount_due ?? '',
                                     ]);
                                 }
                                 fclose($handle);

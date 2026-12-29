@@ -35,6 +35,7 @@ return [
     'qr_card' => 'My QR code',
     'leader_stats' => 'Planet stats',
     'planet_admin' => 'Manage Planet',
+    'discount_codes' => 'Discount codes',
     'group_leader' => 'Leader',
     'impersonating_as' => 'You are browsing as',
     'impersonate_stop' => 'Stop impersonating',

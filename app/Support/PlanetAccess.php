@@ -26,9 +26,10 @@ class PlanetAccess
     public const LIMITS = 'limits.manage';
     public const EDIT = 'planet.edit';
     public const ROLES = 'roles.assign';
+    public const DISCOUNTS = 'discounts.manage';
 
     public const ALL = [
-        self::APPROVE, self::MEMBERS, self::EVENTS, self::ANNOUNCE, self::LIMITS, self::EDIT, self::ROLES,
+        self::APPROVE, self::MEMBERS, self::EVENTS, self::ANNOUNCE, self::LIMITS, self::EDIT, self::ROLES, self::DISCOUNTS,
     ];
 
     public static function can(?User $user, int $chapterId, string $permission): bool

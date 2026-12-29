@@ -192,7 +192,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Abbonamenti: accessibili prima del completamento onboarding
     Route::get('/abbonamento', [SubscriptionController::class, 'index'])->name('subscriptions.index');
-    Route::post('/abbonamento', [SubscriptionController::class, 'request'])->name('subscriptions.request');
+    Route::post('/abbonamento', [SubscriptionController::class, 'request'])->middleware('throttle:20,1')->name('subscriptions.request');
+    Route::post('/abbonamento/codice', [SubscriptionController::class, 'quote'])->middleware('throttle:20,1')->name('subscriptions.quote');
     Route::delete('/abbonamento/{subscription}', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
 
     // ── Chat di gruppo Pianeta (no onboarding required: accesso gestito dal controller) ──
@@ -341,6 +342,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
 
     // ── Gestione Pianeta: leader e collaboratori, secondo i permessi dati dall'admin ──
     Route::get('/pianeta/gestione', [PlanetAdminController::class, 'index'])->name('planet-admin.index');
+    Route::get('/pianeta/codici-sconto', [PlanetAdminController::class, 'discounts'])->name('discount-codes.index');
     Route::prefix('/pianeta/{chapter}/gestione')->whereNumber('chapter')->name('planet-admin.')->group(function () {
         Route::get('/{section?}', [PlanetAdminController::class, 'show'])
             ->whereIn('section', PlanetAdminController::SECTIONS)->name('show');
@@ -354,6 +356,7 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
         Route::delete('/membri/{user}', [PlanetAdminController::class, 'removeMember'])->name('members.remove');
         Route::post('/comunicazioni', [PlanetAdminController::class, 'announce'])->middleware('throttle:10,60')->name('announcements.store');
         Route::delete('/comunicazioni/{announcement}', [PlanetAdminController::class, 'destroyAnnouncement'])->name('announcements.destroy');
+        Route::post('/codici/{code}/cambia', [PlanetAdminController::class, 'replaceDiscount'])->middleware('throttle:20,1')->name('discounts.replace');
         Route::patch('/limiti', [PlanetAdminController::class, 'updateLimits'])->name('limits.update');
         Route::patch('/scheda', [PlanetAdminController::class, 'updateDetails'])->name('details.update');
     });

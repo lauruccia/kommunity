@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — Codici sconto per l'abbonamento
+- File NUOVI: migration `2026_12_29_200001_create_subscription_discount_codes`, `codici_sconto_abbonamento.sql`, `app/Models/SubscriptionDiscountCode.php`, `app/Services/DiscountCodes.php`, `app/Filament/Pages/DiscountCodesPage.php`, viste `planet-admin/_codici`, `filament/pages/discount-codes`, `partials/copy-discount-code`, `lang/{it,en}/discount_codes.php`, `tests/Feature/DiscountCodesTest.php`
+- File modificati: `SubscriptionController`, `PlanetAdminController`, `MemberSubscriptionResource`, `MemberSubscription`, `SubscriptionPlan`, `PlanetAccess`, `PlanetRole`, `MemberNavigation`, `AdminHelp`, `sidebar`, `subscriptions/index`, `routes/web.php`, testi `nav`, `planet_admin`, `subscription`
+- Cosa è cambiato: ogni mese un codice per Pianeta e per sconto (25, 50, 75, 100%), creato da solo alla prima apertura della pagina, valido fino a fine mese e riutilizzabile. Leader: Gestione Pianeta › Codici sconto. Admin: /admin/codici-sconto, con in più i codici generali. Nuovo permesso `discounts.manage`. Lo sconto vale solo sul prezzo annuale; prezzo, sconto e importo restano scritti sulla richiesta, che un admin approva come prima (scadenza proposta: un anno).
+- Corretto: l'elenco admin degli abbonamenti dava errore 500 con una richiesta senza scadenza; un piano solo annuale compariva come "Gratuito" al mese; titolo illeggibile nella pagina abbonamento.
+- Motivazione: richiesta di Laura
+- SQL eseguito: DA ESEGUIRE `codici_sconto_abbonamento.sql`
+
 ## 2026-12-29 — Anche "match" da solo diventa K-Meet
 - File NUOVI: migration `2026_12_29_100001_replace_match_with_kmeet_in_texts`, `nome_kmeet_2.sql`
 - File modificati: testi in `lang/{it,en}`, pagine Filament, `AdminHelp`, `FeatureUsage`, `KMatchService`, prompt di `KMatchProfileCoach`, vista `filament/match-funnel`, test

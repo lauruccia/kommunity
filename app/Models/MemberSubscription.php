@@ -14,6 +14,7 @@ class MemberSubscription extends Model
         'payment_method', 'payment_reference', 'payment_notes',
         'requested_at', 'trial_ends_at', 'starts_at', 'ends_at',
         'approved_by', 'approved_at', 'admin_notes',
+        'billing', 'list_price', 'discount_percent', 'amount_due', 'discount_code_id',
     ];
 
     protected function casts(): array
@@ -26,6 +27,9 @@ class MemberSubscription extends Model
             'starts_at'      => 'datetime',
             'ends_at'        => 'datetime',
             'approved_at'    => 'datetime',
+            'list_price'     => 'decimal:2',
+            'amount_due'     => 'decimal:2',
+            'discount_percent' => 'integer',
         ];
     }
 
@@ -44,6 +48,11 @@ class MemberSubscription extends Model
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function discountCode(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionDiscountCode::class, 'discount_code_id');
     }
 
     // ── Helpers ────────────────────────────────────────────────────────────

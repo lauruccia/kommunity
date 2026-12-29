@@ -1,4 +1,5 @@
 <x-app-layout>
+    @push('body-class') km-bg-dark @endpush
     <x-slot name="header">
         <div class="km-portal-panel p-6">
             <div>
@@ -51,7 +52,13 @@
                             <span class="text-sm {{ $subscriptionCardIsLight ? 'text-stone-700' : 'text-white/75' }}">{{ $currentSubscription->plan?->name ?? 'Piano non disponibile' }}</span>
                         </div>
                         @if($currentSubscription->status->value === 'pending')
-                            <p class="mt-1 text-xs text-amber-600">La tua richiesta è in attesa di approvazione. Ti avviseremo non appena verificheremo il pagamento.</p>
+                            @if ($currentSubscription->amount_due !== null)
+                                <p class="mt-1 text-sm text-amber-700">
+                                    {{ __((float) $currentSubscription->amount_due > 0 ? 'subscription.due' : 'subscription.due_nothing', ['price' => \App\Services\DiscountCodes::money((float) $currentSubscription->amount_due)]) }}
+                                    @if ($currentSubscription->discount_percent) {{ __('subscription.due_discount', ['percent' => $currentSubscription->discount_percent]) }} @endif
+                                </p>
+                            @endif
+                            <p class="mt-1 text-xs text-amber-600">{{ $currentSubscription->amount_due !== null && (float) $currentSubscription->amount_due <= 0 ? __('subscription.pending_note_free') : __('subscription.pending_note') }}</p>
                         @elseif($currentSubscription->status->value === 'trial')
                             <p class="mt-1 text-xs text-sky-600">Periodo di prova attivo fino al {{ $currentSubscription->trial_ends_at?->format('d/m/Y') ?? '—' }}.</p>
                         @elseif($currentSubscription->status->value === 'active')
@@ -84,9 +91,20 @@
                 Nessun piano disponibile al momento. Contatta l'amministratore.
             </div>
         @else
-            <div x-data="{ billing: 'monthly' }" class="space-y-8">
+            @php
+                // Il selettore serve solo se si vende sia al mese sia all'anno
+                $kscMonthly = $plans->contains(fn ($p) => $p->priceFor('monthly') > 0);
+                $kscYearly = $plans->contains(fn ($p) => $p->priceFor('yearly') > 0);
+            @endphp
+            @if (request()->filled('codice') && ! $currentSubscription)
+                <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
+                    {{ __('subscription.code_from_link', ['code' => Str::limit(request()->string('codice'), 40, '')]) }}
+                </div>
+            @endif
+            <div x-data="{ billing: '{{ $kscMonthly && ! $kscYearly ? 'monthly' : 'yearly' }}' }" class="space-y-8">
 
                 {{-- Toggle mensile/annuale --}}
+                @if ($kscMonthly && $kscYearly)
                 <div class="flex justify-center">
                     <div class="inline-flex items-center rounded-full border border-white/10 bg-white/10 p-1 shadow-sm">
                         <button type="button"
@@ -104,6 +122,8 @@
                         </button>
                     </div>
                 </div>
+
+                @endif
 
                 {{-- Cards piani --}}
                 <div class="grid gap-6 md:grid-cols-{{ min($plans->count(), 3) }}">
@@ -129,22 +149,17 @@
 
                             {{-- Prezzo --}}
                             <div class="mt-5">
-                                <div x-show="billing === 'monthly'">
-                                    @if((float)$plan->price_monthly === 0.0)
-                                        <span class="text-4xl font-black text-white">Gratuito</span>
-                                    @else
-                                        <span class="text-4xl font-black text-white">€{{ number_format((float)$plan->price_monthly, 0, ',', '.') }}</span>
-                                        <span class="text-white/45">/mese</span>
-                                    @endif
-                                </div>
-                                <div x-show="billing === 'yearly'" x-cloak>
-                                    @if((float)$plan->price_yearly === 0.0)
-                                        <span class="text-4xl font-black text-white">Gratuito</span>
-                                    @else
-                                        <span class="text-4xl font-black text-white">€{{ number_format((float)$plan->price_yearly, 0, ',', '.') }}</span>
-                                        <span class="text-white/45">/anno</span>
-                                    @endif
-                                </div>
+                                @foreach (['monthly', 'yearly'] as $kscPeriod)
+                                    @php $kscBilling = $plan->billingFor($kscPeriod); @endphp
+                                    <div x-show="billing === '{{ $kscPeriod }}'" x-cloak>
+                                        @if ($plan->priceFor($kscBilling) <= 0)
+                                            <span class="text-4xl font-black text-white">{{ __('subscription.free') }}</span>
+                                        @else
+                                            <span class="text-4xl font-black text-white">€{{ number_format($plan->priceFor($kscBilling), fmod($plan->priceFor($kscBilling), 1.0) === 0.0 ? 0 : 2, ',', '.') }}</span>
+                                            <span class="text-white/45">{{ __($kscBilling === 'monthly' ? 'subscription.per_month' : 'subscription.per_year') }}</span>
+                                        @endif
+                                    </div>
+                                @endforeach
                             </div>
 
                             @if($plan->hasTrial())
@@ -182,7 +197,7 @@
                                     </div>
                                 @elseif($canRequest)
                                     <button type="button"
-                                            @click="$dispatch('km:open-request-modal', { plan_id: {{ $plan->id }}, plan_name: '{{ addslashes($plan->name) }}' })"
+                                            @click="$dispatch('km:open-request-modal', { plan_id: {{ $plan->id }}, plan_name: '{{ addslashes($plan->name) }}', yearly: {{ $plan->priceFor('yearly') > 0 ? 'true' : 'false' }}, free: {{ $plan->priceFor('yearly') + $plan->priceFor('monthly') > 0 ? 'false' : 'true' }}, billing: billing })"
                                             class="km-button-primary w-full justify-center">
                                         Richiedi questo piano
                                     </button>
@@ -220,8 +235,8 @@
     </div>
 
     {{-- MODAL: Richiedi piano --}}
-    <div x-data="{ open: false, plan_id: null, plan_name: '' }"
-         @km:open-request-modal.window="open = true; plan_id = $event.detail.plan_id; plan_name = $event.detail.plan_name"
+    <div x-data="kscRequest"
+         @km:open-request-modal.window="start($event.detail)"
          x-show="open"
          x-cloak
          style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:1rem;"
@@ -247,10 +262,21 @@
             <form method="POST" action="{{ route('subscriptions.request') }}" class="space-y-4">
                 @csrf
                 <input type="hidden" name="plan_id" :value="plan_id">
+                <input type="hidden" name="billing" :value="billing">
 
-                <div>
+                <div x-show="yearly">
+                    <label for="ksc-code" class="block text-sm font-medium text-white/80 mb-1">{{ __('subscription.code_label') }} <span class="text-white/45 font-normal">({{ __('subscription.optional') }})</span></label>
+                    <div style="display:flex;gap:.5rem;">
+                        <input id="ksc-code" type="text" name="discount_code" class="km-portal-input" style="text-transform:uppercase;" maxlength="60" autocomplete="off"
+                               x-model="code" :disabled="! yearly" @input="quote = null" @change="check()" @keydown.enter.prevent="check()">
+                        <button type="button" @click="check()" class="km-button-secondary" style="white-space:nowrap;">{{ __('subscription.code_apply') }}</button>
+                    </div>
+                    <p x-show="quote" x-cloak aria-live="polite" style="margin-top:.45rem;font-size:.88rem;font-weight:600;" :style="{ color: quote && quote.ok ? '#b6e27a' : '#fca5a5' }" x-text="quote ? quote.message : ''"></p>
+                </div>
+
+                <div x-show="! nothingToPay">
                     <label class="block text-sm font-medium text-white/80 mb-1">Metodo di pagamento</label>
-                    <select name="payment_method" class="km-portal-input" required>
+                    <select name="payment_method" class="km-portal-input" :required="! nothingToPay" :disabled="nothingToPay">
                         <option value="">Seleziona metodo…</option>
                         <option value="bank_transfer">Bonifico bancario</option>
                         <option value="card">Carta di credito/debito</option>
@@ -259,7 +285,7 @@
                     @error('payment_method') <p class="mt-1 text-xs text-rose-600">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
+                <div x-show="! nothingToPay">
                     <label class="block text-sm font-medium text-white/80 mb-1">Riferimento pagamento <span class="text-white/45 font-normal">(opzionale)</span></label>
                     <input type="text" name="payment_reference" class="km-portal-input"
                            placeholder="es. CRO bonifico, ID transazione PayPal…">
@@ -287,8 +313,38 @@
         </div>
     </div>
 
-    @push('modals')
-    @endpush
+    <script>
+        document.addEventListener('alpine:init', function () {
+            Alpine.data('kscRequest', function () {
+                return {
+                    open: false, plan_id: null, plan_name: '', yearly: true, freePlan: false, billing: 'yearly',
+                    code: @js(Str::limit((string) old('discount_code', request()->string('codice')), 60, '')), quote: null,
+                    get nothingToPay() { return this.freePlan || !! (this.quote && this.quote.ok && this.quote.free); },
+                    start: function (plan) {
+                        this.plan_id = plan.plan_id; this.plan_name = plan.plan_name; this.yearly = plan.yearly;
+                        this.freePlan = plan.free; this.billing = plan.billing; this.quote = null; this.open = true;
+                        if (this.yearly) this.check();
+                    },
+                    check: function () {
+                        var self = this, asked = this.code.trim();
+                        if (! asked) { this.quote = null; return; }
+                        fetch(@js(route('subscriptions.quote')), {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': @js(csrf_token()) },
+                            body: JSON.stringify({ plan_id: this.plan_id, code: asked })
+                        }).then(function (response) {
+                            if (! response.ok) throw new Error();
+                            return response.json();
+                        }).then(function (quote) {
+                            if (self.code.trim() === asked) self.quote = quote;
+                        }).catch(function () {
+                            self.quote = { ok: false, message: @js(__('subscription.code_retry')) };
+                        });
+                    }
+                };
+            });
+        });
+    </script>
 
 </x-app-layout>
         

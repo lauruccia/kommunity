@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Filament\Pages;
+
+use App\Models\Chapter;
+use App\Models\SubscriptionDiscountCode;
+use App\Models\SubscriptionPlan;
+use App\Services\DiscountCodes;
+use BackedEnum;
+use Filament\Notifications\Notification;
+use Filament\Pages\Page;
+use Filament\Support\Icons\Heroicon;
+
+/** Tutti i codici sconto del mese: quelli generali e quelli di ogni Pianeta. Solo admin. */
+class DiscountCodesPage extends Page
+{
+    protected static ?string $slug = 'codici-sconto';
+    protected static ?string $navigationLabel = 'Codici sconto';
+    protected static ?string $title = 'Codici sconto';
+    protected static string|\UnitEnum|null $navigationGroup = 'Abbonamenti';
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedTicket;
+    protected string $view = 'filament.pages.discount-codes';
+
+    public static function canAccess(): bool
+    {
+        return (bool) auth()->user()?->hasAnyRole(['super-admin', 'admin-community']);
+    }
+
+    public function replaceCode(int $id): void
+    {
+        abort_unless(static::canAccess(), 403);
+        $code = app(DiscountCodes::class)->replace(SubscriptionDiscountCode::query()->usable()->findOrFail($id), auth()->user());
+
+        Notification::make()->title('Nuovo codice: ' . $code->code)->body('Quello di prima non funziona più.')->success()->send();
+    }
+
+    protected function getViewData(): array
+    {
+        $chapters = Chapter::query()->where('is_active', true)->orderBy('name')->get();
+
+        return [
+            'chapters' => $chapters->prepend(null),
+            'codes' => app(DiscountCodes::class)->currentFor($chapters, auth()->user()),
+            'plansReady' => SubscriptionPlan::query()->where('is_active', true)->where('price_yearly', '>', 0)->exists(),
+            'yearlyPrice' => DiscountCodes::yearlyPrice(),
+        ];
+    }
+}

@@ -11,6 +11,9 @@ use App\Models\User;
 use App\Models\PlanetLog;
 use App\Models\PlanetRole;
 use App\Models\Profession;
+use App\Models\SubscriptionDiscountCode;
+use App\Models\SubscriptionPlan;
+use App\Services\DiscountCodes;
 use App\Services\PlanetAnnouncements;
 use App\Services\PlanetMembership;
 use App\Services\PlanetReminders;
@@ -36,7 +39,7 @@ use Illuminate\View\View;
  */
 class PlanetAdminController extends Controller
 {
-    public const SECTIONS = ['richieste', 'membri', 'eventi', 'comunicazioni', 'storico', 'impostazioni'];
+    public const SECTIONS = ['richieste', 'membri', 'eventi', 'comunicazioni', 'codici', 'storico', 'impostazioni'];
 
     public function __construct(private readonly PlanetMembership $membership, private readonly PlanetAnnouncements $sender) {}
 
@@ -93,6 +96,11 @@ class PlanetAdminController extends Controller
                     ->orderByRaw('sent_at is null desc')->orderByDesc('sent_at')->orderBy('send_at')->paginate(10),
                 'professions' => $this->memberProfessions($chapter),
                 'professionNames' => Profession::query()->pluck('name', 'id'),
+            ],
+            'codici' => [
+                'codes' => app(DiscountCodes::class)->current($chapter, $user),
+                'plansReady' => SubscriptionPlan::query()->where('is_active', true)->where('price_yearly', '>', 0)->exists(),
+                'yearlyPrice' => DiscountCodes::yearlyPrice(),
             ],
             'storico' => [
                 'logs' => PlanetLog::query()->with(['actor:id,name', 'subject:id,name'])
@@ -381,6 +389,29 @@ class PlanetAdminController extends Controller
         return back()->with('success', __('planet_admin.saved'));
     }
 
+    // ── Codici sconto per l'abbonamento ──────────────────────────────────────
+
+    /** Voce di menu "Codici sconto": apre i codici del Pianeta attivo, o del primo in cui li può vedere. */
+    public function discounts(Request $request): RedirectResponse
+    {
+        $ids = PlanetAccess::chapterIds($request->user(), PlanetAccess::DISCOUNTS);
+        abort_if($ids === [], 403);
+        $active = $request->user()->activePlanetId();
+
+        return redirect()->route('planet-admin.show', [in_array($active, $ids, true) ? $active : $ids[0], 'codici']);
+    }
+
+    public function replaceDiscount(Request $request, Chapter $chapter, SubscriptionDiscountCode $code): RedirectResponse
+    {
+        $this->ensure($request, $chapter, PlanetAccess::DISCOUNTS);
+        // Un doppio clic arriva qui con il codice già sostituito
+        abort_unless($code->chapter_id === $chapter->id && $code->newQuery()->usable()->whereKey($code->id)->exists(), 404);
+
+        $new = app(DiscountCodes::class)->replace($code, $request->user());
+
+        return back()->with('success', __('discount_codes.replaced', ['code' => $new->code]));
+    }
+
     // ── Interni ──────────────────────────────────────────────────────────────
 
     private function ensure(Request $request, Chapter $chapter, string $permission): void
@@ -398,6 +429,7 @@ class PlanetAdminController extends Controller
             'membri' => $can(PlanetAccess::MEMBERS) || $can(PlanetAccess::ROLES),
             'eventi' => $can(PlanetAccess::EVENTS),
             'comunicazioni' => $can(PlanetAccess::ANNOUNCE),
+            'codici' => $can(PlanetAccess::DISCOUNTS),
             'storico' => $can(PlanetAccess::APPROVE) || $can(PlanetAccess::MEMBERS),
             'impostazioni' => $can(PlanetAccess::LIMITS) || $can(PlanetAccess::EDIT),
         ]));

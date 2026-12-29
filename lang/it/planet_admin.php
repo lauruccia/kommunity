@@ -12,6 +12,7 @@ return [
     'tab_membri' => 'Membri',
     'tab_eventi' => 'Eventi',
     'tab_comunicazioni' => 'Comunicazioni',
+    'tab_codici' => 'Codici sconto',
     'tab_impostazioni' => 'Limiti e scheda',
     'full_notice' => 'Il Pianeta è al completo (:occupancy). Chi arriva ora resta in attesa: puoi accettarlo lo stesso.',
     'requests_empty' => 'Nessuna richiesta da valutare.',

@@ -78,6 +78,11 @@ class MemberNavigation
                 'route' => 'planet-admin.index',
                 'active' => 'planet-admin.*',
             ],
+            'discount_codes' => [
+                'label' => 'nav.discount_codes',
+                'route' => 'discount-codes.index',
+                'active' => 'discount-codes.*',
+            ],
             'leader_stats' => [
                 'label' => 'nav.leader_stats',
                 'route' => 'leader-stats.index',
@@ -177,6 +182,12 @@ class MemberNavigation
         $user = auth()->user();
         if ($user && \App\Support\PlanetAccess::chapterIds($user) !== []) {
             $items['planet_admin'] = self::items()['planet_admin'];
+        }
+
+        // Codici sconto: sempre a portata di mano di chi li può dare
+        unset($items['discount_codes']);
+        if ($user && \App\Support\PlanetAccess::chapterIds($user, \App\Support\PlanetAccess::DISCOUNTS) !== []) {
+            $items['discount_codes'] = self::items()['discount_codes'];
         }
 
         if (! array_key_exists('faq', $items)) {
