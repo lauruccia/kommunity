@@ -40,6 +40,10 @@
             </div>
         @endif
 
+        @if ($price)
+            <p>{{ __('application.mail_approved_subscription', ['price' => $price]) }}</p>
+        @endif
+
         <p>{{ __('application.mail_approved_line2') }}</p>
 
         <div class="btn-wrap">

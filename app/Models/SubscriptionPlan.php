@@ -53,15 +53,6 @@ class SubscriptionPlan extends Model
         return $this->plan_type?->includesPage() ?? false;
     }
 
-    /** Periodo davvero in vendita: un piano solo annuale resta annuale anche se si chiede il mensile, e viceversa. */
-    public function billingFor(string $wanted): string
-    {
-        $wanted = $wanted === 'monthly' ? 'monthly' : 'yearly';
-        $other = $wanted === 'monthly' ? 'yearly' : 'monthly';
-
-        return $this->priceFor($wanted) <= 0 && $this->priceFor($other) > 0 ? $other : $wanted;
-    }
-
     public function priceFor(string $billing): float
     {
         return (float) ($billing === 'monthly' ? $this->price_monthly : $this->price_yearly);

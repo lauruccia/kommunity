@@ -7,6 +7,8 @@ use App\Models\ChapterJoinRequest;
 use App\Models\MemberSubscription;
 use App\Models\User;
 use App\Notifications\SubscriptionApprovedNotification;
+use App\Services\Activation;
+use App\Services\DiscountCodes;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Notifications\Notification;
@@ -37,7 +39,7 @@ class PendingApprovalsWidget extends BaseWidget
         return $table
             ->query(
                 MemberSubscription::query()
-                    ->where('status', SubscriptionStatus::Pending)
+                    ->toVerify()
                     ->with(['user', 'plan'])
                     ->latest('requested_at')
                     ->limit(10)
@@ -58,6 +60,10 @@ class PendingApprovalsWidget extends BaseWidget
                     ->label('Piano')
                     ->badge()
                     ->color('info'),
+                TextColumn::make('amount_due')
+                    ->label('Da pagare')
+                    ->formatStateUsing(fn ($state) => DiscountCodes::money((float) $state))
+                    ->placeholder('-'),
                 TextColumn::make('payment_method')
                     ->label('Pagamento')
                     ->formatStateUsing(fn ($state) => $state?->label() ?? '-'),
@@ -83,6 +89,7 @@ class PendingApprovalsWidget extends BaseWidget
                             ->required(),
                         DateTimePicker::make('ends_at')
                             ->label('Scadenza (vuoto = nessuna)')
+                            ->default(fn (MemberSubscription $record) => Activation::endFor($record))
                             ->nullable(),
                     ])
                     ->action(function (MemberSubscription $record, array $data): void {

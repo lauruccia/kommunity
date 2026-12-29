@@ -10,6 +10,7 @@ use App\Filament\Resources\MemberSubscriptions\Pages\ListMemberSubscriptions;
 use App\Models\MemberSubscription;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Services\Activation;
 use App\Services\DiscountCodes;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -184,11 +185,7 @@ class MemberSubscriptionResource extends Resource
                             ->required(),
                         DateTimePicker::make('ends_at')
                             ->label('Scadenza (vuoto = nessuna)')
-                            ->default(fn (MemberSubscription $record) => match ($record->billing) {
-                                'yearly' => now()->addYear(),
-                                'monthly' => now()->addMonth(),
-                                default => null,
-                            })
+                            ->default(fn (MemberSubscription $record) => Activation::endFor($record))
                             ->nullable(),
                         Textarea::make('admin_notes')
                             ->label('Note interne (opzionale)')

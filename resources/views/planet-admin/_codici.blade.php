@@ -31,11 +31,6 @@
                 @if ($plansReady)
                     <a class="kx-btn" href="https://wa.me/?text={{ rawurlencode($messages[$code->id]) }}" target="_blank" rel="noopener">{{ __('discount_codes.whatsapp') }}</a>
                 @endif
-                <form method="POST" action="{{ route('planet-admin.discounts.replace', [$chapter, $code]) }}" style="text-align:center;"
-                      onsubmit="return confirm(@js(__('discount_codes.replace_confirm', ['code' => $code->code])))">
-                    @csrf
-                    <button type="submit" class="kx-muted kx-small" style="background:none;border:0;cursor:pointer;text-decoration:underline;font:inherit;font-size:.82rem;">{{ __('discount_codes.replace') }}</button>
-                </form>
             </div>
         @endforeach
     </div>

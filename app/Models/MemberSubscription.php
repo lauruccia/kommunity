@@ -17,6 +17,22 @@ class MemberSubscription extends Model
         'billing', 'list_price', 'discount_percent', 'amount_due', 'discount_code_id',
     ];
 
+    protected static function booted(): void
+    {
+        // Da qualunque parte arrivi l'attivazione (codice, elenco admin, widget): il profilo si accende
+        static::saved(function (MemberSubscription $subscription): void {
+            if ($subscription->isAccessible()) {
+                app(\App\Services\Activation::class)->started($subscription);
+            }
+        });
+    }
+
+    /** Pagamento dichiarato dal membro, da verificare. */
+    public function scopeToVerify($query)
+    {
+        return $query->where('status', SubscriptionStatus::Pending->value)->whereNotNull('payment_method');
+    }
+
     protected function casts(): array
     {
         return [

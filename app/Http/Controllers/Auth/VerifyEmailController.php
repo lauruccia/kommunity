@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\MemberProfileStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\DiscountCodes;
+use App\Services\Activation;
 use App\Notifications\NewMemberVerifiedNotification;
 use App\Services\ProfileEssentials;
 use Illuminate\Auth\Events\Verified;
@@ -78,9 +78,8 @@ class VerifyEmailController extends Controller
     /** Pagina breve se mancano dati essenziali, altrimenti il profilo completo. */
     private function toProfile(User $user): RedirectResponse
     {
-        // Iscritto con un codice sconto: salvati i dati essenziali si arriva all'abbonamento
-        if ($code = rescue(fn () => app(DiscountCodes::class)->remembered($user))) {
-            session(['url.intended' => route('subscriptions.index', ['codice' => $code->code])]);
+        if (app(Activation::class)->needed($user)) {
+            return redirect()->route('subscriptions.index')->with('success', __('subscription.email_verified'));
         }
 
         return redirect()->to(ProfileEssentials::urlFor($user))
@@ -100,16 +99,19 @@ class VerifyEmailController extends Controller
             try {
                 // Solo profili nuovi: un profilo sospeso (o già attivo) che
                 // riverifica l'email dopo un cambio indirizzo resta com'è.
-                $user->memberProfile()
-                    ->where(fn ($q) => $q->whereNull('status')->orWhereIn('status', [
-                        MemberProfileStatus::Draft->value,
-                        MemberProfileStatus::PendingApproval->value,
-                    ]))
-                    ->update([
-                    'is_active'               => true,
-                    'is_visible_in_directory' => true,
-                    'status'                  => MemberProfileStatus::Active,
-                ]);
+                // Chi deve ancora attivare l'abbonamento diventa visibile in quel momento.
+                if (! app(Activation::class)->needed($user)) {
+                    $user->memberProfile()
+                        ->where(fn ($q) => $q->whereNull('status')->orWhereIn('status', [
+                            MemberProfileStatus::Draft->value,
+                            MemberProfileStatus::PendingApproval->value,
+                        ]))
+                        ->update([
+                        'is_active'               => true,
+                        'is_visible_in_directory' => true,
+                        'status'                  => MemberProfileStatus::Active,
+                    ]);
+                }
             } catch (\Throwable $e) {
                 Log::warning('Auto-approvazione profilo fallita dopo verifica email', [
                     'user_id' => $user->id,

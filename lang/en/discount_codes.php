@@ -4,7 +4,7 @@
 return [
     'title' => 'Discount codes for :month',
     'intro' => 'Every month you find one code here for each discount on the yearly subscription. They are valid until :date, then the new ones appear by themselves.',
-    'approval' => 'Several people can use the same code. Every request, including free ones, is still checked by an admin before it is activated.',
+    'approval' => 'The codes are the same for every Planet and several people can use them. The free one activates the account right away; with the others the rest is paid.',
     'no_plan' => 'The codes can be used once an admin activates a plan with a yearly price.',
     'off' => ':percent% off',
     'free' => 'Free',
@@ -14,9 +14,6 @@ return [
     'copy' => 'Copy code',
     'copied' => 'Copied',
     'whatsapp' => 'Send on WhatsApp',
-    'replace' => 'Change code',
-    'replace_confirm' => 'The code :code will stop working right away and you will get a new one. Continue?',
-    'replaced' => 'The new code is :code. The previous one no longer works.',
     'message' => "Here is your :percent% discount code for the yearly Kommunity subscription: :code\nValid until :date.\nSign up or log in here: :url",
     'message_free' => "Here is your code for a free year of Kommunity subscription: :code\nValid until :date.\nSign up or log in here: :url",
 ];

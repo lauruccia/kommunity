@@ -98,8 +98,8 @@ class PlanetAdminController extends Controller
                 'professionNames' => Profession::query()->pluck('name', 'id'),
             ],
             'codici' => [
-                'codes' => $codes = app(DiscountCodes::class)->current($chapter, $user),
-                'messages' => $codes->mapWithKeys(fn (SubscriptionDiscountCode $code) => [$code->id => app(DiscountCodes::class)->message($code, $user)]),
+                'codes' => $codes = app(DiscountCodes::class)->current($user),
+                'messages' => $codes->mapWithKeys(fn (SubscriptionDiscountCode $code) => [$code->id => app(DiscountCodes::class)->message($code, $user, $chapter)]),
                 'plansReady' => SubscriptionPlan::query()->where('is_active', true)->where('price_yearly', '>', 0)->exists(),
                 'yearlyPrice' => DiscountCodes::yearlyPrice(),
             ],
@@ -400,17 +400,6 @@ class PlanetAdminController extends Controller
         $active = $request->user()->activePlanetId();
 
         return redirect()->route('planet-admin.show', [in_array($active, $ids, true) ? $active : $ids[0], 'codici']);
-    }
-
-    public function replaceDiscount(Request $request, Chapter $chapter, SubscriptionDiscountCode $code): RedirectResponse
-    {
-        $this->ensure($request, $chapter, PlanetAccess::DISCOUNTS);
-        // Un doppio clic arriva qui con il codice già sostituito
-        abort_unless($code->chapter_id === $chapter->id && $code->newQuery()->usable()->whereKey($code->id)->exists(), 404);
-
-        $new = app(DiscountCodes::class)->replace($code, $request->user());
-
-        return back()->with('success', __('discount_codes.replaced', ['code' => $new->code]));
     }
 
     // ── Interni ──────────────────────────────────────────────────────────────

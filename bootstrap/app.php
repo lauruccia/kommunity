@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'onboarding' => \App\Http\Middleware\EnsureOnboardingComplete::class,
+            'activated' => \App\Http\Middleware\EnsureSubscriptionActive::class,
             // Spatie/laravel-permission middleware (registrazione manuale, Laravel 11+)
             'role'             => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission'       => \Spatie\Permission\Middleware\PermissionMiddleware::class,

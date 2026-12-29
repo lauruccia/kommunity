@@ -21,9 +21,11 @@ class ListMemberSubscriptions extends ListRecords
     {
         return [
             'all'      => Tab::make('Tutti'),
-            'pending'  => Tab::make('In attesa')
-                ->modifyQueryUsing(fn ($query) => $query->where('status', SubscriptionStatus::Pending->value))
-                ->badge(\App\Models\MemberSubscription::where('status', SubscriptionStatus::Pending->value)->count()),
+            'pending'  => Tab::make('Pagamento da verificare')
+                ->modifyQueryUsing(fn ($query) => $query->toVerify())
+                ->badge(\App\Models\MemberSubscription::query()->toVerify()->count()),
+            'unpaid'   => Tab::make('Con sconto, non ancora pagato')
+                ->modifyQueryUsing(fn ($query) => $query->where('status', SubscriptionStatus::Pending->value)->whereNull('payment_method')),
             'active'   => Tab::make('Attivi')
                 ->modifyQueryUsing(fn ($query) => $query->whereIn('status', [
                     SubscriptionStatus::Active->value,

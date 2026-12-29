@@ -4,6 +4,8 @@ namespace App\Mail;
 
 use App\Models\MembershipApplication;
 use App\Models\User;
+use App\Services\Activation;
+use App\Services\DiscountCodes;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -41,6 +43,8 @@ class MembershipApprovedMail extends Mailable
                 'application'    => $this->application,
                 'user'           => $this->user,
                 'setPasswordUrl' => $this->setPasswordUrl,
+                // Solo se per entrare serve l'abbonamento
+                'price'          => app(Activation::class)->needed($this->user) ? DiscountCodes::money(app(Activation::class)->yearly()->priceFor('yearly')) : null,
                 'planet'         => $this->application->chapter,
                 'expireMinutes'  => (int) config('auth.passwords.users.expire', 60),
             ],

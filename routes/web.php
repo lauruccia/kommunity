@@ -56,7 +56,7 @@ Route::get('/lingua/{locale}', [LocaleController::class, 'switch'])->name('local
 
 // ── Inviti Pianeta (pubblici: funzionano anche senza login) ───────────────────
 // Link con il codice sconto: iscrizione su invito, oppure abbonamento per chi è già iscritto
-Route::get('/sconto/{code}', [SubscriptionController::class, 'open'])->middleware('throttle:30,1')->name('discount-codes.open');
+Route::get('/sconto/{code}', [SubscriptionController::class, 'open'])->middleware('throttle:30,1,sconto')->name('discount-codes.open');
 Route::get('/invita/{token}', [ChapterInviteController::class, 'show'])->name('chapter.invite');
 Route::post('/invita/{token}/accetta', [ChapterInviteController::class, 'accept'])
     ->middleware('auth')
@@ -146,7 +146,7 @@ Route::get('/card/{slug}/manifest.webmanifest', [CardController::class, 'manifes
 
 // ── Dashboard e onboarding: accessibili senza onboarding completato ─────────
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->middleware('activated')->name('dashboard');
     Route::post('/onboarding/step', [OnboardingController::class, 'saveStep'])->name('onboarding.step');
     Route::post('/onboarding/complete', [OnboardingController::class, 'complete'])->name('onboarding.complete');
     Route::view('/faq', 'faq')->name('faq');
@@ -195,18 +195,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // Abbonamenti: accessibili prima del completamento onboarding
     Route::get('/abbonamento', [SubscriptionController::class, 'index'])->name('subscriptions.index');
     Route::post('/abbonamento', [SubscriptionController::class, 'request'])->middleware('throttle:20,1')->name('subscriptions.request');
-    Route::post('/abbonamento/codice', [SubscriptionController::class, 'quote'])->middleware('throttle:20,1')->name('subscriptions.quote');
+    Route::post('/abbonamento/codice', [SubscriptionController::class, 'applyCode'])->middleware('throttle:20,1')->name('subscriptions.code');
     Route::delete('/abbonamento/{subscription}', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
 
     // ── Chat di gruppo Pianeta (no onboarding required: accesso gestito dal controller) ──
-    Route::get('/pianeta/chat', [PlanetChatController::class, 'redirect'])->name('planet.chat.redirect');
-    Route::get('/pianeta/{chapter}/chat', [PlanetChatController::class, 'show'])->name('planet.chat.show');
-    Route::post('/pianeta/{chapter}/chat', [PlanetChatController::class, 'store'])->name('planet.chat.store');
-    Route::get('/pianeta/{chapter}/chat/poll', [PlanetChatController::class, 'poll'])->name('planet.chat.poll');
+    Route::middleware('activated')->group(function () {
+        Route::get('/pianeta/chat', [PlanetChatController::class, 'redirect'])->name('planet.chat.redirect');
+        Route::get('/pianeta/{chapter}/chat', [PlanetChatController::class, 'show'])->name('planet.chat.show');
+        Route::post('/pianeta/{chapter}/chat', [PlanetChatController::class, 'store'])->name('planet.chat.store');
+        Route::get('/pianeta/{chapter}/chat/poll', [PlanetChatController::class, 'poll'])->name('planet.chat.poll');
+    });
 });
 
 // ── Sezioni riservate: richiede onboarding completato ────────────────────────
-Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
+Route::middleware(['auth', 'verified', 'activated', 'onboarding'])->group(function () {
     // ── Switch Pianeta attivo ─────────────────────────────────────────────
     Route::post('/pianeta/{chapter}/switch', PlanetContextController::class . '@switch')
         ->name('planet.switch');
@@ -358,7 +360,6 @@ Route::middleware(['auth', 'verified', 'onboarding'])->group(function () {
         Route::delete('/membri/{user}', [PlanetAdminController::class, 'removeMember'])->name('members.remove');
         Route::post('/comunicazioni', [PlanetAdminController::class, 'announce'])->middleware('throttle:10,60')->name('announcements.store');
         Route::delete('/comunicazioni/{announcement}', [PlanetAdminController::class, 'destroyAnnouncement'])->name('announcements.destroy');
-        Route::post('/codici/{code}/cambia', [PlanetAdminController::class, 'replaceDiscount'])->middleware('throttle:20,1')->name('discounts.replace');
         Route::patch('/limiti', [PlanetAdminController::class, 'updateLimits'])->name('limits.update');
         Route::patch('/scheda', [PlanetAdminController::class, 'updateDetails'])->name('details.update');
     });

@@ -36,7 +36,7 @@ class StatsOverviewWidget extends BaseWidget
 
         // Abbonamenti attivi
         $activeSubscriptions = MemberSubscription::where('status', SubscriptionStatus::Active)->count();
-        $pendingSubscriptions = MemberSubscription::where('status', SubscriptionStatus::Pending)->count();
+        $pendingSubscriptions = MemberSubscription::query()->toVerify()->count();
 
         // Richieste iscrizione pianeti pendenti
         $pendingJoinRequests = ChapterJoinRequest::where('status', 'pending')->count();

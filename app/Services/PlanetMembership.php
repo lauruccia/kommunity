@@ -359,10 +359,11 @@ class PlanetMembership
             $user->memberProfile()->first()?->updateWithAdminOverride([
                 'phone'            => $application->phone,
                 'profession_other' => $application->profession,
-                // Ammesso e con email verificata: attivo da subito, come chi verifica l'email dopo un invito.
+                // Ammesso e con email verificata: attivo da subito, oppure appena attiva l'abbonamento.
+            ] + (app(Activation::class)->needed($user) ? [] : [
                 'is_active'        => true,
                 'status'           => MemberProfileStatus::Active,
-            ]);
+            ]));
 
             // 3. Iscrizione al Pianeta
             $this->place($user, $chapterId);

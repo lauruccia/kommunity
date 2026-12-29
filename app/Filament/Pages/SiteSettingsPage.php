@@ -3,11 +3,15 @@
 namespace App\Filament\Pages;
 
 use App\Models\SiteSetting;
+use App\Services\Activation;
 use App\Support\MemberNavigation;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\RichEditor;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -42,6 +46,9 @@ class SiteSettingsPage extends Page
             'registration_subheadline' => SiteSetting::get('registration_subheadline', 'Kommunity: la piattaforma che fa crescere il tuo business'),
             'registration_body'        => SiteSetting::get('registration_body'),
             'member_navigation_items'  => MemberNavigation::enabledKeys(),
+            Activation::SINCE          => SiteSetting::get(Activation::SINCE),
+            Activation::OLD_UNTIL      => SiteSetting::get(Activation::OLD_UNTIL),
+            Activation::PAYMENT_INFO   => SiteSetting::get(Activation::PAYMENT_INFO),
         ]);
     }
 
@@ -75,6 +82,27 @@ class SiteSettingsPage extends Page
                             ])
                             ->columnSpanFull(),
                     ]),
+
+                Section::make('Abbonamento')
+                    ->description('Chi deve attivarsi vede solo la pagina dell\'abbonamento finché non paga o inserisce un codice sconto.')
+                    ->schema([
+                        DateTimePicker::make(Activation::SINCE)
+                            ->label('Obbligatorio per chi si iscrive dal')
+                            ->helperText('Vuoto = non obbligatorio per nessuno.')
+                            ->seconds(false),
+
+                        DatePicker::make(Activation::OLD_UNTIL)
+                            ->label('Chi era già iscritto resta attivo fino al')
+                            ->helperText('Vuoto = nessuna richiesta, anche quando finisce l\'anno gratuito.'),
+
+                        Textarea::make(Activation::PAYMENT_INFO)
+                            ->label('Come pagare')
+                            ->helperText('IBAN, intestatario, causale, indirizzo o link PayPal. Il membro lo legge accanto all\'importo.')
+                            ->rows(5)
+                            ->maxLength(2000)
+                            ->columnSpanFull(),
+                    ])
+                    ->columns(2),
 
                 Section::make('Menu area utenti')
                     ->description('Scegli quali voci mostrare nel menu superiore dell’area riservata. Le pagine restano raggiungibili via URL, ma non appaiono nel menu.')
@@ -116,6 +144,9 @@ class SiteSettingsPage extends Page
         SiteSetting::set('registration_headline',    $data['registration_headline'] ?? null);
         SiteSetting::set('registration_subheadline', $data['registration_subheadline'] ?? null);
         SiteSetting::set('registration_body',        $data['registration_body'] ?? null);
+        foreach ([Activation::SINCE, Activation::OLD_UNTIL, Activation::PAYMENT_INFO] as $key) {
+            SiteSetting::set($key, $data[$key] ?? null);
+        }
         SiteSetting::set(
             MemberNavigation::SETTING_KEY,
             json_encode(array_values($data['member_navigation_items'] ?? []))

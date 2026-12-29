@@ -15,6 +15,14 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — Iscrizione e abbonamento più semplici
+- File NUOVI: `app/Services/Activation.php`, `app/Http/Middleware/EnsureSubscriptionActive.php`, migration `2026_12_29_300001_require_subscription_for_new_members`, `abbonamento_nuovi_iscritti.sql`
+- File eliminati: `resources/views/directory/no-subscription.blade.php`
+- File modificati: `DiscountCodes`, `SubscriptionController`, `RegisteredUserController`, `VerifyEmailController`, `PlanetMembership`, `PlanetAdminController`, `DirectoryController`, `MembershipApprovedMail`, `MemberSubscription`, `SubscriptionPlan`, `MemberNavigation`, pagine admin (codici, abbonamenti, impostazioni sito, widget), viste, testi, `routes/web.php`, test
+- Cosa è cambiato: un solo codice al mese per sconto, uguale per tutti i Pianeti. Il codice si scrive già nella registrazione. Chi si iscrive da ora si attiva pagando (un admin verifica) o con un codice; il 100% attiva subito. I candidati lo fanno solo dopo l'ammissione. Fino ad allora il membro vede solo la pagina dell'abbonamento e non compare in K-Members. Chi era già iscritto ha un anno gratuito già attivo, senza notifiche, e non vede la voce Abbonamento; dopo l'anno non succede nulla finché un admin non mette una data in Impostazioni sito, dove si scrivono anche le istruzioni di pagamento.
+- Motivazione: richiesta di Laura
+- SQL eseguito: DA ESEGUIRE `abbonamento_nuovi_iscritti.sql`
+
 ## 2026-12-29 — Il link del codice sconto porta all'iscrizione
 - File modificati: `DiscountCodes`, `SubscriptionController`, `RegisteredUserController`, `VerifyEmailController`, `PlanetAdminController`, `DiscountCodesPage`, viste `auth/register`, `subscriptions/index`, `planet-admin/_codici`, `filament/pages/discount-codes`, `routes/web.php`, testi, test
 - Cosa è cambiato: il link mandato su WhatsApp è `/sconto/{codice}?da={referral}`. Chi non è iscritto va alla registrazione su invito, nel Pianeta del codice, e ritrova il codice nell'abbonamento anche se conferma l'email da un altro browser. Chi è iscritto va all'abbonamento. Prima finiva al login.

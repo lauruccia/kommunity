@@ -9,32 +9,31 @@
         .dc-link{font-size:.8rem;text-decoration:underline;opacity:.75;cursor:pointer}
     </style>
 
-    @unless ($plansReady)
-        <x-filament::section>
-            Non c'è ancora un piano attivo con il prezzo annuale, quindi i codici non si possono usare. Il prezzo si imposta in
-            <a href="{{ \App\Filament\Resources\SubscriptionPlans\SubscriptionPlanResource::getUrl() }}" style="text-decoration:underline;">Piani abbonamento</a>.
-            Attenzione: da quando un piano è attivo, K-Members si apre solo a chi ha un abbonamento.
+    @if (! $plansReady || ! $required || ! $paymentInfo)
+        <x-filament::section heading="Da sistemare">
+            <ul style="display:grid;gap:.5rem;">
+                @unless ($plansReady)<li>Non c'è un piano attivo con il prezzo annuale, quindi i codici non si possono usare: impostalo in <a href="{{ \App\Filament\Resources\SubscriptionPlans\SubscriptionPlanResource::getUrl() }}" style="text-decoration:underline;">Piani abbonamento</a>.</li>@endunless
+                @unless ($required)<li>L'abbonamento non è ancora obbligatorio per i nuovi iscritti: scegli da quando in <a href="{{ \App\Filament\Pages\SiteSettingsPage::getUrl() }}" style="text-decoration:underline;">Impostazioni sito</a>.</li>@endunless
+                @unless ($paymentInfo)<li>Mancano le istruzioni per pagare (IBAN, PayPal): scrivile in <a href="{{ \App\Filament\Pages\SiteSettingsPage::getUrl() }}" style="text-decoration:underline;">Impostazioni sito</a>.</li>@endunless
+            </ul>
         </x-filament::section>
-    @endunless
+    @endif
 
-    @foreach ($chapters as $chapter)
-        <x-filament::section wire:key="dc-{{ $chapter?->id ?? 0 }}" :heading="$chapter?->name ?? 'Kommunity (codici generali)'"
-            :description="$chapter ? null : 'Da dare a chi non fa capo a un Pianeta. Li vedono solo gli admin.'">
-            <div class="dc-grid">
-                @foreach ($codes[$chapter?->id ?? 0] as $code)
-                    <div class="dc-item" wire:key="dc-code-{{ $code->id }}">
-                        <strong>{{ $code->percent === 100 ? 'Gratis (100%)' : 'Sconto ' . $code->percent . '%' }}</strong>
-                        @if ($yearlyPrice)<span class="dc-soft">Da pagare: {{ \App\Services\DiscountCodes::money(\App\Services\DiscountCodes::discounted($yearlyPrice, $code->percent)) }}</span>@endif
-                        <span class="dc-code">{{ $code->code }}</span>
-                        <span class="dc-soft">{{ trans_choice('discount_codes.uses', $code->uses_count, [], 'it') }}</span>
-                        <button type="button" class="dc-copy" data-kdc-copy="{{ $code->code }}" data-done="Copiato">Copia codice</button>
-                        @if ($plansReady)<a class="dc-link" style="text-align:center;" href="https://wa.me/?text={{ rawurlencode($message($code)) }}" target="_blank" rel="noopener">Manda su WhatsApp</a>@endif
-                        <button type="button" class="dc-link" wire:click="replaceCode({{ $code->id }})"
-                            wire:confirm="Il codice {{ $code->code }} smetterà subito di funzionare e ne avrai uno nuovo. Continuare?">Cambia codice</button>
-                    </div>
-                @endforeach
-            </div>
-        </x-filament::section>
-    @endforeach
+    <x-filament::section :heading="'Codici di ' . now()->locale('it')->translatedFormat('F Y')" :description="'Valgono fino al ' . $codes->first()->expiresAt()->format('d/m/Y') . ', poi i nuovi compaiono da soli.'">
+        <div class="dc-grid">
+            @foreach ($codes as $code)
+                <div class="dc-item" wire:key="dc-code-{{ $code->id }}">
+                    <strong>{{ $code->percent === 100 ? 'Gratis (100%)' : 'Sconto ' . $code->percent . '%' }}</strong>
+                    @if ($yearlyPrice)<span class="dc-soft">Da pagare: {{ \App\Services\DiscountCodes::money(\App\Services\DiscountCodes::discounted($yearlyPrice, $code->percent)) }}</span>@endif
+                    <span class="dc-code">{{ $code->code }}</span>
+                    <span class="dc-soft">{{ trans_choice('discount_codes.uses', $code->uses_count, [], 'it') }}</span>
+                    <button type="button" class="dc-copy" data-kdc-copy="{{ $code->code }}" data-done="Copiato">Copia codice</button>
+                    @if ($plansReady)<a class="dc-link" style="text-align:center;" href="https://wa.me/?text={{ rawurlencode($message($code)) }}" target="_blank" rel="noopener">Manda su WhatsApp</a>@endif
+                    <button type="button" class="dc-link" wire:click="replaceCode({{ $code->id }})"
+                        wire:confirm="Il codice {{ $code->code }} smetterà subito di funzionare per tutti i Pianeti e ne avrai uno nuovo. Continuare?">Cambia codice</button>
+                </div>
+            @endforeach
+        </div>
+    </x-filament::section>
     @include('partials.copy-discount-code')
 </x-filament-panels::page>

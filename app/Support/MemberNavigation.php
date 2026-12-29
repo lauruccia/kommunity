@@ -145,10 +145,18 @@ class MemberNavigation
      */
     public static function visibleItems(bool $hasActiveSubscriptionPlans = true): array
     {
+        // Account da attivare: le altre sezioni riporterebbero comunque all'abbonamento
+        $activation = app(\App\Services\Activation::class);
+        if ($activation->needed(auth()->user())) {
+            return array_intersect_key(self::items(), array_flip(['subscription', 'faq']));
+        }
+
         $enabledKeys = self::enabledKeys();
 
         $items = collect(self::items())
             ->only($enabledKeys)
+            // Chi era iscritto prima dell'obbligo non deve vedere nulla dell'abbonamento
+            ->except($activation->isEarlier(auth()->user()) ? ['subscription'] : [])
             ->reject(fn (array $item): bool => ($item['requires_subscription_plans'] ?? false) && ! $hasActiveSubscriptionPlans)
             ->reject(fn (array $item): bool => isset($item['requires_feature']) && ! \App\Services\Features::enabled($item['requires_feature']))
             ->all();

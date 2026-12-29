@@ -2,16 +2,17 @@
 
 namespace App\Filament\Pages;
 
-use App\Models\Chapter;
 use App\Models\SubscriptionDiscountCode;
 use App\Models\SubscriptionPlan;
+use App\Models\SiteSetting;
+use App\Services\Activation;
 use App\Services\DiscountCodes;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 
-/** Tutti i codici sconto del mese: quelli generali e quelli di ogni Pianeta. Solo admin. */
+/** I codici sconto del mese, gli stessi che vedono i leader. Solo admin. */
 class DiscountCodesPage extends Page
 {
     protected static ?string $slug = 'codici-sconto';
@@ -36,13 +37,12 @@ class DiscountCodesPage extends Page
 
     protected function getViewData(): array
     {
-        $chapters = Chapter::query()->where('is_active', true)->orderBy('name')->get();
-
         return [
-            'chapters' => $chapters->prepend(null),
-            'codes' => app(DiscountCodes::class)->currentFor($chapters, auth()->user()),
+            'codes' => app(DiscountCodes::class)->current(auth()->user()),
             'message' => fn (SubscriptionDiscountCode $code) => app(DiscountCodes::class)->message($code, auth()->user()),
             'plansReady' => SubscriptionPlan::query()->where('is_active', true)->where('price_yearly', '>', 0)->exists(),
+            'required' => filled(SiteSetting::get(Activation::SINCE)),
+            'paymentInfo' => filled(SiteSetting::get(Activation::PAYMENT_INFO)),
             'yearlyPrice' => DiscountCodes::yearlyPrice(),
         ];
     }

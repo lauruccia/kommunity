@@ -8,6 +8,7 @@ use App\Models\Chapter;
 use App\Models\ChapterInvitation;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\Activation;
 use App\Services\DiscountCodes;
 use App\Services\Features;
 use App\Services\KMatch\GiftGuests;
@@ -128,6 +129,8 @@ class RegisteredUserController extends Controller
             'invitationPlanet'  => $chapterInvitation?->chapter?->name ?? $invitationPlanet ?? $referralPlanetName,
             'chapterInvitation' => $chapterInvitation,
             'gift'              => $gift,
+            // Il campo compare solo se c'è un abbonamento annuale da scontare
+            'askDiscountCode'   => app(Activation::class)->yearly() !== null,
             'discountCode'      => app(DiscountCodes::class)->find(session('discount_code')),
         ]);
     }
@@ -161,6 +164,11 @@ class RegisteredUserController extends Controller
             'phone' => ['required', 'string', 'max:30', 'regex:/^[0-9+().\s-]{6,30}$/'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
             'invited_by_name' => ['required', 'string', 'max:255', 'regex:/^\S+\s+\S+.*$/'],
+            'discount_code' => ['nullable', 'string', 'max:60', function (string $field, mixed $value, \Closure $fail): void {
+                if (! app(DiscountCodes::class)->find($value)) {
+                    $fail(__('subscription.register_code_invalid'));
+                }
+            }],
             'referral_code' => ['nullable', 'string', 'exists:users,referral_code'],
             ...Statute::rules($statutePage),
         ], [
@@ -253,8 +261,11 @@ class RegisteredUserController extends Controller
             rescue(fn () => app(GiftGuests::class)->joined($gift, $user));
         }
 
-        // Codice sconto del link: lo ritrova nell'abbonamento dopo aver confermato l'email
-        rescue(fn () => app(DiscountCodes::class)->remember($user, $request->session()->pull('discount_code')));
+        // Codice sconto: applicato subito. Quello gratuito attiva l'abbonamento, gli altri fissano il prezzo.
+        $request->session()->forget('discount_code');
+        if ($code = app(DiscountCodes::class)->find($request->input('discount_code'))) {
+            rescue(fn () => app(Activation::class)->applyCode($user, $code));
+        }
 
         event(new Registered($user));
 

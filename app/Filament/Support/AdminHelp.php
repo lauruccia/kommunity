@@ -24,14 +24,15 @@ class AdminHelp
             'Parti da qui per vedere cosa aspetta una tua risposta.',
         ],
         SiteSettingsPage::class => [
-            'I testi della pagina di registrazione e le voci del menu dei membri.',
+            'I testi della pagina di registrazione, le regole dell\'abbonamento e le voci del menu dei membri.',
+            'In "Abbonamento" decidi da quando è obbligatorio per i nuovi iscritti, fino a quando resta gratis per chi c\'era già e scrivi come pagare.',
             'Una voce tolta dal menu sparisce solo da lì: la pagina resta raggiungibile dal suo indirizzo.',
         ],
 
         DiscountCodesPage::class => [
-            'I codici sconto del mese per l\'abbonamento annuale: 25%, 50%, 75% e 100%, generali e di ogni Pianeta.',
+            'I codici sconto del mese per l\'abbonamento annuale: 25%, 50%, 75% e 100%. Sono gli stessi per tutti i Pianeti e li vedono anche i leader.',
             'Ogni mese i codici nuovi compaiono da soli e quelli vecchi scadono. Lo stesso codice può essere usato da più persone.',
-            'I leader vedono solo i codici del proprio Pianeta, da Gestione Pianeta › Codici sconto. Il permesso si toglie in Pianeti › Leader.',
+            'Il codice del 100% attiva subito l\'abbonamento, senza la tua approvazione: ricevi un avviso ogni volta. Con gli altri la persona paga il resto e tu verifichi.',
             '"Cambia codice" serve se un codice è finito in giro: quello vecchio smette subito di funzionare.',
         ],
         FeatureUsagePage::class => [
@@ -158,7 +159,7 @@ class AdminHelp
         R\MemberSubscriptions\MemberSubscriptionResource::class => [
             'Gli abbonamenti dei singoli membri, con stato, pagamento e scadenza.',
             'In "Da pagare" c\'è l\'importo già scontato, con il codice usato.',
-            'Nella scheda "In attesa" ci sono le richieste da approvare: controlla prima il pagamento.',
+            'Nella scheda "Pagamento da verificare" c\'è chi dice di aver pagato: controlla l\'importo e approva.',
             '"Avvia prova" dà un periodo gratuito fino alla data che scegli.',
         ],
 

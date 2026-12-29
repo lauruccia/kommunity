@@ -53,8 +53,6 @@
 
             @if (session('error'))
                 <p class="mb-5 text-sm" role="alert" style="color:#fde68a;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.1);border-radius:.9rem;padding:.8rem 1rem;">{{ session('error') }}</p>
-            @elseif ($discountCode ?? null)
-                <p class="mb-5 text-sm" style="color:#d7ecb8;border:1px solid rgba(139,197,63,.5);background:rgba(139,197,63,.12);border-radius:.9rem;padding:.8rem 1rem;">{{ __($discountCode->percent === 100 ? 'subscription.register_code_free' : 'subscription.register_code', ['code' => $discountCode->code, 'percent' => $discountCode->percent]) }}</p>
             @endif
 
             <form method="POST" action="{{ route('register') }}" class="space-y-4">
@@ -91,6 +89,15 @@
                     @endif
                     <x-input-error :messages="$errors->get('invited_by_name')" class="mt-2" />
                 </div>
+
+                @if ($askDiscountCode ?? false)
+                    <div>
+                        <x-input-label for="discount_code" :value="__('subscription.register_code_label')" />
+                        <x-text-input id="discount_code" class="km-portal-input mt-1 block w-full" style="text-transform:uppercase;" type="text" name="discount_code" :value="old('discount_code', $discountCode?->code ?? '')" maxlength="60" autocomplete="off" />
+                        <p class="mt-1.5 text-xs text-white/50">{{ $discountCode ? __($discountCode->percent === 100 ? 'subscription.register_code_free' : 'subscription.register_code', ['percent' => $discountCode->percent]) : __('subscription.register_code_help') }}</p>
+                        <x-input-error :messages="$errors->get('discount_code')" class="mt-2" />
+                    </div>
+                @endif
 
                 @if(filled($referralCode ?? null))
                     <input type="hidden" name="referral_code" value="{{ $referralCode }}">

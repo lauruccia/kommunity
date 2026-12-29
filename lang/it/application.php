@@ -77,6 +77,7 @@ return [
     'mail_approved_greeting' => 'Ciao :name,',
     'mail_approved_line1'    => 'abbiamo il piacere di comunicarti che la tua candidatura è stata approvata: da oggi fai parte di Kommunity.',
     'mail_approved_planet'   => 'Sei stato ammesso nel Pianeta :planet.',
+    'mail_approved_subscription' => 'Per entrare attivi l\'abbonamento: :price all\'anno. Se hai un codice sconto lo inserisci al primo accesso.',
     'mail_approved_line2'    => 'Per attivare il tuo account imposta ora la tua password personale:',
     'mail_approved_button'   => 'Imposta la password ed entra',
     'mail_approved_expiry'   => 'Per sicurezza il link scade dopo :minutes minuti. Se è scaduto, vai su ":forgot" nella pagina di accesso e inserisci questa email per riceverne uno nuovo.',
