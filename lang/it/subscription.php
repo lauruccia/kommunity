@@ -59,4 +59,8 @@ return [
     'due_nothing' => "Non devi pagare nulla",
     'due_discount' => "(sconto del :percent%)",
     'pending_note_free' => "La tua richiesta è in attesa di approvazione. Ti avviseremo appena sarà attiva.",
+    'link_invalid' => "Il link non è più valido. Chiedine uno nuovo a chi te lo ha mandato.",
+    'link_code_expired' => "Il codice sconto del link non è più valido. Puoi iscriverti lo stesso e chiedere il codice di questo mese a chi ti ha invitato.",
+    'register_code' => "Hai il codice :code: sconto del :percent% sull'abbonamento annuale. Dopo l'iscrizione lo trovi già inserito.",
+    'register_code_free' => "Hai il codice :code: un anno di abbonamento gratis. Dopo l'iscrizione lo trovi già inserito.",
 ];

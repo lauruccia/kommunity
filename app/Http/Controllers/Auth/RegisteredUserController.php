@@ -8,6 +8,7 @@ use App\Models\Chapter;
 use App\Models\ChapterInvitation;
 use App\Models\MemberProfile;
 use App\Models\User;
+use App\Services\DiscountCodes;
 use App\Services\Features;
 use App\Services\KMatch\GiftGuests;
 use App\Services\KMatch\GiftMeetings;
@@ -127,6 +128,7 @@ class RegisteredUserController extends Controller
             'invitationPlanet'  => $chapterInvitation?->chapter?->name ?? $invitationPlanet ?? $referralPlanetName,
             'chapterInvitation' => $chapterInvitation,
             'gift'              => $gift,
+            'discountCode'      => app(DiscountCodes::class)->find(session('discount_code')),
         ]);
     }
 
@@ -250,6 +252,9 @@ class RegisteredUserController extends Controller
             // Non deve mai bloccare una registrazione
             rescue(fn () => app(GiftGuests::class)->joined($gift, $user));
         }
+
+        // Codice sconto del link: lo ritrova nell'abbonamento dopo aver confermato l'email
+        rescue(fn () => app(DiscountCodes::class)->remember($user, $request->session()->pull('discount_code')));
 
         event(new Registered($user));
 

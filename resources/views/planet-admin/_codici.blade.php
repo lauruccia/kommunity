@@ -14,12 +14,6 @@
 
     <div class="kdc-grid">
         @foreach ($codes as $code)
-            @php
-                $kdcText = __($code->percent === 100 ? 'discount_codes.message_free' : 'discount_codes.message', [
-                    'percent' => $code->percent, 'code' => $code->code, 'date' => $code->expiresAt()->format('d/m/Y'),
-                    'url' => route('subscriptions.index', ['codice' => $code->code]),
-                ]);
-            @endphp
             <div class="kdc-card">
                 <div style="display:grid;gap:.5rem;justify-items:start;">
                     <strong style="font-size:1.15rem;">{{ $code->percent === 100 ? __('discount_codes.free') : __('discount_codes.off', ['percent' => $code->percent]) }}</strong>
@@ -35,7 +29,7 @@
                 <div class="kdc-code">{{ $code->code }}</div>
                 <button type="button" class="kx-btn kx-btn-primary" data-kdc-copy="{{ $code->code }}" data-done="{{ __('discount_codes.copied') }}">{{ __('discount_codes.copy') }}</button>
                 @if ($plansReady)
-                    <a class="kx-btn" href="https://wa.me/?text={{ rawurlencode($kdcText) }}" target="_blank" rel="noopener">{{ __('discount_codes.whatsapp') }}</a>
+                    <a class="kx-btn" href="https://wa.me/?text={{ rawurlencode($messages[$code->id]) }}" target="_blank" rel="noopener">{{ __('discount_codes.whatsapp') }}</a>
                 @endif
                 <form method="POST" action="{{ route('planet-admin.discounts.replace', [$chapter, $code]) }}" style="text-align:center;"
                       onsubmit="return confirm(@js(__('discount_codes.replace_confirm', ['code' => $code->code])))">

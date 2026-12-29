@@ -17,6 +17,6 @@ return [
     'replace' => 'Cambia codice',
     'replace_confirm' => 'Il codice :code smetterà subito di funzionare e ne avrai uno nuovo. Continuare?',
     'replaced' => 'Il nuovo codice è :code. Quello di prima non funziona più.',
-    'message' => "Ecco il tuo codice sconto del :percent% per l'abbonamento annuale a Kommunity: :code\nVale fino al :date.\nUsalo qui: :url",
-    'message_free' => "Ecco il tuo codice per avere gratis un anno di abbonamento a Kommunity: :code\nVale fino al :date.\nUsalo qui: :url",
+    'message' => "Ecco il tuo codice sconto del :percent% per l'abbonamento annuale a Kommunity: :code\nVale fino al :date.\nIscriviti o accedi da qui: :url",
+    'message_free' => "Ecco il tuo codice per avere gratis un anno di abbonamento a Kommunity: :code\nVale fino al :date.\nIscriviti o accedi da qui: :url",
 ];

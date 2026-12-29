@@ -28,6 +28,7 @@
                         <span class="dc-code">{{ $code->code }}</span>
                         <span class="dc-soft">{{ trans_choice('discount_codes.uses', $code->uses_count, [], 'it') }}</span>
                         <button type="button" class="dc-copy" data-kdc-copy="{{ $code->code }}" data-done="Copiato">Copia codice</button>
+                        @if ($plansReady)<a class="dc-link" style="text-align:center;" href="https://wa.me/?text={{ rawurlencode($message($code)) }}" target="_blank" rel="noopener">Manda su WhatsApp</a>@endif
                         <button type="button" class="dc-link" wire:click="replaceCode({{ $code->id }})"
                             wire:confirm="Il codice {{ $code->code }} smetterà subito di funzionare e ne avrai uno nuovo. Continuare?">Cambia codice</button>
                     </div>

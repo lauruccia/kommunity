@@ -6,7 +6,9 @@ use App\Models\Chapter;
 use App\Models\SubscriptionDiscountCode;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
+use App\Support\PlanetLeaders;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -67,6 +69,51 @@ class DiscountCodes
         $code = Str::upper(preg_replace('/\s+/u', '', (string) $input));
 
         return $code === '' ? null : SubscriptionDiscountCode::query()->usable()->where('code', $code)->first();
+    }
+
+    /** Messaggio da mandare, con il link che porta all'iscrizione (o all'abbonamento, se si è già iscritti). */
+    public function message(SubscriptionDiscountCode $code, User $sender): string
+    {
+        return __($code->percent === 100 ? 'discount_codes.message_free' : 'discount_codes.message', [
+            'percent' => $code->percent,
+            'code' => $code->code,
+            'date' => $code->expiresAt()->format('d/m/Y'),
+            'url' => route('discount-codes.open', ['code' => $code->code, 'da' => $sender->ensureReferralCode()]),
+        ]);
+    }
+
+    /**
+     * Link d'invito per chi apre il codice senza essere iscritto. Invita chi ha mandato il link; se non
+     * fa parte del Pianeta del codice (es. un admin) invita un leader, così si entra nel Pianeta giusto.
+     */
+    public function registerUrl(?SubscriptionDiscountCode $code, ?string $referral): ?string
+    {
+        $sender = filled($referral) ? User::query()->where('referral_code', $referral)->first() : null;
+        $chapter = $code?->chapter;
+        if (! $chapter) {
+            return $sender ? route('register', ['ref' => $sender->referral_code]) : null;
+        }
+
+        $inviter = PlanetLeaders::usersOf($chapter)->prepend($sender)->filter()
+            ->first(fn (User $user) => $chapter->hasActiveMember($user->id));
+        if ($inviter) {
+            return route('register', ['ref' => $inviter->ensureReferralCode(), 'planet' => $chapter->slug]);
+        }
+
+        return $sender ? route('register', ['ref' => $sender->referral_code]) : null;
+    }
+
+    /** Il codice con cui ci si è iscritti: l'email di conferma si apre spesso in un altro browser. */
+    public function remember(User $user, ?string $input): void
+    {
+        if ($code = $this->find($input)) {
+            Cache::put('discount_code.user.' . $user->id, $code->code, $code->expiresAt());
+        }
+    }
+
+    public function remembered(User $user): ?SubscriptionDiscountCode
+    {
+        return $this->find(Cache::get('discount_code.user.' . $user->id));
     }
 
     public static function discounted(float $price, int $percent): float

@@ -55,6 +55,8 @@ Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
 Route::get('/lingua/{locale}', [LocaleController::class, 'switch'])->name('locale.switch');
 
 // ── Inviti Pianeta (pubblici: funzionano anche senza login) ───────────────────
+// Link con il codice sconto: iscrizione su invito, oppure abbonamento per chi è già iscritto
+Route::get('/sconto/{code}', [SubscriptionController::class, 'open'])->middleware('throttle:30,1')->name('discount-codes.open');
 Route::get('/invita/{token}', [ChapterInviteController::class, 'show'])->name('chapter.invite');
 Route::post('/invita/{token}/accetta', [ChapterInviteController::class, 'accept'])
     ->middleware('auth')

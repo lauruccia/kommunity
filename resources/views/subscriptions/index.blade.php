@@ -96,9 +96,9 @@
                 $kscMonthly = $plans->contains(fn ($p) => $p->priceFor('monthly') > 0);
                 $kscYearly = $plans->contains(fn ($p) => $p->priceFor('yearly') > 0);
             @endphp
-            @if (request()->filled('codice') && ! $currentSubscription)
+            @if (filled($discountCode) && ! $currentSubscription)
                 <div class="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-800">
-                    {{ __('subscription.code_from_link', ['code' => Str::limit(request()->string('codice'), 40, '')]) }}
+                    {{ __('subscription.code_from_link', ['code' => $discountCode]) }}
                 </div>
             @endif
             <div x-data="{ billing: '{{ $kscMonthly && ! $kscYearly ? 'monthly' : 'yearly' }}' }" class="space-y-8">
@@ -318,7 +318,7 @@
             Alpine.data('kscRequest', function () {
                 return {
                     open: false, plan_id: null, plan_name: '', yearly: true, freePlan: false, billing: 'yearly',
-                    code: @js(Str::limit((string) old('discount_code', request()->string('codice')), 60, '')), quote: null,
+                    code: @js((string) old('discount_code', $discountCode)), quote: null,
                     get nothingToPay() { return this.freePlan || !! (this.quote && this.quote.ok && this.quote.free); },
                     start: function (plan) {
                         this.plan_id = plan.plan_id; this.plan_name = plan.plan_name; this.yearly = plan.yearly;

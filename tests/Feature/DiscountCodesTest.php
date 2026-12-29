@@ -170,4 +170,62 @@ class DiscountCodesTest extends PlanetAdminTestCase
         $migration->up();
         $this->assertContains(PlanetAccess::DISCOUNTS, json_decode(DB::table('chapter_leaders')->where('user_id', $this->leader->id)->value('permissions'), true));
     }
+
+    private function shared(SubscriptionDiscountCode $code, \App\Models\User $sender): string
+    {
+        return route('discount-codes.open', ['code' => $code->code, 'da' => $sender->ensureReferralCode()]);
+    }
+
+    public function test_shared_link_takes_a_new_person_from_registration_to_the_subscription(): void
+    {
+        $this->plan();
+        $code = $this->code(50);
+        $link = $this->shared($code, $this->leader);
+        $this->actingAs($this->leader)->get(route('planet-admin.show', [$this->planet, 'codici']))->assertSee(rawurlencode($link));
+        auth()->logout();
+
+        $register = $this->get($link)->assertRedirect(route('register', ['ref' => $this->leader->referral_code, 'planet' => 'milano']))->headers->get('Location');
+        $this->get($register)->assertOk()->assertSee($code->code)->assertSee('sconto del 50%');
+        $this->post(route('register'), [
+            'name' => 'Nina Nuova', 'email' => 'nina@example.com', 'phone' => '+39 333 1234567', 'invited_by_name' => 'Leo Leader',
+            'referral_code' => $this->leader->referral_code, 'password' => 'Password-123!', 'password_confirmation' => 'Password-123!',
+        ])->assertSessionHasNoErrors();
+        $nina = \App\Models\User::query()->where('email', 'nina@example.com')->firstOrFail();
+        $this->assertTrue($this->planet->hasActiveMember($nina->id));
+
+        // L'email di conferma aperta in un altro browser: sessione nuova
+        auth()->logout();
+        $this->flushSession();
+        $this->get(\Illuminate\Support\Facades\URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $nina->id, 'hash' => sha1($nina->email)]))
+            ->assertSessionHas('url.intended', route('subscriptions.index', ['codice' => $code->code]));
+        $this->actingAs($nina->fresh())->get(route('subscriptions.index'))->assertOk()->assertSee($code->code);
+    }
+
+    public function test_shared_link_for_members_goes_to_the_subscription_also_after_login(): void
+    {
+        $this->plan();
+        $link = $this->shared($code = $this->code(25), $this->leader);
+        $target = route('subscriptions.index', ['codice' => $code->code]);
+        $member = $this->member('Mia Membro');
+        $this->get($link);
+        $this->post(route('login'), ['email' => $member->email, 'password' => 'password'])->assertRedirect($target);
+        $this->get($link)->assertRedirect($target);
+    }
+
+    public function test_link_sent_by_an_admin_leads_into_the_planet_of_the_code(): void
+    {
+        $code = $this->code(75);
+        $this->get($this->shared($code, $this->admin))->assertRedirect(route('register', ['ref' => $this->leader->ensureReferralCode(), 'planet' => 'milano']));
+        $general = app(DiscountCodes::class)->current(null)->first();
+        $this->get($this->shared($general, $this->admin))->assertRedirect(route('register', ['ref' => $this->admin->ensureReferralCode()]));
+    }
+
+    public function test_link_with_an_expired_code_still_invites_but_without_discount(): void
+    {
+        $link = $this->shared($this->code(100), $this->leader);
+        $this->travelTo(now()->addMonthNoOverflow());
+        $register = $this->get($link)->assertRedirect()->headers->get('Location');
+        $this->get($register)->assertOk()->assertSee('non è più valido');
+        $this->get(route('discount-codes.open', ['code' => 'INVENTATO']))->assertRedirect(route('login'))->assertSessionHas('error');
+    }
 }

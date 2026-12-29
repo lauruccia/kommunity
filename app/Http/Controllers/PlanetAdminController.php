@@ -98,7 +98,8 @@ class PlanetAdminController extends Controller
                 'professionNames' => Profession::query()->pluck('name', 'id'),
             ],
             'codici' => [
-                'codes' => app(DiscountCodes::class)->current($chapter, $user),
+                'codes' => $codes = app(DiscountCodes::class)->current($chapter, $user),
+                'messages' => $codes->mapWithKeys(fn (SubscriptionDiscountCode $code) => [$code->id => app(DiscountCodes::class)->message($code, $user)]),
                 'plansReady' => SubscriptionPlan::query()->where('is_active', true)->where('price_yearly', '>', 0)->exists(),
                 'yearlyPrice' => DiscountCodes::yearlyPrice(),
             ],

@@ -51,6 +51,12 @@
                 <p class="mb-5 text-sm" style="color:#d7ecb8;border:1px solid rgba(139,197,63,.5);background:rgba(139,197,63,.12);border-radius:.9rem;padding:.8rem 1rem;">{{ $gift->meeting_at ? __('gift_guest.register_meeting', ['member' => $gift->member?->name]) : __('gift_guest.register_plain') }}</p>
             @endif
 
+            @if (session('error'))
+                <p class="mb-5 text-sm" role="alert" style="color:#fde68a;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.1);border-radius:.9rem;padding:.8rem 1rem;">{{ session('error') }}</p>
+            @elseif ($discountCode ?? null)
+                <p class="mb-5 text-sm" style="color:#d7ecb8;border:1px solid rgba(139,197,63,.5);background:rgba(139,197,63,.12);border-radius:.9rem;padding:.8rem 1rem;">{{ __($discountCode->percent === 100 ? 'subscription.register_code_free' : 'subscription.register_code', ['code' => $discountCode->code, 'percent' => $discountCode->percent]) }}</p>
+            @endif
+
             <form method="POST" action="{{ route('register') }}" class="space-y-4">
                 @csrf
 

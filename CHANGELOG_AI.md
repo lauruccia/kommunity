@@ -15,6 +15,11 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — Il link del codice sconto porta all'iscrizione
+- File modificati: `DiscountCodes`, `SubscriptionController`, `RegisteredUserController`, `VerifyEmailController`, `PlanetAdminController`, `DiscountCodesPage`, viste `auth/register`, `subscriptions/index`, `planet-admin/_codici`, `filament/pages/discount-codes`, `routes/web.php`, testi, test
+- Cosa è cambiato: il link mandato su WhatsApp è `/sconto/{codice}?da={referral}`. Chi non è iscritto va alla registrazione su invito, nel Pianeta del codice, e ritrova il codice nell'abbonamento anche se conferma l'email da un altro browser. Chi è iscritto va all'abbonamento. Prima finiva al login.
+- SQL eseguito: nessuno
+
 ## 2026-12-29 — Codici sconto per l'abbonamento
 - File NUOVI: migration `2026_12_29_200001_create_subscription_discount_codes`, `codici_sconto_abbonamento.sql`, `app/Models/SubscriptionDiscountCode.php`, `app/Services/DiscountCodes.php`, `app/Filament/Pages/DiscountCodesPage.php`, viste `planet-admin/_codici`, `filament/pages/discount-codes`, `partials/copy-discount-code`, `lang/{it,en}/discount_codes.php`, `tests/Feature/DiscountCodesTest.php`
 - File modificati: `SubscriptionController`, `PlanetAdminController`, `MemberSubscriptionResource`, `MemberSubscription`, `SubscriptionPlan`, `PlanetAccess`, `PlanetRole`, `MemberNavigation`, `AdminHelp`, `sidebar`, `subscriptions/index`, `routes/web.php`, testi `nav`, `planet_admin`, `subscription`

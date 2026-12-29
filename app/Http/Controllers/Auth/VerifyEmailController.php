@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\MemberProfileStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\DiscountCodes;
 use App\Notifications\NewMemberVerifiedNotification;
 use App\Services\ProfileEssentials;
 use Illuminate\Auth\Events\Verified;
@@ -77,6 +78,11 @@ class VerifyEmailController extends Controller
     /** Pagina breve se mancano dati essenziali, altrimenti il profilo completo. */
     private function toProfile(User $user): RedirectResponse
     {
+        // Iscritto con un codice sconto: salvati i dati essenziali si arriva all'abbonamento
+        if ($code = rescue(fn () => app(DiscountCodes::class)->remembered($user))) {
+            session(['url.intended' => route('subscriptions.index', ['codice' => $code->code])]);
+        }
+
         return redirect()->to(ProfileEssentials::urlFor($user))
             ->with('success', $user->memberProfile?->onboarding_completed
                 ? 'Email verificata.'

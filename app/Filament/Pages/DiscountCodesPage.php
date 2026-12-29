@@ -41,6 +41,7 @@ class DiscountCodesPage extends Page
         return [
             'chapters' => $chapters->prepend(null),
             'codes' => app(DiscountCodes::class)->currentFor($chapters, auth()->user()),
+            'message' => fn (SubscriptionDiscountCode $code) => app(DiscountCodes::class)->message($code, auth()->user()),
             'plansReady' => SubscriptionPlan::query()->where('is_active', true)->where('price_yearly', '>', 0)->exists(),
             'yearlyPrice' => DiscountCodes::yearlyPrice(),
         ];

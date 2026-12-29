@@ -59,4 +59,8 @@ return [
     'due_nothing' => "Nothing to pay",
     'due_discount' => "(:percent% off)",
     'pending_note_free' => "Your request is awaiting approval. We will let you know as soon as it is active.",
+    'link_invalid' => "This link is no longer valid. Ask the person who sent it for a new one.",
+    'link_code_expired' => "The discount code in this link is no longer valid. You can still sign up and ask the person who invited you for this month's code.",
+    'register_code' => "You have the code :code: :percent% off the yearly subscription. After signing up you will find it already filled in.",
+    'register_code_free' => "You have the code :code: one year of subscription for free. After signing up you will find it already filled in.",
 ];

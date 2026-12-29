@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 class SubscriptionController extends Controller
 {
     /** Pagina piani: mostra i piani attivi */
-    public function index(): View
+    public function index(Request $request, DiscountCodes $codes): View
     {
         $plans = SubscriptionPlan::active()->get();
 
@@ -29,7 +29,30 @@ class SubscriptionController extends Controller
         $currentSubscription = $user->activeSubscription()
             ?? $user->pendingSubscription();
 
-        return view('subscriptions.index', compact('plans', 'currentSubscription'));
+        return view('subscriptions.index', compact('plans', 'currentSubscription') + [
+            'discountCode' => $request->string('codice')->limit(60, '')->toString() ?: $codes->remembered($user)?->code,
+        ]);
+    }
+
+    /** Link mandato con il codice: chi è iscritto va all'abbonamento, chi non lo è alla registrazione su invito */
+    public function open(Request $request, DiscountCodes $codes, string $code): RedirectResponse
+    {
+        $discount = $codes->find($code);
+        $target = route('subscriptions.index', $discount ? ['codice' => $discount->code] : []);
+
+        if ($request->user()) {
+            return $discount ? redirect($target) : redirect($target)->with('error', __('subscription.code_invalid'));
+        }
+
+        $register = $codes->registerUrl($discount, $request->string('da')->toString());
+        if (! $register) {
+            return redirect()->route('login')->with('error', __('subscription.link_invalid'));
+        }
+
+        // Per chi dalla registrazione passa ad "Hai già un account?"
+        $request->session()->put(['discount_code' => $discount?->code, 'url.intended' => $target]);
+
+        return $discount ? redirect($register) : redirect($register)->with('error', __('subscription.link_code_expired'));
     }
 
     /** Quanto si paga con un codice sconto: la risposta compare nel modulo prima dell'invio */
