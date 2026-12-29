@@ -310,8 +310,8 @@ class DiscountCodesTest extends PlanetAdminTestCase
         \Illuminate\Support\Facades\Mail::assertNothingOutgoing();
 
         $link = 'href="' . route('subscriptions.index') . '"';
-        $this->actingAs($member)->get(route('dashboard'))->assertOk()->assertDontSee($link, false);
-        $this->get(route('subscriptions.index'))->assertOk()->assertSee('Il tuo abbonamento è attivo')->assertDontSee('Ho pagato');
+        $this->actingAs($member)->get(route('dashboard'))->assertOk()->assertSee($link, false)->assertSee('Il mio abbonamento');
+        $this->get(route('subscriptions.index'))->assertOk()->assertSee('Il tuo abbonamento è attivo')->assertSee('Gratuito')->assertSee('Valido fino al ' . now()->addYear()->format('d/m/Y'))->assertDontSee('Ho pagato');
         // Finito l'anno non cambia nulla, finché un admin non decide
         $this->travel(370)->days();
         $this->get(route('dashboard'))->assertOk()->assertDontSee($link, false);

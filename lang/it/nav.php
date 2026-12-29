@@ -10,7 +10,7 @@ return [
     'referrals'        => 'Referenze',
     'planet_chat'      => 'Chat Pianeta',
     'faq'              => 'FAQ',
-    'subscription'     => 'Abbonamento',
+    'subscription'     => 'Il mio abbonamento',
     'admin'            => 'Gestione utenti',
     'kmatch'           => 'K-Meet',
     'notifications_prefs' => 'Notifiche e K-Meet',

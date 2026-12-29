@@ -10,7 +10,7 @@ return [
     'referrals'        => 'Referrals',
     'planet_chat'      => 'Planet Chat',
     'faq'              => 'FAQ',
-    'subscription'     => 'Subscription',
+    'subscription'     => 'My subscription',
     'admin'            => 'Manage users',
     'kmatch'           => 'K-Meet',
     'notifications_prefs' => 'Notifications and K-Meet',

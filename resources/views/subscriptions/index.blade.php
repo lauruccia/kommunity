@@ -36,7 +36,7 @@
         @if ($active)
             <section class="kx-card">
                 <h2>{{ $active->plan?->name }}</h2>
-                <p style="margin:0;">{{ $active->ends_at ? __('subscription.active_until', ['date' => $active->ends_at->format('d/m/Y')]) : __('subscription.active_forever') }}</p>
+                <p style="margin:0;">@if ($active->payment_method === \App\Enums\PaymentMethod::Free)<span class="kx-pill kx-pill-green" style="margin-right:.5rem;">{{ __('subscription.free') }}</span>@endif{{ $active->ends_at ? __('subscription.active_until', ['date' => $active->ends_at->format('d/m/Y')]) : __('subscription.active_forever') }}</p>
                 @includeWhen($active->plan, 'subscriptions._features', ['plan' => $active->plan])
                 <div class="kx-actions" style="margin-top:1rem;"><a href="{{ route('dashboard') }}" class="kx-btn kx-btn-primary">{{ __('subscription.go_dashboard') }}</a></div>
             </section>

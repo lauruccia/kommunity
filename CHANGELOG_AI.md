@@ -15,6 +15,11 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — "Il mio abbonamento" visibile a chi era già iscritto
+- File modificati: `MemberNavigation`, `Activation`, `subscriptions/index`, `lang/{it,en}/nav.php`, test
+- Cosa è cambiato: chi ha l'anno gratuito vede nel menu "Il mio abbonamento", con "Gratuito" e la scadenza. Prima la voce era nascosta.
+- SQL eseguito: nessuno
+
 ## 2026-12-29 — Funzioni incluse in ogni piano
 - File NUOVI: `app/Support/PlanAbilities.php`, `resources/views/subscriptions/_features.blade.php`, migration `2026_12_29_400001_add_blocked_abilities_to_subscription_plans`, `funzioni_dei_piani.sql`, `tests/Feature/PlanAbilitiesTest.php`
 - File modificati: `SubscriptionPlan`, `SubscriptionPlanResource`, `EnsureSubscriptionActive`, `Features`, `KMatchService`, `NextMove`, `MemberNavigation`, `DashboardController`, `ConversationController`, `OneToOneController`, `OneToOnePageController`, `AdminHelp`, viste `dashboard`, `layouts/app`, `subscriptions/index`, testi

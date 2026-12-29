@@ -155,8 +155,8 @@ class MemberNavigation
 
         $items = collect(self::items())
             ->only($enabledKeys)
-            // Chi era iscritto prima dell'obbligo non deve vedere nulla dell'abbonamento
-            ->except($activation->isEarlier(auth()->user()) ? ['subscription'] : [])
+            // Chi era iscritto prima dell'obbligo vede il suo abbonamento finché è attivo; dopo non gli si chiede nulla
+            ->except($activation->isEarlier(auth()->user()) && ! auth()->user()->hasActiveSubscription() ? ['subscription'] : [])
             ->reject(fn (array $item): bool => ($item['requires_subscription_plans'] ?? false) && ! $hasActiveSubscriptionPlans)
             ->reject(fn (array $item): bool => isset($item['requires_feature']) && ! \App\Services\Features::enabled($item['requires_feature']))
             ->all();

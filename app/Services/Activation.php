@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
  * Chi si iscrive dopo la data SINCE usa Kommunity quando ha un abbonamento attivo: lo paga e un admin
  * verifica, oppure inserisce un codice sconto. Il codice gratuito attiva subito, da solo.
  * Senza SINCE l'obbligo è spento per tutti. Chi era iscritto prima ha un anno gratuito già attivo (SQL
- * abbonamento_nuovi_iscritti) e non vede nulla dell'abbonamento, nemmeno dopo, finché un admin non indica OLD_UNTIL.
+ * abbonamento_nuovi_iscritti). Quando finisce non gli si chiede nulla, finché un admin non indica OLD_UNTIL.
  */
 class Activation
 {
