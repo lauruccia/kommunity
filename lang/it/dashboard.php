@@ -69,4 +69,8 @@ return [
     'referrals_cta'    => 'Invia la prima',
     'referrals_to'     => 'A :name',
     'see_all'          => 'Vedi tutte',
+    'plan_since' => 'attivo dal :date',
+    'roi_free' => 'Gratuito',
+    'roi_free_text' => 'Il tuo abbonamento non ha costi da recuperare',
+    'roi_none' => 'Attiva un abbonamento per calcolare il ROI',
 ];

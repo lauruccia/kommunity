@@ -28,6 +28,14 @@ class SubscriptionPlan extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Il menu dei membri ricorda per 30 minuti se esiste un piano attivo: un piano nuovo deve vedersi subito
+        $forget = fn () => \Illuminate\Support\Facades\Cache::forget('subscription_plans_exist');
+        static::saved($forget);
+        static::deleted($forget);
+    }
+
     // ── Scope ──────────────────────────────────────────────────────────────
 
     public function scopeActive($query)

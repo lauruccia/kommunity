@@ -15,6 +15,11 @@ Log delle modifiche effettuate con assistenza AI. Aggiornare ad ogni sessione.
 
 ---
 
+## 2026-12-29 — "Il mio abbonamento" sempre in vista nella barra laterale
+- File modificati: `layouts/sidebar`, `MemberNavigation`, `SubscriptionPlan`, `MemberAnalyticsService`, `partials/dashboard-analytics`, `lang/{it,en}/dashboard.php`, test
+- Cosa è cambiato: la voce sta subito sotto Dashboard, fuori dalle sezioni che si chiudono. In "Le tue performance" chi ha l'abbonamento gratuito non legge più "Attiva un abbonamento"; il ROI usa il costo annuale pagato davvero.
+- SQL eseguito: nessuno
+
 ## 2026-12-29 — "Il mio abbonamento" visibile a chi era già iscritto
 - File modificati: `MemberNavigation`, `Activation`, `subscriptions/index`, `lang/{it,en}/nav.php`, test
 - Cosa è cambiato: chi ha l'anno gratuito vede nel menu "Il mio abbonamento", con "Gratuito" e la scadenza. Prima la voce era nascosta.

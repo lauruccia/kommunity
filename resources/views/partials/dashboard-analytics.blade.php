@@ -20,7 +20,7 @@
             <span style="font-size:.78rem;color:rgba(255,255,255,.6);">
                 Piano <strong style="color:#fff;">{{ $a['subscription']['plan'] }}</strong>
                 @if(! empty($a['subscription']['since']))
-                    · iscritto dal {{ $a['subscription']['since'] }}
+                    · {{ __('dashboard.plan_since', ['date' => $a['subscription']['since']]) }}
                 @endif
             </span>
         @endif
@@ -68,8 +68,8 @@
                     Valore generato vs costo abbonamento
                 </p>
             @else
-                <p style="font-size:1.4rem;font-weight:700;margin:.35rem 0 0;color:rgba(255,255,255,.85);">—</p>
-                <p style="font-size:.78rem;color:rgba(255,255,255,.6);margin:.25rem 0 0;">Attiva un abbonamento per calcolare il ROI</p>
+                <p style="font-size:1.4rem;font-weight:700;margin:.35rem 0 0;color:rgba(255,255,255,.85);">{{ $a['subscription']['plan'] ? __('dashboard.roi_free') : '—' }}</p>
+                <p style="font-size:.78rem;color:rgba(255,255,255,.6);margin:.25rem 0 0;">{{ __($a['subscription']['plan'] ? 'dashboard.roi_free_text' : 'dashboard.roi_none') }}</p>
             @endif
         </div>
     </div>

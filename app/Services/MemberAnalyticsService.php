@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\PaymentMethod;
 use App\Enums\OneToOneStatus;
 use App\Models\EventRegistration;
 use App\Models\OneToOneRequest;
 use App\Models\Referral;
+use App\Models\MemberSubscription;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +30,7 @@ class MemberAnalyticsService
      *   one_to_ones: array{ total: int, completed: int, this_month: int, last_30d: int },
      *   referrals: array{ sent: int, received: int, won: int, won_value: float, last_30d_sent: int },
      *   events: array{ attended: int, upcoming: int },
-     *   subscription: array{ plan: ?string, monthly_price: ?float, since: ?string },
+     *   subscription: array{ plan: ?string, yearly_cost: ?float, since: ?string },
      *   roi: array{ value: float, formatted: string }|null,
      *   monthly_trend: array<int, array{ month: string, one_to_ones: int, referrals: int }>
      * }
@@ -59,7 +61,7 @@ class MemberAnalyticsService
         $referralStats = $this->referralStats($user);
         $eventStats    = $this->eventStats($user);
         $subscription  = $this->subscriptionStats($user);
-        $roi           = $this->computeRoi($referralStats['won_value'], $subscription['monthly_price'] ?? null);
+        $roi           = $this->computeRoi($referralStats['won_value'], $subscription['yearly_cost']);
         $trend         = $this->monthlyTrend($user);
 
         return [
@@ -150,28 +152,39 @@ class MemberAnalyticsService
     protected function subscriptionStats(User $user): array
     {
         $sub = method_exists($user, 'activeSubscription') ? $user->activeSubscription() : null;
-        if (! $sub) {
-            return ['plan' => null, 'monthly_price' => null, 'since' => null];
+        if (! $sub?->isAccessible()) {
+            return ['plan' => null, 'yearly_cost' => null, 'since' => null];
         }
 
         $plan = $sub->plan ?? null;
 
         return [
             'plan'          => $plan?->name,
-            'monthly_price' => $plan ? (float) $plan->price_monthly : null,
+            'yearly_cost'   => $this->yearlyCost($sub),
             'since'         => $sub->starts_at?->format('d/m/Y'),
         ];
     }
 
-    protected function computeRoi(float $wonValue, ?float $monthlyPrice): ?array
+    /** Quanto paga davvero in un anno: 0 con un abbonamento gratuito, il prezzo scontato con un codice. */
+    protected function yearlyCost(MemberSubscription $sub): ?float
     {
-        if ($monthlyPrice === null || $monthlyPrice <= 0) {
+        if ($sub->payment_method === PaymentMethod::Free) {
+            return 0.0;
+        }
+        $billing = $sub->billing ?? ($sub->plan?->priceFor('yearly') > 0 ? 'yearly' : 'monthly');
+        $price = $sub->amount_due ?? $sub->plan?->priceFor($billing);
+
+        return $price === null ? null : (float) $price * ($billing === 'monthly' ? 12 : 1);
+    }
+
+    protected function computeRoi(float $wonValue, ?float $annualCost): ?array
+    {
+        if ($annualCost === null || $annualCost <= 0) {
             return null;
         }
 
-        // ROI annualizzato: valore referral generato / (prezzo mensile * 12)
-        $annualCost = $monthlyPrice * 12;
-        $multiple   = $annualCost > 0 ? $wonValue / $annualCost : 0;
+        // Valore dei referral generato / costo annuale dell'abbonamento
+        $multiple = $wonValue / $annualCost;
 
         return [
             'value'     => round($multiple, 2),

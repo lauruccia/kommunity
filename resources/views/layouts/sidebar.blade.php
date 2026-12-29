@@ -6,12 +6,13 @@
 --}}
 @php
     $kmSideGroups = [
-        null            => ['dashboard'],
+        // Senza titolo: sempre in vista, le altre sezioni si aprono con un clic
+        null            => ['dashboard', 'subscription'],
         'nav.group_network'       => ['directory', 'kmatch', 'one_to_one', 'contacts', 'qr_card'],
         'nav.group_activity'      => ['events', 'board', 'referrals', 'forum'],
         'nav.group_communication' => ['messages', 'planet_chat'],
         'nav.group_leader'        => ['planet_admin', 'discount_codes', 'leader_stats'],
-        'nav.group_account'       => ['faq', 'subscription'],
+        'nav.group_account'       => ['faq'],
     ];
     $kmSideIcons = [
         'dashboard'    => '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',

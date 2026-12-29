@@ -320,6 +320,27 @@ class DiscountCodesTest extends PlanetAdminTestCase
         $this->actingAs($new)->get(route('dashboard'))->assertRedirect(route('subscriptions.index'));
     }
 
+    public function test_active_subscription_is_always_in_sight_in_the_sidebar(): void
+    {
+        $plan = $this->plan();
+        $member = $this->member('Mia Membro', $this->planet);
+        $sub = $member->subscriptions()->create(['plan_id' => $plan->id, 'status' => 'active', 'payment_method' => 'free', 'billing' => 'yearly', 'amount_due' => 0, 'starts_at' => now(), 'ends_at' => now()->addYear()]);
+        // Ricordo vecchio "nessun piano attivo": non deve nascondere la voce
+        \Illuminate\Support\Facades\Cache::put('subscription_plans_exist', false, 1800);
+        $html = $this->actingAs($member)->get(route('dashboard'))->assertOk()->getContent();
+        $link = strpos($html, 'title="Il mio abbonamento"');
+        $this->assertNotFalse($link);
+        $this->assertLessThan(strpos($html, 'data-km-group="'), $link, 'Fuori dalle sezioni che si chiudono');
+
+        $roi = fn () => app(\App\Services\MemberAnalyticsService::class)->calculate($member->fresh());
+        $this->assertSame(0.0, $roi()['subscription']['yearly_cost']);
+        $this->assertNull($roi()['roi']);
+        $sub->update(['payment_method' => 'bank_transfer', 'amount_due' => 600]);
+        \Illuminate\Support\Facades\Cache::flush(); // i numeri sono ricordati per 10 minuti
+        $this->assertSame(600.0, $roi()['subscription']['yearly_cost']);
+        $this->assertSame('0,0x', $roi()['roi']['formatted']);
+    }
+
     public function test_after_a_year_the_subscription_is_asked_again(): void
     {
         $this->requireFromNow();

@@ -151,6 +151,9 @@ class MemberNavigation
             return array_intersect_key(self::items(), array_flip(['subscription', 'faq']));
         }
 
+        // Chi ha un abbonamento attivo lo trova nel menu anche se il suo piano non è più in vendita
+        $hasActiveSubscriptionPlans = $hasActiveSubscriptionPlans || (auth()->user()?->hasActiveSubscription() ?? false);
+
         $enabledKeys = self::enabledKeys();
 
         $items = collect(self::items())

@@ -69,4 +69,8 @@ return [
     'referrals_cta'    => 'Send the first one',
     'referrals_to'     => 'To :name',
     'see_all'          => 'See all',
+    'plan_since' => 'active since :date',
+    'roi_free' => 'Free',
+    'roi_free_text' => 'Your subscription has no cost to recover',
+    'roi_none' => 'Activate a subscription to calculate the ROI',
 ];
